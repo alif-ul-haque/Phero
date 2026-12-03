@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phero system architecture</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7d8b85"/>
+    </marker>
+    <style>
+      .row   { font-size: 13px; font-weight: 700; fill: #17211d; }
+      .sub   { font-size: 11px; fill: #5d6b66; }
+      .box   { fill: #ffffff; stroke: #c9d6d0; stroke-width: 1.2; }
+      .boxg  { fill: #e7f4ef; stroke: #0f7b5f; stroke-width: 1.4; }
+      .boxm  { fill: #f6f8f7; stroke: #c9d6d0; stroke-width: 1.2; }
+      .t     { font-size: 12.5px; font-weight: 600; fill: #17211d; text-anchor: middle; }
+      .ts    { font-size: 10.5px; fill: #5d6b66; text-anchor: middle; }
+      .mono  { font-family: Consolas, Menlo, monospace; }
+      .line  { stroke: #7d8b85; stroke-width: 1.2; fill: none; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="560" fill="#fbfcfb"/>
+  <text x="20" y="28" font-size="17" font-weight="700" fill="#0f7b5f">Phero — system architecture</text>
+  <text x="980" y="28" font-size="11" fill="#5d6b66" text-anchor="end">One LangGraph agent core · one hash-chained ledger</text>
+
+  <!-- Row labels -->
+  <text class="row" x="20" y="77">Users</text>
+  <text class="row" x="20" y="157">Channels</text>
+  <text class="row" x="20" y="237">Backend</text>
+  <text class="row" x="20" y="312">Agent core</text>
+  <text class="sub" x="20" y="327">(LangGraph)</text>
+  <text class="row" x="20" y="462">Models</text>
+  <text class="sub" x="20" y="477">&amp; data</text>
+
+  <!-- Users -->
+  <rect class="box" x="145" y="50" width="190" height="44" rx="8"/>
+  <text class="t" x="240" y="69">Picker / household</text><text class="ts" x="240" y="85">button phone</text>
+  <rect class="box" x="365" y="50" width="190" height="44" rx="8"/>
+  <text class="t" x="460" y="69">Mudi shopkeeper</text><text class="ts" x="460" y="85">smartphone</text>
+  <rect class="box" x="585" y="50" width="190" height="44" rx="8"/>
+  <text class="t" x="680" y="69">Brand / PRO / auditor</text><text class="ts" x="680" y="85">laptop</text>
+  <rect class="box" x="795" y="50" width="190" height="44" rx="8"/>
+  <text class="t" x="890" y="69">Recycler</text><text class="ts" x="890" y="85">energy recovery partner</text>
+
+  <!-- Channels -->
+  <rect class="box" x="145" y="130" width="190" height="44" rx="8"/>
+  <text class="t" x="240" y="149">SMS + voice call</text><text class="ts" x="240" y="165">Bangla</text>
+  <rect class="box" x="365" y="130" width="190" height="44" rx="8"/>
+  <text class="t" x="460" y="149">Shop app (PWA)</text><text class="ts" x="460" y="165">camera + scale photo</text>
+  <rect class="box" x="585" y="130" width="190" height="44" rx="8"/>
+  <text class="t" x="680" y="149">EPR dashboard</text><text class="ts" x="680" y="165">React · auditor view</text>
+  <rect class="box" x="795" y="130" width="190" height="44" rx="8"/>
+  <text class="t" x="890" y="149">Recycler portal</text><text class="ts" x="890" y="165">pickup hand-over</text>
+
+  <path class="line" d="M240 94 V128" marker-end="url(#arrow)"/>
+  <path class="line" d="M460 94 V128" marker-end="url(#arrow)"/>
+  <path class="line" d="M680 94 V128" marker-end="url(#arrow)"/>
+  <path class="line" d="M890 94 V128" marker-end="url(#arrow)"/>
+
+  <!-- Backend -->
+  <rect class="box" x="145" y="210" width="630" height="44" rx="8"/>
+  <text class="t" x="460" y="229">FastAPI server</text>
+  <text class="ts mono" x="460" y="245">/dropoffs  /payouts  /pickups  /brands/{id}/report  /ledger/verify</text>
+  <rect class="boxg" x="795" y="210" width="190" height="44" rx="8"/>
+  <text class="t" x="890" y="229">PostgreSQL</text><text class="ts" x="890" y="245">hash-chained ledger · pgvector</text>
+
+  <path class="line" d="M240 174 V208" marker-end="url(#arrow)"/>
+  <path class="line" d="M460 174 V208" marker-end="url(#arrow)"/>
+  <path class="line" d="M680 174 V208" marker-end="url(#arrow)"/>
+  <path class="line" d="M890 174 V208" marker-end="url(#arrow)"/>
+  <path class="line" d="M775 232 H793" marker-end="url(#arrow)"/>
+
+  <!-- Orchestrator -->
+  <rect class="boxg" x="145" y="290" width="840" height="34" rx="8"/>
+  <text class="t" x="565" y="312">Orchestrator — shared drop-off state, conditional edges, retries, human-review node</text>
+  <path class="line" d="M460 254 V288" marker-end="url(#arrow)"/>
+
+  <!-- Agents -->
+  <g>
+    <rect class="box" x="145" y="350" width="110" height="50" rx="8"/>
+    <text class="t" x="200" y="371">Verifier</text><text class="ts" x="200" y="387">type, count</text>
+    <rect class="box" x="267" y="350" width="110" height="50" rx="8"/>
+    <text class="t" x="322" y="371">Brand</text><text class="ts" x="322" y="387">attribution</text>
+    <rect class="box" x="389" y="350" width="110" height="50" rx="8"/>
+    <text class="t" x="444" y="371">Fraud &amp;</text><text class="ts" x="444" y="387">integrity</text>
+    <rect class="box" x="511" y="350" width="110" height="50" rx="8"/>
+    <text class="t" x="566" y="371">Payout</text><text class="ts" x="566" y="387">+ Bangla SMS</text>
+    <rect class="box" x="633" y="350" width="110" height="50" rx="8"/>
+    <text class="t" x="688" y="371">Pickup &amp;</text><text class="ts" x="688" y="387">end-of-life router</text>
+    <rect class="box" x="755" y="350" width="110" height="50" rx="8"/>
+    <text class="t" x="810" y="371">EPR</text><text class="ts" x="810" y="387">reporter + Q&amp;A</text>
+    <rect class="box" x="877" y="350" width="108" height="50" rx="8"/>
+    <text class="t" x="931" y="371">Insights</text><text class="ts" x="931" y="387">brand share, SKUs</text>
+  </g>
+  <g class="line">
+    <path d="M200 324 V348" marker-end="url(#arrow)"/>
+    <path d="M322 324 V348" marker-end="url(#arrow)"/>
+    <path d="M444 324 V348" marker-end="url(#arrow)"/>
+    <path d="M566 324 V348" marker-end="url(#arrow)"/>
+    <path d="M688 324 V348" marker-end="url(#arrow)"/>
+    <path d="M810 324 V348" marker-end="url(#arrow)"/>
+    <path d="M931 324 V348" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Models -->
+  <g>
+    <rect class="boxm" x="145" y="440" width="110" height="50" rx="8"/>
+    <text class="t" x="200" y="461">YOLO</text><text class="ts" x="200" y="477">plastic detector</text>
+    <rect class="boxm" x="267" y="440" width="110" height="50" rx="8"/>
+    <text class="t" x="322" y="461">Brand classifier</text><text class="ts" x="322" y="477">+ OCR fallback</text>
+    <rect class="boxm" x="389" y="440" width="110" height="50" rx="8"/>
+    <text class="t" x="444" y="461">Isolation Forest</text><text class="ts" x="444" y="477">+ image hashing</text>
+    <rect class="boxm" x="511" y="440" width="110" height="50" rx="8"/>
+    <text class="t" x="566" y="461">Payout adapter</text><text class="ts" x="566" y="477">bKash sandbox / sim</text>
+    <rect class="boxm" x="633" y="440" width="110" height="50" rx="8"/>
+    <text class="t" x="688" y="461">OR-Tools</text><text class="ts" x="688" y="477">route optimizer</text>
+    <rect class="boxm" x="755" y="440" width="110" height="50" rx="8"/>
+    <text class="t" x="810" y="461">RAG on EPR</text><text class="ts" x="810" y="477">guideline (LLM)</text>
+    <rect class="boxm" x="877" y="440" width="108" height="50" rx="8"/>
+    <text class="t" x="931" y="461">SQL aggregates</text><text class="ts" x="931" y="477">+ LLM summary</text>
+  </g>
+  <g class="line">
+    <path d="M200 400 V438" marker-end="url(#arrow)"/>
+    <path d="M322 400 V438" marker-end="url(#arrow)"/>
+    <path d="M444 400 V438" marker-end="url(#arrow)"/>
+    <path d="M566 400 V438" marker-end="url(#arrow)"/>
+    <path d="M688 400 V438" marker-end="url(#arrow)"/>
+    <path d="M810 400 V438" marker-end="url(#arrow)"/>
+    <path d="M931 400 V438" marker-end="url(#arrow)"/>
+  </g>
+
+  <text x="20" y="530" font-size="11.5" fill="#5d6b66">Money moves only after the fraud check passes. If the fraud agent rejects a drop-off, the verifier asks the shop for a new photo (max 2 tries); a held drop-off waits for a person.</text>
+  <text x="20" y="547" font-size="11.5" fill="#5d6b66">Every decision that moves money or counts toward an EPR target is made by our own models and rules. The LLM only writes report prose and answers questions.</text>
+</svg>

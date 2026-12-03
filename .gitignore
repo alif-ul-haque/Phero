@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Deploy tooling
+.vercel/
+.netlify/
+
+# Data stays out of git: only manifests are committed (see docs/)
+data/raw/
+*.zip
