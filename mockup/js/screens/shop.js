@@ -63,6 +63,7 @@
       "res.new": "New drop-off",
       "res.fraudDemo": "Fraud demo: submit the same photo again",
       "res.passport": "Open {name}'s Picker Passport",
+      "res.audit": "See this batch in the auditor view",
 
       "blk.title": "Blocked: this photo was used before",
       "blk.sub": "It matches drop-off {id} from today at {time} (pHash distance 2 of 64). No money was sent.",
@@ -140,6 +141,7 @@
       "res.new": "নতুন জমা",
       "res.fraudDemo": "জালিয়াতি ডেমো: একই ছবি আবার দিন",
       "res.passport": "{name}-এর পিকার পাসপোর্ট দেখুন",
+      "res.audit": "অডিটর ভিউতে এই ব্যাচ দেখুন",
 
       "blk.title": "আটকানো হয়েছে: এই ছবি আগে ব্যবহার হয়েছে",
       "blk.sub": "আজ {time}-এর জমা {id}-এর সাথে মিলে গেছে (pHash দূরত্ব ৬৪-এর মধ্যে ২)। কোনো টাকা পাঠানো হয়নি।",
@@ -459,6 +461,7 @@
         <div class="actions">
           <button class="btn btn--primary" type="button" id="btnNew">${t("res.new")}</button>
           ${P.screens.passport ? `<a class="btn btn--ghost" href="#/passport">${t("res.passport", { name })}</a>` : ""}
+          ${P.screens.audit ? `<a class="btn btn--ghost" href="#/audit">${t("res.audit")}</a>` : ""}
           <button class="btn btn--danger" type="button" id="btnFraud">⚠ ${t("res.fraudDemo")}</button>
         </div>
       </div>`;

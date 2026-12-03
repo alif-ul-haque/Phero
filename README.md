@@ -14,6 +14,15 @@
 > **Round 1 status.** As the rulebook requires (§5.3), this repository holds only documentation and a static frontend mockup.
 > We will write all backend, database and AI/ML code during the build window, which starts on **11 Dec 2026 at 12:00 PM**.
 
+## Round 1 links
+
+| | Link |
+|---|---|
+| Live mockup | _to be added after deploy_ |
+| Pitch deck (PDF, 7 slides) | _to be added_ |
+| 3-minute video | _to be added_ |
+| Repository | https://github.com/alif-ul-haque/Phero |
+
 ---
 
 ## The problem
@@ -35,12 +44,33 @@
 
 ![Phero architecture](docs/architecture.svg)
 
+## The mockup
+
+A static click-through of the core loop with no backend and no build step. Every brand, company, shop and person in it is fictional, and all numbers are sample data. The shop and picker screens switch between English and Bangla.
+
+| Screen | Route | What it shows |
+|---|---|---|
+| Shop app | `#/shop` | New drop-off: picker phone, mat photo, scale photo, typed kg. Then the agent steps and one of three outcomes: **paid** (detections, brand shares, kg per brand, integrity checks, Bangla SMS, ledger entry), **blocked** (duplicate photo) or **held** (type 25 kg) |
+| Picker Passport | `#/passport` | 30-day verified income record, recent drop-offs, consent-based sharing with an NGO |
+| Brand dashboard | `#/brand` | kg per EPR category against the 15% target, monthly trend, partner-shop map, SKU and end-of-life tables, a sample EPR-agent answer, CSV export |
+| EPR report | `#/report` | The auditor-ready report, printable as PDF |
+| Auditor view | `#/audit` | Any batch's photos, GPS, checks, ledger entry and chain of custody. Includes a hash-chain verify demo and a tamper demo |
+
+**Run it locally.** Open `mockup/index.html` in a browser, or serve the folder:
+
+```bash
+npx serve mockup
+```
+
+**Deploy.** On Vercel, import the repository. `vercel.json` serves the `mockup/` folder as a static site with no build step. On Netlify, set the publish directory to `mockup`.
+
 ## Repository layout (Round 1)
 
 | Path | What it holds |
 |---|---|
 | `docs/` | Project proposal (PDF), build plan (PDF), architecture diagram |
 | `mockup/` | Static frontend mockup with sample data and no backend |
+| `vercel.json` | Static hosting config for the mockup |
 | `LICENSE` | MIT |
 
 ## Team
@@ -65,13 +95,23 @@
 | [TACO](https://arxiv.org/abs/2003.06975) | Variety of crumpled packaging |
 | Phero-Sachet-BD (ours) | Brand classifier. We will publish it under CC BY 4.0 after the event. |
 
+### Libraries and services used by the mockup
+
+| Name | Use | Licence |
+|---|---|---|
+| [Leaflet](https://leafletjs.com) 1.9.4 (via unpkg) | Partner-shop map | BSD-2-Clause |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles | Map background | ODbL, © OpenStreetMap contributors |
+| [Inter](https://fonts.google.com/specimen/Inter), [Hind Siliguri](https://fonts.google.com/specimen/Hind+Siliguri) (Google Fonts) | English and Bangla type | SIL Open Font License |
+
+We drew all mockup illustrations (the mat photo, the scale display and the icons) as SVG by hand. None of them is a photo or an AI-generated image.
+
 ## AI-use disclosure
 
 As rule §7.1 requires, we list every AI tool used in this project here and keep the list up to date.
 
 | Tool | What it was used for |
 |---|---|
-| Claude Code (Anthropic) | Helped draft this README and the architecture diagram (`docs/architecture.svg`) |
+| Claude Code (Anthropic) | Helped write the static mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
 
 ## License
 
