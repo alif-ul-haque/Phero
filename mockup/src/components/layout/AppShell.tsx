@@ -6,13 +6,16 @@ import { cn } from "@/lib/utils";
 // Top-level screens shown in the navigation bar
 export const NAV = [
   { to: "/", key: "nav.home", end: true },
+  { to: "/shop", key: "nav.shop" },
 ] as const;
 
 export function AppShell() {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
 
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <div className="flex min-h-dvh flex-col">
