@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Check, TriangleAlert } from "lucide-react";
-import { Page, PhoneFrame } from "@/components/layout/AppShell";
+import { Page, PhoneFrame } from "@/components/layout/Page";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useDropoff } from "@/state/dropoff";

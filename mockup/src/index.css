@@ -60,3 +60,8 @@
     margin: 16mm;
   }
 }
+
+@keyframes sms-in {
+  from { transform: translateY(-120%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
-import { Page } from "@/components/layout/AppShell";
+import { Page } from "@/components/layout/Page";
 import { MatPhoto, ScalePhoto } from "@/components/art/MatPhoto";
 import { Checks } from "@/components/Checks";
 import { Badge } from "@/components/ui/badge";

@@ -1,13 +1,11 @@
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { TriangleAlert } from "lucide-react";
-import { Page } from "@/components/layout/AppShell";
-import { NAV } from "@/components/layout/AppShell";
+import { Page } from "@/components/layout/Page";
 import { MatPhoto } from "@/components/art/MatPhoto";
 import { Checks } from "@/components/Checks";
 import { StatusBanner } from "@/components/StatusBanner";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { DATA, type ClassKey } from "@/data/sample";
 import { toBanglaDigits, useFormat } from "@/lib/format";
@@ -29,7 +27,7 @@ export default function Result() {
   const { t, i18n } = useTranslation();
   const { num, taka, digits } = useFormat();
   const navigate = useNavigate();
-  const { draft, kg, ocrKg, update, reset } = useDropoff();
+  const { draft, kg, ocrKg, reset } = useDropoff();
   if (!draft.mat) return <Navigate to="/shop" replace />;
 
   const lang = i18n.language === "bn" ? "bn" : "en";
@@ -38,7 +36,6 @@ export default function Result() {
   const commission = kg * DATA.rates.shopPerKg;
   const monthIncome = PREV_29_DAYS_TK + payout;
   const discount = draft.reward === "discount";
-  const has = (to: string) => NAV.some((n) => n.to === to);
 
   const counts = D.items.reduce<Partial<Record<ClassKey, number>>>((acc, it) => ({ ...acc, [it.cls]: (acc[it.cls] ?? 0) + 1 }), {});
 
@@ -63,7 +60,6 @@ export default function Result() {
         </CardHeader>
         <MatPhoto boxes className="block w-full overflow-hidden rounded-xl border" />
         <p className="mt-2 text-sm text-muted-foreground">{t("res.sawSub", { n: digits(D.items.length) })}</p>
-        {draft.mat !== "sample" && <p className="mt-1 text-[13px] text-muted-foreground">{t("res.ownPhoto")}</p>}
         <h3 className="mt-3.5 mb-2 text-sm font-bold">{t("res.types")}</h3>
         <div className="flex flex-wrap gap-1.5">
           {(Object.keys(counts) as ClassKey[]).map((c) => (
@@ -163,25 +159,6 @@ export default function Result() {
           }}
         >
           {t("res.new")}
-        </Button>
-        {has("/passport") && (
-          <Link to="/passport" className={buttonVariants({ variant: "outline" })}>
-            {t("res.passport", { name })}
-          </Link>
-        )}
-        {has("/audit") && (
-          <Link to="/audit" className={buttonVariants({ variant: "outline" })}>
-            {t("res.audit")}
-          </Link>
-        )}
-        <Button
-          variant="danger"
-          onClick={() => {
-            update({ resubmit: true });
-            navigate("/shop/processing");
-          }}
-        >
-          <TriangleAlert /> {t("res.fraudDemo")}
         </Button>
       </div>
     </Page>

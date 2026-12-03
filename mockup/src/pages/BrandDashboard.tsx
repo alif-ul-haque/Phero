@@ -3,7 +3,7 @@ import { Download, FileText } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { NAV, Page } from "@/components/layout/AppShell";
+import { Page } from "@/components/layout/Page";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Cite } from "@/components/Cite";
@@ -86,7 +86,6 @@ const td = "border-b px-2 py-2 align-top";
 export default function BrandDashboard() {
   const flex = C.categories[0];
   const monthly = C.monthly.map((m) => ({ ...m }));
-  const hasReport = NAV.some((n) => n.to === "/report");
 
   return (
     <Page>
@@ -100,11 +99,9 @@ export default function BrandDashboard() {
           <Button variant="outline" onClick={downloadCsv}>
             <Download /> Export CSV
           </Button>
-          {hasReport && (
-            <Link to="/report" className={buttonVariants()}>
-              <FileText /> Open EPR report
-            </Link>
-          )}
+          <Link to="/brand/report" className={buttonVariants()}>
+            <FileText /> Open EPR report
+          </Link>
         </div>
       </div>
 

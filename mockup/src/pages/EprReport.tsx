@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { ArrowLeft, Printer } from "lucide-react";
-import { Page } from "@/components/layout/AppShell";
+import { Page } from "@/components/layout/Page";
 import { Cite } from "@/components/Cite";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DATA } from "@/data/sample";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Camera, Check, MapPin } from "lucide-react";
-import { Page, PhoneFrame } from "@/components/layout/AppShell";
+import { Page, PhoneFrame } from "@/components/layout/Page";
 import { MatPhoto, ScalePhoto } from "@/components/art/MatPhoto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,7 +142,6 @@ export default function NewDropoff() {
           <Button type="submit" className="w-full">
             {t("shop.submit")} <ArrowRight />
           </Button>
-          <p className="text-center text-[13px] text-muted-foreground">{t("shop.tip")}</p>
         </form>
       </PhoneFrame>
     </Page>

@@ -1,6 +1,6 @@
 import { Navigate, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Page } from "@/components/layout/AppShell";
+import { Page } from "@/components/layout/Page";
 import { MatPhoto } from "@/components/art/MatPhoto";
 import { Checks } from "@/components/Checks";
 import { StatusBanner } from "@/components/StatusBanner";
