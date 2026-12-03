@@ -100,4 +100,77 @@ window.PHERO_DATA = {
       { cat: "Single-use", pct: 0.5 },
     ],
   },
+
+  // Picker Passport: kg per day for the last 30 days (4 Nov → 3 Dec 2026, today last)
+  passport: {
+    since: "14 Oct 2026",
+    startDate: "2026-11-04",
+    dailyKg: [2.1, 1.8, 0, 2.6, 3.0, 2.2, 1.9, 0, 2.8, 2.4, 2.0, 1.5, 0, 2.7, 3.1,
+              2.3, 1.6, 2.0, 0, 2.5, 2.9, 1.7, 2.2, 0, 2.4, 1.9, 2.6, 1.3, 0, 2.8],
+    shops: [
+      { name: "Jamal Store", visits: 17 },
+      { name: "Shapla Store", visits: 7 },
+    ],
+    recent: [
+      { date: "3 Dec", shop: "Jamal Store", kg: 2.8, tk: 34, status: "paid" },
+      { date: "1 Dec", shop: "Shapla Store", kg: 1.3, tk: 16, status: "paid" },
+      { date: "30 Nov", shop: "Jamal Store", kg: 2.6, tk: 31, status: "paid" },
+      { date: "29 Nov", shop: "Jamal Store", kg: 1.9, tk: 23, status: "paid" },
+      { date: "28 Nov", shop: "Shapla Store", kg: 2.4, tk: 29, status: "paid" },
+    ],
+  },
+
+  // Brand / PRO view for one fictional producer
+  company: {
+    name: "Shonali Consumer Products Ltd.",
+    pro: "GreenLoop PRO",
+    year: "2026–27",
+    asOf: "3 Dec 2026",
+    targetPct: 15,
+    categories: [
+      { key: "Flexible",   desc: "Sachets, laminates, multilayer, film", placedT: 480, collectedT: 7.52 },
+      { key: "Rigid",      desc: "Bottles, caps, tubs",                  placedT: 140, collectedT: 2.10 },
+      { key: "Single-use", desc: "Non-banned single-use items",          placedT: 20,  collectedT: 0.12 },
+    ],
+    monthly: [
+      { m: "Sep",  Flexible: 1.42, Rigid: 0.41, "Single-use": 0.03 },
+      { m: "Oct",  Flexible: 2.18, Rigid: 0.62, "Single-use": 0.04 },
+      { m: "Nov",  Flexible: 3.61, Rigid: 0.98, "Single-use": 0.04 },
+      { m: "Dec*", Flexible: 0.31, Rigid: 0.09, "Single-use": 0.01 },
+    ],
+    skus: [
+      { sku: "Shampoo sachet 6 ml",      pack: "Multilayer", cat: "Flexible",   unitG: 2.1, t: 4.88 },
+      { sku: "Conditioner sachet 6 ml",  pack: "Multilayer", cat: "Flexible",   unitG: 2.3, t: 1.37 },
+      { sku: "Soap wrapper",             pack: "Film",       cat: "Flexible",   unitG: 1.6, t: 1.27 },
+      { sku: "Shampoo bottle 180 ml",    pack: "HDPE",       cat: "Rigid",      unitG: 21,  t: 2.10 },
+      { sku: "Sample-pack spatula",      pack: "PP",         cat: "Single-use", unitG: 0.8, t: 0.12 },
+    ],
+    destinations: [
+      { name: "Recycler A — film and HDPE to pellets, Narayanganj", kind: "Recycling", t: 6.92 },
+      { name: "Partner B — multilayer co-processing (energy recovery)", kind: "Energy recovery", t: 2.82 },
+    ],
+    thanas: [
+      { name: "Mohammadpur", t: 6.03, shops: 5 },
+      { name: "Dhanmondi", t: 3.71, shops: 5 },
+    ],
+    evidence: {
+      dropoffs: 1284, shops: 10, pickers: 96, firstSeq: 10214, lastSeq: 24881,
+      lastHash: "10d3985d60cdf11077d240d08bc514e576de02c51948eedc8c15c8e340e9fd3a",
+      dailyRoot: "e69ba0ae132466af7a0cd42d48db075b8d66bfade01c78d308d81dab802c3b47",
+    },
+  },
+
+  // Partner shops on the map (kg = all brands, this month)
+  shops: [
+    { name: "Jamal Store",          thana: "Mohammadpur", lat: 23.7662, lng: 90.3571, fill: 80, kg: 96 },
+    { name: "Bismillah Store",      thana: "Mohammadpur", lat: 23.7631, lng: 90.3602, fill: 45, kg: 71 },
+    { name: "Ma Babar Doa Store",   thana: "Mohammadpur", lat: 23.7598, lng: 90.3589, fill: 62, kg: 84 },
+    { name: "Rahman General Store", thana: "Mohammadpur", lat: 23.7685, lng: 90.3628, fill: 30, kg: 52 },
+    { name: "Shapla Store",         thana: "Mohammadpur", lat: 23.7617, lng: 90.3544, fill: 91, kg: 118 },
+    { name: "New Bhai Bhai Store",  thana: "Dhanmondi",   lat: 23.7469, lng: 90.3738, fill: 55, kg: 66 },
+    { name: "Nabil Mudi Dokan",     thana: "Dhanmondi",   lat: 23.7438, lng: 90.3771, fill: 20, kg: 41 },
+    { name: "Ruposhi Store",        thana: "Dhanmondi",   lat: 23.7502, lng: 90.3795, fill: 74, kg: 88 },
+    { name: "Al-Amin Store",        thana: "Dhanmondi",   lat: 23.7451, lng: 90.3812, fill: 38, kg: 57 },
+    { name: "Kona Store",           thana: "Dhanmondi",   lat: 23.7487, lng: 90.3702, fill: 66, kg: 79 },
+  ],
 };
