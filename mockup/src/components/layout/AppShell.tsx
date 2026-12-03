@@ -10,6 +10,7 @@ export const NAV = [
   { to: "/passport", key: "nav.passport" },
   { to: "/brand", key: "nav.brand" },
   { to: "/report", key: "nav.report" },
+  { to: "/audit", key: "nav.audit" },
 ] as const;
 
 export function AppShell() {

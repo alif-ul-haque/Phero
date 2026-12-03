@@ -12,6 +12,7 @@ import Held from "@/pages/shop/Held";
 const Passport = lazy(() => import("@/pages/Passport"));
 const BrandDashboard = lazy(() => import("@/pages/BrandDashboard"));
 const EprReport = lazy(() => import("@/pages/EprReport"));
+const Auditor = lazy(() => import("@/pages/Auditor"));
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="passport" element={<Passport />} />
           <Route path="brand" element={<BrandDashboard />} />
           <Route path="report" element={<EprReport />} />
+          <Route path="audit" element={<Auditor />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
