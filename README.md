@@ -80,9 +80,11 @@ A click-through of the core loop, built as a **React + TypeScript** web app with
 
 ```bash
 git clone https://github.com/alif-ul-haque/Phero.git
-cd Phero/mockup
-npm install
+cd Phero
+npm install        # installs the app in mockup/
 ```
+
+Run the commands below from the repository root. They forward to `mockup/`. Running them inside `mockup/` works too.
 
 **2. Start it**
 

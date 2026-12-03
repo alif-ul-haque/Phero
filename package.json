@@ -1,0 +1,12 @@
+{
+  "name": "phero",
+  "private": true,
+  "description": "Phero: run the React mockup in mockup/ from the repository root",
+  "scripts": {
+    "postinstall": "npm install --prefix mockup",
+    "dev": "npm run dev --prefix mockup",
+    "build": "npm run build --prefix mockup",
+    "preview": "npm run preview --prefix mockup",
+    "typecheck": "npm run typecheck --prefix mockup"
+  }
+}
