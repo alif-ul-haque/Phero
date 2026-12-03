@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 export const NAV = [
   { to: "/", key: "nav.home", end: true },
   { to: "/shop", key: "nav.shop" },
+  { to: "/passport", key: "nav.passport" },
+  { to: "/brand", key: "nav.brand" },
+  { to: "/report", key: "nav.report" },
 ] as const;
 
 export function AppShell() {
@@ -55,7 +58,9 @@ export function AppShell() {
       </div>
 
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<div className="p-10 text-center text-sm text-muted-foreground">Loading…</div>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="flex flex-wrap justify-between gap-2 px-6 pt-5 pb-7 text-xs text-muted-foreground print:hidden">
