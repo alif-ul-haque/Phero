@@ -7,6 +7,7 @@
 | | |
 |---|---|
 | Team | MIST_Dreamers, MIST, Dhaka |
+| Team leader | Alif Ul Haque |
 | Event | Aethermind 2026 National Innovation Challenge |
 | Category | Daily Goods (FMCG) & Retail |
 | SDG targets | 12.5 (also 11.6 and 8.5) |
@@ -56,13 +57,55 @@ A static click-through of the core loop with no backend and no build step. Every
 | EPR report | `#/report` | The auditor-ready report, printable as PDF |
 | Auditor view | `#/audit` | Any batch's photos, GPS, checks, ledger entry and chain of custody. Includes a hash-chain verify demo and a tamper demo |
 
-**Run it locally.** Open `mockup/index.html` in a browser, or serve the folder:
+## Running the project locally
+
+### Round 1: the static mockup (what this repository holds now)
+
+**Prerequisites:** Git and a modern browser (Chrome, Edge or Firefox). Node.js 18+ or Python 3 is optional and only needed for options B and C below. There is nothing to install or build.
+
+**1. Clone the repository**
 
 ```bash
-npx serve mockup
+git clone https://github.com/alif-ul-haque/Phero.git
+cd Phero
 ```
 
-**Deploy.** On Vercel, import the repository. `vercel.json` serves the `mockup/` folder as a static site with no build step. On Netlify, set the publish directory to `mockup`.
+**2. Start the mockup.** Pick one of these options.
+
+| Option | Command | Then open |
+|---|---|---|
+| A. No tools | Double-click `mockup/index.html` | It opens in your browser |
+| B. Node.js | `npx serve mockup` | http://localhost:3000 |
+| C. Python | `python -m http.server 8000 --directory mockup` | http://localhost:8000 |
+
+**3. Walk through the demo**
+
+1. Click **Try a drop-off**. For both photos, either choose **Use sample photo** or take your own with the phone camera. Then click **Check and pay**.
+2. On the result screen, click **Fraud demo** to see a duplicate photo blocked. Start a new drop-off and type **25** kg to see it held for review.
+3. Open **Picker Passport**, **Brand dashboard**, **EPR report** (Save as PDF) and **Auditor** (Verify hash chain, Tamper demo).
+4. The **বাংলা / English** button in the top-right corner switches the language.
+
+**Notes**
+
+- The map, the Leaflet library and the web fonts load from the internet. Without a connection the mockup still works: the map turns into a list of shops and the text uses system fonts.
+- The mockup never sends anything anywhere. Photos you take stay in your browser.
+
+### After the build (planned from 11 Dec 2026)
+
+During the build window, the full system will be added to this repository: a React shop app and dashboard, a FastAPI backend, PostgreSQL with the ledger, and the ML models. It will run with a single command through Docker Compose. That setup is also our offline fallback for Demo Day.
+
+```bash
+cp .env.example .env      # add AI Studio / bKash sandbox / SMS keys, or leave them empty for simulated mode
+docker compose up --build
+# frontend  → http://localhost:5173
+# API docs  → http://localhost:8000/docs
+```
+
+These files do not exist yet. Under the rulebook (§5.3), no backend, database or AI/ML code may be added before 11 Dec, 12:00 PM.
+
+### Deploy
+
+On Vercel, import the repository. `vercel.json` serves the `mockup/` folder as a static site with no build step. On Netlify, set the publish directory to `mockup`.
 
 ## Repository layout (Round 1)
 
@@ -77,6 +120,7 @@ npx serve mockup
 
 | Member | Role |
 |---|---|
+| **Alif Ul Haque** | **Team leader** · AI/ML |
 | Md. Ariful Islam | Backend and integrations |
 | Md. Tamim Hossain | AI/ML engineer |
 | Md. Ragib Hossain Rifat | Frontend, data and field work |
@@ -115,4 +159,4 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 
 ## License
 
-[MIT](LICENSE) © 2026 Team MIST_Dreamers
+[MIT](LICENSE) © 2026 Alif Ul Haque and Team MIST_Dreamers
