@@ -1,4 +1,4 @@
-# Phero app: setup and user guide
+# Phero (ফেরো) app: setup and user guide
 
 This folder holds the Phero web app for Round 1 of Aethermind 2026. It is a **React 19 + TypeScript** app built with **Vite**, styled with **Tailwind CSS** and **shadcn/ui-style** components, with **React Router**, **i18next** (English and Bangla), **Recharts** and **react-leaflet**.
 

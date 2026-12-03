@@ -1,4 +1,4 @@
-# Phero
+# Phero (ফেরো)
 
 **An AI agent network that turns neighbourhood shops into plastic-collection points that brands pay for.**
 
