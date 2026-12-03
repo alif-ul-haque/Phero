@@ -1,7 +1,22 @@
 /* Sample data for the static mockup.
    Every brand, company, shop and person here is a fictional placeholder,
    and every number is made up for illustration. */
-window.PHERO_DATA = {
+
+export type ClassKey = 'sachet_packet' | 'polythene_film' | 'pet_bottle' | 'cup_container' | 'straw_cutlery';
+export type BrandKey = 'shonali' | 'mukta' | 'crispo' | 'chaghor' | 'noodlo' | 'moshla' | 'jhorna' | 'unknown';
+export type EprCategory = 'Flexible' | 'Rigid' | 'Single-use';
+
+export interface MatItem {
+  cls: ClassKey;
+  brand: BrandKey | null;
+  cx: number; cy: number; w: number; h: number; r: number;
+  conf: number;
+  bconf?: number;
+}
+
+export interface Share { brand: BrandKey | null; items: number; pct: number }
+
+export const DATA = {
   rates: { pickerPerKg: 12, shopPerKg: 3, dailyCapKg: 15 },
 
   shop: {
@@ -55,7 +70,7 @@ window.PHERO_DATA = {
     },
 
     // Items on the Phero mat (one sample handful). cx/cy/w/h in mat units (600 x 420), r = rotation.
-    items: [
+    items: <MatItem[]>[
       { cls: "sachet_packet",  brand: "shonali", cx: 90,  cy: 85,  w: 38, h: 56, r: -12, conf: 0.94, bconf: 0.93 },
       { cls: "sachet_packet",  brand: "mukta",   cx: 174, cy: 82,  w: 46, h: 62, r: 8,   conf: 0.95, bconf: 0.96 },
       { cls: "polythene_film", brand: null,      cx: 262, cy: 90,  w: 64, h: 50, r: 20,  conf: 0.88 },
@@ -84,7 +99,7 @@ window.PHERO_DATA = {
 
     // Share of the batch weight per brand: kg_b = W * n_b*g_b / sum(n_k*g_k)
     // (pre-computed for the sample; sum of n*g on the mat = 95.5 g)
-    shares: [
+    shares: <Share[]>[
       { brand: "jhorna",  items: 1, pct: 18.8 },
       { brand: "mukta",   items: 3, pct: 14.1 },
       { brand: "shonali", items: 5, pct: 11.0 },
@@ -94,7 +109,7 @@ window.PHERO_DATA = {
       { brand: "moshla",  items: 1, pct: 2.5 },
       { brand: null,      items: 7, pct: 30.9 }, // unknown sachet + polythene + cup + straw
     ],
-    byCategory: [
+    byCategory: <{ cat: EprCategory; pct: number }[]>[
       { cat: "Flexible",   pct: 74.3 },
       { cat: "Rigid",      pct: 25.1 },
       { cat: "Single-use", pct: 0.5 },
@@ -173,4 +188,4 @@ window.PHERO_DATA = {
     { name: "Al-Amin Store",        thana: "Dhanmondi",   lat: 23.7451, lng: 90.3812, fill: 38, kg: 57 },
     { name: "Kona Store",           thana: "Dhanmondi",   lat: 23.7487, lng: 90.3702, fill: 66, kg: 79 },
   ],
-};
+} as const;

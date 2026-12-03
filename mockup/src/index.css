@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* Design tokens (shadcn/ui-style names) */
+@theme {
+  --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-bangla: "Hind Siliguri", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+
+  --color-background: #f4f7f5;
+  --color-foreground: #17211d;
+  --color-card: #ffffff;
+  --color-border: #dfe7e3;
+  --color-muted: #eef3f0;
+  --color-muted-foreground: #5d6b66;
+
+  --color-primary: #0f7b5f;
+  --color-primary-dark: #0a5c47;
+  --color-primary-soft: #e7f4ef;
+  --color-primary-foreground: #ffffff;
+
+  --color-warning: #f2a516;
+  --color-warning-soft: #fff4dc;
+  --color-warning-foreground: #7a5300;
+
+  --color-danger: #d64545;
+  --color-danger-soft: #fdecec;
+  --color-danger-foreground: #9b2424;
+
+  --color-info: #2f7fd8;
+
+  --radius-xl: 14px;
+  --shadow-card: 0 1px 2px rgb(23 33 29 / 0.06), 0 6px 20px rgb(23 33 29 / 0.06);
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  html[lang="bn"] body {
+    font-family: var(--font-bangla);
+  }
+  * {
+    @apply border-border;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.leaflet-container {
+  font: inherit;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+}

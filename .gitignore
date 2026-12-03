@@ -12,3 +12,8 @@ desktop.ini
 # Data stays out of git: only manifests are committed (see docs/)
 data/raw/
 *.zip
+
+# Frontend
+node_modules/
+dist/
+*.local

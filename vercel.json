@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "outputDirectory": "mockup",
-  "cleanUrls": true
+  "framework": "vite",
+  "installCommand": "npm ci --prefix mockup",
+  "buildCommand": "npm run build --prefix mockup",
+  "outputDirectory": "mockup/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
