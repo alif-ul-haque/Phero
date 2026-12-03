@@ -1,11 +1,13 @@
-import { ChartColumn, FileText, IdCard, PackagePlus, ScrollText } from "lucide-react";
+import { ChartColumn, FileText, House, PackagePlus, ScrollText, Users, Wallet } from "lucide-react";
 import { useAuth } from "@/state/auth";
 import { useStore } from "@/state/store";
 import { ConsoleShell, ShopShell, type NavItem } from "./RoleShells";
 
 const SHOP_NAV: NavItem[] = [
-  { to: "/shop", label: "shop.title", Icon: PackagePlus, end: true },
-  { to: "/shop/passport", label: "pp.eyebrow", Icon: IdCard },
+  { to: "/shop", label: "snav.home", Icon: House, end: true },
+  { to: "/shop/new", label: "snav.new", Icon: PackagePlus },
+  { to: "/shop/collectors", label: "snav.collectors", Icon: Users },
+  { to: "/shop/earnings", label: "snav.earnings", Icon: Wallet },
 ];
 
 const BRAND_NAV: NavItem[] = [

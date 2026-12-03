@@ -124,9 +124,10 @@ function Marker({ x, y }: { x: number; y: number }) {
   );
 }
 
-export function MatPhoto({ boxes = false, className }: { boxes?: boolean; className?: string }) {
+/** variant B is the same batch laid out differently (mirrored), i.e. a second, distinct photo. */
+export function MatPhoto({ boxes = false, variant = "A", className }: { boxes?: boolean; variant?: "A" | "B"; className?: string }) {
   const id = useId().replace(/:/g, "");
-  const items = DATA.dropoff.items;
+  const items: MatItem[] = variant === "A" ? [...DATA.dropoff.items] : DATA.dropoff.items.map((it) => ({ ...it, cx: 600 - it.cx, r: -it.r }));
   return (
     <svg viewBox="0 0 600 420" className={className} role="img" aria-label="Plastic items spread on the Phero mat">
       <defs>

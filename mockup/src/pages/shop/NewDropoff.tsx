@@ -1,21 +1,27 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Camera, Check, MapPin } from "lucide-react";
+import { ArrowRight, Camera, Check, MapPin, UserPlus } from "lucide-react";
 import { Page, PhoneFrame } from "@/components/layout/Page";
 import { MatPhoto, ScalePhoto } from "@/components/art/MatPhoto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DATA } from "@/data/sample";
+import { checksFor, decide } from "@/lib/dropoff";
 import { useFormat } from "@/lib/format";
+import { hashFile, normPhone, randomToken } from "@/lib/hash";
 import { cn } from "@/lib/utils";
-import { useDropoff, type Photo, type Reward } from "@/state/dropoff";
-import { ShopHeader } from "./ShopHeader";
+import { useDropoff, type PhotoSel } from "@/state/dropoff";
+import type { Reward } from "@/state/types";
+import { useMyShop } from "./common";
 
-function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step: number; photo: Photo; onChange: (p: Photo) => void }) {
+const GPS_M = DATA.dropoff.gpsMeters;
+
+function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step: number; photo: PhotoSel | null; onChange: (p: PhotoSel) => void }) {
   const { t } = useTranslation();
   const { digits } = useFormat();
+  const sample = (variant: "A" | "B"): PhotoSel => ({ src: "sample", key: `sample-${kind}-${variant}`, variant });
   return (
     <div className={cn("rounded-[14px] border border-dashed border-slate-300 bg-[#fbfdfc] p-3", photo && "border-solid border-emerald-200 bg-[#f6fbf9]")}>
       <div className="flex items-start gap-2.5">
@@ -27,8 +33,8 @@ function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step:
       </div>
       <div className="mt-2.5 grid aspect-[10/7] place-items-center overflow-hidden rounded-[10px] bg-muted text-sm text-muted-foreground">
         {!photo && t("shop.noPhoto")}
-        {photo === "sample" && (kind === "mat" ? <MatPhoto className="size-full" /> : <ScalePhoto className="size-full" />)}
-        {photo && photo !== "sample" && <img src={photo} alt="" className="size-full object-cover" />}
+        {photo?.src === "sample" && (kind === "mat" ? <MatPhoto variant={photo.variant} className="size-full" /> : <ScalePhoto className="size-full" />)}
+        {photo && photo.src !== "sample" && <img src={photo.src} alt="" className="size-full object-cover" />}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[9px] border bg-card px-3 text-sm font-semibold hover:border-primary">
@@ -38,58 +44,143 @@ function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step:
             accept="image/*"
             capture="environment"
             className="hidden"
-            onChange={(e) => {
+            onChange={async (e) => {
               const f = e.target.files?.[0];
-              if (f) onChange(URL.createObjectURL(f)); // stays in the browser
+              if (!f) return;
+              // The SHA-256 of the file identifies the photo; the same file sent twice is caught
+              onChange({ src: URL.createObjectURL(f), key: await hashFile(f), variant: "A" });
+              e.target.value = "";
             }}
           />
         </label>
-        <Button variant="link" size="sm" onClick={() => onChange("sample")}>
+        <span className="ml-auto flex items-center gap-1 text-[13px] text-muted-foreground">
           {t("shop.sample")}
-        </Button>
+          {(kind === "mat" ? (["A", "B"] as const) : (["A"] as const)).map((v, i) => (
+            <button
+              key={v}
+              type="button"
+              data-sample={`${kind}-${v}`}
+              aria-label={`${t("shop.sample")} ${i + 1}`}
+              onClick={() => onChange(sample(v))}
+              className={cn(
+                "grid size-8 place-items-center rounded-lg border bg-card font-semibold text-foreground hover:border-primary",
+                photo?.key === sample(v).key && "border-primary bg-primary-soft text-primary-dark",
+              )}
+            >
+              {digits(i + 1)}
+            </button>
+          ))}
+        </span>
       </div>
     </div>
   );
 }
 
 export default function NewDropoff() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { digits } = useFormat();
   const navigate = useNavigate();
-  const { draft, update } = useDropoff();
-  const [error, setError] = useState(false);
-  const name = i18n.language === "bn" ? DATA.picker.nameBn : DATA.picker.name;
+  const [params] = useSearchParams();
+  const { shop, store } = useMyShop();
+  const { draft, update, reset } = useDropoff();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function submit(e: React.FormEvent) {
+  const phone = draft.phone || params.get("phone") || "";
+  const complete = normPhone(phone).length === 11;
+  const known = complete ? store.collectorByPhone(phone) : undefined;
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.mat || !draft.scale || !(parseFloat(draft.kg) > 0)) {
-      setError(true);
-      return;
+    const kg = parseFloat(draft.kg);
+    if (!complete) return setError(t("shop.phoneShort"));
+    if (!known && !draft.name.trim()) return setError(t("shop.errorName"));
+    if (!draft.mat || !draft.scale || !(kg > 0)) return setError(t("shop.error"));
+    setError("");
+    setBusy(true);
+
+    let collector = known;
+    if (!collector) {
+      collector = { phone, name: draft.name.trim(), bkash: draft.bkash || phone, reward: draft.reward, shopId: shop.id, since: new Date().toISOString() };
+      store.addCollector(collector);
     }
-    update({ resubmit: false });
-    navigate("/shop/processing");
+    // The sample scale photo reads 2.79 kg; for a camera photo the reading is taken as the typed weight
+    const ocr = draft.scale.src === "sample" ? DATA.dropoff.ocrKg : kg;
+    const d = decide({ kg, ocr, photoKey: draft.mat.key, collectorPhone: phone }, store.dropoffs);
+    const paid = d.status === "paid";
+    const rec = await store.addDropoff({
+      at: new Date().toISOString(),
+      shopId: shop.id,
+      shopName: shop.name,
+      collectorPhone: collector.phone,
+      collectorName: collector.name,
+      kg,
+      ocr,
+      status: d.status,
+      reason: d.reason,
+      dupOf: d.dupOf?.id,
+      tk: paid ? Math.round(kg * DATA.rates.pickerPerKg) : 0,
+      commission: paid ? kg * DATA.rates.shopPerKg : 0,
+      reward: draft.reward,
+      payRef: paid ? `SIM-${randomToken(3).toUpperCase()}` : "—",
+      photoKey: draft.mat.key,
+      photoVariant: draft.mat.variant,
+      gps: `${shop.lat.toFixed(5)}, ${shop.lng.toFixed(5)} · ${GPS_M} m from shop`,
+      checks: checksFor(d, kg, ocr, GPS_M),
+    });
+    reset();
+    navigate(`/shop/processing/${rec.id}`);
   }
 
   return (
     <Page phone>
       <PhoneFrame>
-        <ShopHeader />
-        <h1 className="mt-3.5 mb-3 text-2xl font-bold">{t("shop.title")}</h1>
+        <h1 className="mb-3 text-2xl font-bold">{t("shop.title")}</h1>
         <form onSubmit={submit} noValidate className="space-y-3.5">
           <div>
             <Label htmlFor="phone">{t("shop.phone")}</Label>
-            <Input id="phone" type="tel" inputMode="tel" autoComplete="off" value={draft.phone} onChange={(e) => update({ phone: e.target.value })} />
-            <small className="mt-1 flex items-center gap-1 text-[13px] text-primary-dark">
-              <Check className="size-3.5" /> {t("shop.found", { name })}
-            </small>
+            <Input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="01XXX-XXXXXX"
+              value={phone}
+              onChange={(e) => {
+                const c = store.collectorByPhone(e.target.value);
+                update({ phone: e.target.value, ...(c ? { reward: c.reward } : {}) });
+              }}
+            />
+            {known && (
+              <small className="mt-1 flex items-center gap-1 text-[13px] text-primary-dark">
+                <Check className="size-3.5" /> {t("shop.found", { name: known.name })}
+              </small>
+            )}
           </div>
+
+          {complete && !known && (
+            <div className="space-y-3 rounded-[14px] border border-amber-200 bg-warning-soft/60 p-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-warning-foreground">
+                <UserPlus className="size-4" /> {t("shop.newCollector")}
+              </p>
+              <div>
+                <Label htmlFor="cname">{t("shop.cName")}</Label>
+                <Input id="cname" value={draft.name} onChange={(e) => update({ name: e.target.value })} />
+              </div>
+              <div>
+                <Label htmlFor="cbkash">{t("shop.cBkash")}</Label>
+                <Input id="cbkash" type="tel" inputMode="tel" placeholder={phone} value={draft.bkash} onChange={(e) => update({ bkash: e.target.value })} />
+              </div>
+              <p className="text-xs text-muted-foreground">{t("shop.cConsent")}</p>
+            </div>
+          )}
 
           <Capture kind="mat" step={1} photo={draft.mat} onChange={(mat) => update({ mat })} />
           <Capture
             kind="scale"
             step={2}
             photo={draft.scale}
-            onChange={(scale) => update(scale === "sample" && !draft.kg ? { scale, kg: DATA.dropoff.sampleKg.toFixed(2) } : { scale })}
+            onChange={(scale) => update(scale.src === "sample" && !draft.kg ? { scale, kg: DATA.dropoff.sampleKg.toFixed(2) } : { scale })}
           />
 
           <div>
@@ -114,7 +205,7 @@ export default function NewDropoff() {
           </div>
 
           <div className="flex items-center gap-2 rounded-[10px] bg-primary-soft px-3 py-2 text-sm text-primary-dark">
-            <MapPin className="size-4" /> {t("shop.gps", { m: digits(DATA.dropoff.gpsMeters) })}
+            <MapPin className="size-4" /> {t("shop.gps", { m: digits(GPS_M) })}
           </div>
 
           <div>
@@ -125,10 +216,7 @@ export default function NewDropoff() {
                   key={r}
                   type="button"
                   onClick={() => update({ reward: r })}
-                  className={cn(
-                    "rounded-[9px] py-2.5 text-sm font-semibold text-muted-foreground",
-                    draft.reward === r && "bg-card text-primary-dark shadow-sm",
-                  )}
+                  className={cn("rounded-[9px] py-2.5 text-sm font-semibold text-muted-foreground", draft.reward === r && "bg-card text-primary-dark shadow-sm")}
                 >
                   {t(r === "bkash" ? "shop.bkash" : "shop.discount")}
                 </button>
@@ -137,10 +225,10 @@ export default function NewDropoff() {
           </div>
 
           <p className="min-h-5 text-sm font-semibold text-danger" role="alert">
-            {error && t("shop.error")}
+            {error}
           </p>
-          <Button type="submit" className="w-full">
-            {t("shop.submit")} <ArrowRight />
+          <Button type="submit" className="w-full" disabled={busy}>
+            {busy ? t("shop.sending") : t("shop.submit")} <ArrowRight />
           </Button>
         </form>
       </PhoneFrame>

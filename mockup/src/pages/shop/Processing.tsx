@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Check, TriangleAlert } from "lucide-react";
 import { Page, PhoneFrame } from "@/components/layout/Page";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useDropoff } from "@/state/dropoff";
-import { ShopHeader } from "./ShopHeader";
+import { useMyShop } from "./common";
 
-// The drop-off agent graph, shown as a timed animation in the mockup
+// The drop-off agent graph, step by step
 const STEPS = ["intake", "detect", "brands", "reconcile", "fraud", "pay", "ledger"] as const;
 const FRAUD = STEPS.indexOf("fraud");
 const TICK_MS = 430;
@@ -17,32 +16,35 @@ export default function Processing() {
   const { t } = useTranslation();
   const { digits } = useFormat();
   const navigate = useNavigate();
-  const { draft, outcome } = useDropoff();
-  const [done, setDone] = useState(0); // number of finished steps
-  const stopAt = outcome === "paid" ? STEPS.length : FRAUD + 1;
+  const { id } = useParams();
+  const { dropoffs } = useMyShop();
+  const rec = dropoffs.find((d) => d.id === id);
+  const ok = rec?.status === "paid";
+  const stopAt = ok ? STEPS.length : FRAUD + 1;
+  const [done, setDone] = useState(0);
 
   useEffect(() => {
+    if (!rec) return;
     if (done < stopAt) {
-      const id = setTimeout(() => setDone((d) => d + 1), TICK_MS);
-      return () => clearTimeout(id);
+      const timer = setTimeout(() => setDone((d) => d + 1), TICK_MS);
+      return () => clearTimeout(timer);
     }
-    const id = setTimeout(() => navigate(outcome === "paid" ? "/shop/result" : `/shop/${outcome}`, { replace: true }), 600);
-    return () => clearTimeout(id);
-  }, [done, stopAt, outcome, navigate]);
+    const timer = setTimeout(() => navigate(`/shop/dropoffs/${rec.id}`, { replace: true }), 600);
+    return () => clearTimeout(timer);
+  }, [done, stopAt, rec, navigate]);
 
-  if (!draft.mat) return <Navigate to="/shop" replace />;
+  if (!rec) return <Navigate to="/shop" replace />;
 
   return (
     <Page phone>
       <PhoneFrame>
-        <ShopHeader />
-        <h1 className="mt-3.5 mb-1 text-2xl font-bold">{t("proc.title")}</h1>
+        <h1 className="mb-1 text-2xl font-bold">{t("proc.title")}</h1>
         <p className="text-muted-foreground">{t("proc.sub")}</p>
         <ol className="mt-2">
           {STEPS.map((s, i) => {
             const finished = i < done;
             const running = i === done && done < stopAt;
-            const flagged = finished && i === FRAUD && outcome !== "paid";
+            const flagged = finished && i === FRAUD && !ok;
             return (
               <li key={s} className={cn("flex items-center gap-3 border-b py-2.5 last:border-b-0", finished || running ? "text-foreground" : "text-muted-foreground")}>
                 <span

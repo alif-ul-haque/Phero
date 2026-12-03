@@ -5,17 +5,20 @@ import { PublicShell } from "@/components/layout/PublicShell";
 import Welcome from "@/pages/Welcome";
 import Login from "@/pages/auth/Login";
 import Signup from "@/pages/auth/Signup";
+import { RequireApprovedShop } from "@/pages/shop/common";
+import ShopHome from "@/pages/shop/ShopHome";
 import NewDropoff from "@/pages/shop/NewDropoff";
 import Processing from "@/pages/shop/Processing";
-import Result from "@/pages/shop/Result";
-import Blocked from "@/pages/shop/Blocked";
-import Held from "@/pages/shop/Held";
+import DropoffView from "@/pages/shop/DropoffView";
+import Collectors from "@/pages/shop/Collectors";
+import RegisterCollector from "@/pages/shop/RegisterCollector";
+import Earnings from "@/pages/shop/Earnings";
 import { AuthProvider, RequireRole } from "@/state/auth";
 import { DropoffProvider } from "@/state/dropoff";
 import { StoreProvider } from "@/state/store";
 
 // Chart- and map-heavy screens load on demand so the shop app stays light on cheap phones
-const Passport = lazy(() => import("@/pages/Passport"));
+const Passport = lazy(() => import("@/pages/shop/Passport"));
 const BrandDashboard = lazy(() => import("@/pages/BrandDashboard"));
 const EprReport = lazy(() => import("@/pages/EprReport"));
 const Auditor = lazy(() => import("@/pages/Auditor"));
@@ -34,12 +37,16 @@ export default function App() {
 
             <Route element={<RequireRole role="shopkeeper" />}>
               <Route path="shop" element={<ShopArea />}>
-                <Route index element={<NewDropoff />} />
-                <Route path="processing" element={<Processing />} />
-                <Route path="result" element={<Result />} />
-                <Route path="blocked" element={<Blocked />} />
-                <Route path="held" element={<Held />} />
-                <Route path="passport" element={<Passport />} />
+                <Route index element={<ShopHome />} />
+                <Route element={<RequireApprovedShop />}>
+                  <Route path="new" element={<NewDropoff />} />
+                  <Route path="processing/:id" element={<Processing />} />
+                  <Route path="dropoffs/:id" element={<DropoffView />} />
+                  <Route path="collectors" element={<Collectors />} />
+                  <Route path="collectors/new" element={<RegisterCollector />} />
+                  <Route path="collectors/:phone" element={<Passport />} />
+                  <Route path="earnings" element={<Earnings />} />
+                </Route>
               </Route>
             </Route>
 

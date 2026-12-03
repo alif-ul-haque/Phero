@@ -1,61 +1,42 @@
 import { createContext, useContext, useState } from "react";
-import { DATA } from "@/data/sample";
+import type { Reward } from "./types";
 
-/* The drop-off the shopkeeper is recording, shared by the shop screens.
-   "sample" means the built-in illustration; otherwise it is a local object URL
-   for a photo the user picked (it never leaves the browser). */
+/* The drop-off the shopkeeper is recording right now. A photo is either one of the two
+   built-in sample photos or a file from the camera; `key` identifies the image (its SHA-256
+   for a real file), which is how a reused photo is caught. Files never leave the browser. */
 
-export type Photo = null | "sample" | string;
-export type Reward = "bkash" | "discount";
-export type Outcome = "paid" | "held" | "blocked";
+export interface PhotoSel {
+  src: string; // object URL, or "sample"
+  key: string;
+  variant: "A" | "B";
+}
 
 export interface Draft {
   phone: string;
-  mat: Photo;
-  scale: Photo;
+  name: string; // only for a collector we have not seen before
+  bkash: string;
+  mat: PhotoSel | null;
+  scale: PhotoSel | null;
   kg: string;
   reward: Reward;
-  resubmit: boolean; // fraud demo: the same photo is sent again
 }
 
-const emptyDraft = (): Draft => ({
-  phone: DATA.picker.phoneFull,
-  mat: null,
-  scale: null,
-  kg: "",
-  reward: "bkash",
-  resubmit: false,
-});
+const empty = (): Draft => ({ phone: "", name: "", bkash: "", mat: null, scale: null, kg: "", reward: "bkash" });
 
 interface DropoffCtx {
   draft: Draft;
   update: (patch: Partial<Draft>) => void;
   reset: () => void;
-  kg: number;
-  ocrKg: number;
-  outcome: Outcome;
 }
 
 const Ctx = createContext<DropoffCtx | null>(null);
 
 export function DropoffProvider({ children }: { children: React.ReactNode }) {
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const kg = parseFloat(draft.kg) || 0;
-  // The sample scale photo reads 2.79 kg; for a user's own photo the mockup assumes it matches.
-  const ocrKg = draft.scale === "sample" ? DATA.dropoff.ocrKg : kg;
-
-  let outcome: Outcome = "paid";
-  if (draft.resubmit) outcome = "blocked";
-  else if (kg > DATA.rates.dailyCapKg) outcome = "held";
-  else if (ocrKg > 0 && Math.abs(kg - ocrKg) / ocrKg > 0.05) outcome = "held";
-
+  const [draft, setDraft] = useState<Draft>(empty);
   const value: DropoffCtx = {
     draft,
     update: (patch) => setDraft((d) => ({ ...d, ...patch })),
-    reset: () => setDraft(emptyDraft()),
-    kg,
-    ocrKg,
-    outcome,
+    reset: () => setDraft(empty()),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
