@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Team | MIST_Dreamers, MIST, Dhaka |
+| Team | MIST_Dreamers |
 | Team leader | Alif Ul Haque |
 | Event | Aethermind 2026 National Innovation Challenge |
 | Category | Daily Goods (FMCG) & Retail |
