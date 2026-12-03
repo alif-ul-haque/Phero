@@ -6,23 +6,12 @@
 
 | | |
 |---|---|
-| Team | MIST_Dreamers, MIST, Dhaka |
+| Team | MIST_Dreamers |
 | Team leader | Alif Ul Haque |
 | Event | Aethermind 2026 National Innovation Challenge |
 | Category | Daily Goods (FMCG) & Retail |
 | SDG targets | 12.5 (also 11.6 and 8.5) |
 
-> **Round 1 status.** As the rulebook requires (§5.3), this repository holds only documentation and a frontend mockup (React, sample data, no backend).
-> We will write all backend, database and AI/ML code during the build window, which starts on **11 Dec 2026 at 12:00 PM**.
-
-## Round 1 links
-
-| | Link |
-|---|---|
-| Live mockup | _to be added after deploy_ |
-| Pitch deck (PDF, 7 slides) | _to be added_ |
-| 3-minute video | _to be added_ |
-| Repository | https://github.com/alif-ul-haque/Phero |
 
 ---
 
