@@ -159,4 +159,4 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 
 ## License
 
-[MIT](LICENSE) © 2026 Alif Ul Haque and Team MIST_Dreamers
+[MIT](LICENSE) © 2026 Team MIST_Dreamers
