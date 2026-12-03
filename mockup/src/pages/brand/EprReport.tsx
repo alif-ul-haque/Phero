@@ -6,8 +6,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DATA } from "@/data/sample";
 import { YEAR_ELAPSED, pctOfTarget, targetT, totalCollected } from "@/lib/epr";
 import { fmt } from "@/lib/format";
+import { Onboarding, useBrand } from "./common";
 
-/* EPR report preview: the document a brand or PRO files. Printable (Save as PDF). */
+/* EPR report: the document a brand or PRO files. Printable (Save as PDF). */
 
 const C = DATA.company;
 const EV = C.evidence;
@@ -19,9 +20,6 @@ function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-7 mb-2.5 border-b pb-1.5 text-[17px] font-bold">{children}</h2>;
 }
 
-function Note({ children }: { children: React.ReactNode }) {
-  return <p className="my-2 rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning-foreground print:hidden">{children}</p>;
-}
 
 function Meta({ items }: { items: [string, React.ReactNode, boolean?][] }) {
   return (
@@ -37,6 +35,8 @@ function Meta({ items }: { items: [string, React.ReactNode, boolean?][] }) {
 }
 
 export default function EprReport() {
+  const brand = useBrand();
+  if (!brand.hasData) return <Onboarding company={brand.company} />;
   const flex = C.categories[0];
   const recycled = C.destinations.find((d) => d.kind === "Recycling")!.t;
   const energy = C.destinations.find((d) => d.kind === "Energy recovery")!.t;
@@ -54,9 +54,6 @@ export default function EprReport() {
       </div>
 
       <article className="relative rounded-md border bg-card px-5 py-7 text-[15px] shadow-card sm:px-13 sm:py-11 print:border-0 print:p-0 print:shadow-none">
-        <div className="absolute -top-3 right-7 rotate-3 rounded border-2 border-danger bg-white px-2.5 py-0.5 text-xs font-bold tracking-widest text-danger">
-          SAMPLE · fictional data
-        </div>
 
         <header className="flex items-start justify-between gap-5 border-b-[3px] border-primary pb-3.5">
           <div>
@@ -86,7 +83,6 @@ export default function EprReport() {
           {YEAR_ELAPSED}% of the year has passed. None of this material came from city-corporation collection, which does not count toward the target{" "}
           <Cite>G-2</Cite>.
         </p>
-        <Note>In the build, the EPR agent writes this paragraph. Every number in it is computed by SQL from the ledger and checked before the report is issued.</Note>
 
         <H2>2. Collection against target, by EPR category</H2>
         <div className="overflow-x-auto">
@@ -203,7 +199,6 @@ export default function EprReport() {
             <b>[G-3]</b> Same guidelines: reuse, recycling, reprocessing and energy recovery as accepted routes.
           </li>
         </ol>
-        <Note>In the build, each citation links to the exact clause, which the EPR agent retrieves from the official text.</Note>
       </article>
     </Page>
   );

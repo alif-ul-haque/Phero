@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { AdminArea, BrandArea, ShopArea } from "@/components/layout/Areas";
 import { PublicShell } from "@/components/layout/PublicShell";
@@ -19,9 +19,16 @@ import { StoreProvider } from "@/state/store";
 
 // Chart- and map-heavy screens load on demand so the shop app stays light on cheap phones
 const Passport = lazy(() => import("@/pages/shop/Passport"));
-const BrandDashboard = lazy(() => import("@/pages/BrandDashboard"));
-const EprReport = lazy(() => import("@/pages/EprReport"));
-const Auditor = lazy(() => import("@/pages/Auditor"));
+const BrandDashboard = lazy(() => import("@/pages/brand/Dashboard"));
+const EprReport = lazy(() => import("@/pages/brand/EprReport"));
+const AuditLinks = lazy(() => import("@/pages/brand/AuditLinks"));
+const AdminOverview = lazy(() => import("@/pages/admin/Overview"));
+const AdminShops = lazy(() => import("@/pages/admin/Shops"));
+const AdminReview = lazy(() => import("@/pages/admin/Review"));
+const AdminPickups = lazy(() => import("@/pages/admin/Pickups"));
+const AdminBrands = lazy(() => import("@/pages/admin/Brands"));
+const AdminLedger = lazy(() => import("@/pages/admin/Ledger"));
+const SharedAudit = lazy(() => import("@/pages/SharedAudit"));
 
 export default function App() {
   return (
@@ -54,15 +61,22 @@ export default function App() {
               <Route path="brand" element={<BrandArea />}>
                 <Route index element={<BrandDashboard />} />
                 <Route path="report" element={<EprReport />} />
+                <Route path="share" element={<AuditLinks />} />
               </Route>
             </Route>
 
             <Route element={<RequireRole role="admin" />}>
               <Route path="admin" element={<AdminArea />}>
-                <Route index element={<Auditor />} />
+                <Route index element={<AdminOverview />} />
+                <Route path="shops" element={<AdminShops />} />
+                <Route path="review" element={<AdminReview />} />
+                <Route path="pickups" element={<AdminPickups />} />
+                <Route path="brands" element={<AdminBrands />} />
+                <Route path="ledger" element={<AdminLedger />} />
               </Route>
             </Route>
 
+            <Route path="verify/:token" element={<Suspense fallback={null}><SharedAudit /></Suspense>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </DropoffProvider>

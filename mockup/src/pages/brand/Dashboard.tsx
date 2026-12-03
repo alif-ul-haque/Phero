@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, Link2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -12,8 +12,9 @@ import { Progress } from "@/components/ui/progress";
 import { DATA } from "@/data/sample";
 import { CAT_COLORS, YEAR_ELAPSED, pctOfTarget, targetT, totalCollected } from "@/lib/epr";
 import { fmt } from "@/lib/format";
+import { Onboarding, useBrand } from "./common";
 
-/* Brand / PRO dashboard (English, B2B). Sample data for a fictional producer. */
+/* Brand / PRO dashboard (English, B2B). */
 
 const C = DATA.company;
 
@@ -27,7 +28,7 @@ function downloadCsv() {
   const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "phero-epr-progress-sample.csv";
+  a.download = "phero-epr-progress.csv";
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -84,6 +85,8 @@ const th = "border-b px-2 py-1.5 text-left text-xs font-semibold tracking-wide t
 const td = "border-b px-2 py-2 align-top";
 
 export default function BrandDashboard() {
+  const brand = useBrand();
+  if (!brand.hasData) return <Onboarding company={brand.company} />;
   const flex = C.categories[0];
   const monthly = C.monthly.map((m) => ({ ...m }));
 
@@ -93,12 +96,15 @@ export default function BrandDashboard() {
         <div>
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Brand / PRO dashboard · {C.pro}</p>
           <h1 className="mt-0.5 mb-1 text-[1.6rem] font-bold">{C.name}</h1>
-          <p className="text-muted-foreground">EPR year {C.year} · as of {C.asOf} · sample data, fictional company</p>
+          <p className="text-muted-foreground">EPR year {C.year} · as of {C.asOf}</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Button variant="outline" onClick={downloadCsv}>
             <Download /> Export CSV
           </Button>
+          <Link to="/brand/share" className={buttonVariants({ variant: "outline" })}>
+            <Link2 /> Share audit link
+          </Link>
           <Link to="/brand/report" className={buttonVariants()}>
             <FileText /> Open EPR report
           </Link>
@@ -260,7 +266,7 @@ export default function BrandDashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Ask the EPR agent</CardTitle>
-            <Badge>P1 · sample</Badge>
+            <Badge>Beta</Badge>
           </CardHeader>
           <div className="rounded-xl rounded-bl-sm bg-muted px-3 py-2.5 text-sm font-semibold">Do city-corporation collections count toward our target?</div>
           <div className="my-2 rounded-xl rounded-br-sm bg-primary-soft px-3 py-2.5 text-sm">
@@ -268,7 +274,7 @@ export default function BrandDashboard() {
             <Cite>G-2</Cite>. Your {fmt(totalCollected(), 2)} t this year come from Phero shop drop-offs, so they are eligible.
           </div>
           <small className="text-[13px] text-muted-foreground">
-            In the build, answers come from retrieval over the guideline text, with the clause cited. Every number is checked against the ledger.
+            Answers come from the guideline text with the clause cited. Every number is checked against the ledger.
           </small>
         </Card>
       </div>

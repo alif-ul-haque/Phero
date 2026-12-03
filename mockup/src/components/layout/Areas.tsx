@@ -1,4 +1,4 @@
-import { ChartColumn, FileText, House, PackagePlus, ScrollText, Users, Wallet } from "lucide-react";
+import { Building2, ChartColumn, ClipboardCheck, FileText, House, LayoutDashboard, Link2, PackagePlus, ScrollText, Store, Truck, Users, Wallet } from "lucide-react";
 import { useAuth } from "@/state/auth";
 import { useStore } from "@/state/store";
 import { ConsoleShell, ShopShell, type NavItem } from "./RoleShells";
@@ -13,9 +13,17 @@ const SHOP_NAV: NavItem[] = [
 const BRAND_NAV: NavItem[] = [
   { to: "/brand", label: "Dashboard", Icon: ChartColumn, end: true },
   { to: "/brand/report", label: "EPR report", Icon: FileText },
+  { to: "/brand/share", label: "Audit links", Icon: Link2 },
 ];
 
-const ADMIN_NAV: NavItem[] = [{ to: "/admin", label: "Ledger", Icon: ScrollText, end: true }];
+const ADMIN_NAV: NavItem[] = [
+  { to: "/admin", label: "Overview", Icon: LayoutDashboard, end: true },
+  { to: "/admin/shops", label: "Shops", Icon: Store },
+  { to: "/admin/review", label: "Review queue", Icon: ClipboardCheck },
+  { to: "/admin/pickups", label: "Pickups", Icon: Truck },
+  { to: "/admin/brands", label: "Brand accounts", Icon: Building2 },
+  { to: "/admin/ledger", label: "Ledger", Icon: ScrollText },
+];
 
 export function ShopArea() {
   const { session } = useAuth();

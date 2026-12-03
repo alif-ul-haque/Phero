@@ -45,9 +45,9 @@
 
 ![Phero architecture](docs/architecture.svg)
 
-## The mockup
+## The app
 
-A click-through of the core loop, built as a **React + TypeScript** web app with no backend. Every brand, company, shop and person in it is fictional, and all numbers are sample data. The shop and picker screens switch between English and Bangla.
+The Round 1 frontend is a **React + TypeScript** web app. It opens on a welcome page that explains Phero, and each kind of user logs in to their own area. There is no backend yet: accounts, drop-offs and the ledger are kept in the browser's local storage, so every role sees the same records on one device. Every brand, company, shop and person in it is fictional. The welcome page, login and shop app switch between English and Bangla; the brand and admin consoles are in English.
 
 **Tech stack** (the same frontend stack the build will use):
 
@@ -55,24 +55,47 @@ A click-through of the core loop, built as a **React + TypeScript** web app with
 |---|---|
 | Framework | React 19 + TypeScript, built with Vite |
 | Styling | Tailwind CSS v4, with shadcn/ui-style components (Button, Card, Badge, Progress, …) |
-| Routing | React Router |
+| Routing | React Router, with a guard per role |
 | Languages | i18next + react-i18next (English and Bangla, Bangla digits) |
 | Charts | Recharts |
 | Map | Leaflet + react-leaflet on OpenStreetMap tiles |
 | Icons and fonts | lucide-react; Inter and Hind Siliguri bundled through Fontsource |
 
-| Screen | Route | What it shows |
+### Users and what they can do
+
+| Role | Who it covers | Login | What they can do |
+|---|---|---|---|
+| Collector | Waste pickers and households | No login. The shopkeeper registers them by phone number at the first drop-off. | Get paid by bKash and receive SMS updates with their earnings |
+| Shopkeeper | Mudi shop owners | Phone number + OTP in the shop app | Register collectors, record drop-offs (photo + weight), see their commission |
+| Brand / PRO | FMCG brands and PROs | Email + password (accounts created by admin) | See their kg collected vs the 15% target, download the EPR report, share a read-only audit link |
+| Admin | The Phero team | Email + password | Approve new shops, review held drop-offs, mark pickups done, create brand accounts |
+
+### Pages
+
+| Area | Route | What it shows |
 |---|---|---|
-| Home | `/` | The idea in one screen and links to every view |
-| Shop app | `/shop` | New drop-off: picker phone, mat photo, scale photo, typed kg. Then the agent steps and one of three outcomes: **paid** (`/shop/result`: detections, brand shares, kg per brand, integrity checks, Bangla SMS, ledger entry), **blocked** (`/shop/blocked`: duplicate photo) or **held** (`/shop/held`: type 25 kg) |
-| Picker Passport | `/passport` | 30-day verified income record, recent drop-offs, consent-based sharing with an NGO |
-| Brand dashboard | `/brand` | kg per EPR category against the 15% target, monthly trend, partner-shop map, SKU and end-of-life tables, a sample EPR-agent answer, CSV export |
-| EPR report | `/report` | The auditor-ready report, printable as PDF |
-| Auditor view | `/audit` | Any batch's photos, GPS, checks, ledger entry and chain of custody. Includes a hash-chain verify demo and a tamper demo |
+| Public | `/` | Welcome page: what Phero is, how it works, the four user types |
+| | `/login` | Log in by role: shopkeeper (phone + one-time code), brand/PRO or admin (email + password) |
+| | `/signup` | Shop registration: shop, owner, phone, thana, address, location; verified by a one-time code, then waits for admin approval |
+| | `/verify/:token` | Read-only audit view opened from a brand's share link (no login) |
+| Shopkeeper | `/shop` | Home: today's drop-offs, kg and commission, bin fill, items in review. A new shop sees its approval status here. |
+| | `/shop/new` | New drop-off: collector's phone (a new collector is registered on the spot), mat photo, scale photo, typed weight, reward. Then the agent steps and the outcome: **paid**, **held** for review (weight mismatch or over the 15 kg daily cap) or **blocked** (the same photo used before) |
+| | `/shop/dropoffs/:id` | One drop-off: detections, brand shares, checks, money, the Bangla SMS and its ledger entry |
+| | `/shop/collectors` | Collectors: list, search, register, and each collector's Picker Passport (30-day income record) |
+| | `/shop/earnings` | Commission this month, today and past payouts |
+| Brand / PRO | `/brand` | kg per EPR category against the 15% target, monthly trend, partner-shop map, SKU and end-of-life tables, EPR Q&A, CSV export |
+| | `/brand/report` | The EPR report, printable as PDF |
+| | `/brand/share` | Create and revoke read-only audit links |
+| Admin | `/admin` | Overview: what needs a decision and the latest ledger entries |
+| | `/admin/shops` | Approve or reject new shops |
+| | `/admin/review` | Held drop-offs with their evidence: approve (pay at the scale reading) or reject |
+| | `/admin/pickups` | Bin fill per shop, the van route, book a van and mark pickups done |
+| | `/admin/brands` | Create brand / PRO accounts |
+| | `/admin/ledger` | Every ledger entry with photos, GPS, checks, hashes and chain of custody; verify the hash chain |
 
 ## Running the project locally
 
-### Round 1: the React mockup (what this repository holds now)
+### Round 1: the React frontend (what this repository holds now)
 
 **Prerequisites:** Git and **Node.js 20.19 or newer** (with npm).
 
@@ -95,18 +118,28 @@ Run the commands below from the repository root. They forward to `mockup/`. Runn
 | Preview the production build | `npm run preview` | http://localhost:4173 |
 | Type-check only | `npm run typecheck` | |
 
-**3. Walk through the demo**
+**3. Try it**
 
-1. Click **Try a drop-off**. For both photos, either choose **Use sample photo** or take your own with the phone camera. Then click **Check and pay**.
-2. On the result screen, click **Fraud demo** to see a duplicate photo blocked. Start a new drop-off and type **25** kg to see it held for review.
-3. Open **Picker Passport**, **Brand dashboard**, **EPR report** (Save as PDF) and **Auditor** (Verify hash chain, Tamper demo).
-4. The **বাংলা / English** button in the top-right corner switches the language. The choice is remembered.
+Pilot test accounts (also listed under **Pilot test accounts** on the login page):
+
+| Role | Log in with |
+|---|---|
+| Shopkeeper (Jamal Store) | Phone `01711-000014`. The one-time code arrives as an on-screen SMS; tap it to fill the code in. |
+| Brand / PRO (Shonali Consumer Products Ltd.) | `brand@shonali.example` / `shonali2026` |
+| Admin | `admin@phero.example` / `phero-admin` |
+
+1. **Shopkeeper.** Log in, tap **New drop-off**, enter collector `01712-344521` (Rokeya), choose sample photo 1 for the mat and the sample scale photo, then **Check and pay**. Record a second drop-off with the same mat photo: it is blocked as a duplicate. Enter a new number to register a new collector on the spot, choose mat sample photo 2 and type 25 kg: the drop-off is held for review.
+2. **Register a shop.** Log out, choose **Register your shop**, fill in the form and verify the code. The new shop waits for approval.
+3. **Admin.** Approve the new shop under **Shops**, then approve or reject the held drop-off under **Review queue**. Book a van and mark a pickup done under **Pickups**, create a brand account, and verify the hash chain under **Ledger**. Log in as the new shop again: it can now take drop-offs.
+4. **Brand.** See the dashboard, open the EPR report (Save as PDF), and create an audit link under **Audit links**. Open the link: it works without a login.
+5. The **বাংলা / English** button switches the language. **Reset pilot data on this device** (admin overview) restores the starting data.
 
 **Notes**
 
 - Fonts and all libraries are bundled, so after `npm install` the app works offline. Only the map tiles on the brand dashboard need the internet.
-- The mockup never sends anything anywhere. Photos you take stay in your browser.
-- The brand dashboard, report, passport and auditor screens load on demand, so the shop app stays small on low-end phones.
+- Nothing is sent anywhere: one-time codes and SMS are shown on screen, payouts are not real, and photos you take stay in your browser. Photos are identified by their SHA-256, which is how a reused photo is caught.
+- Because data lives in the browser until the backend exists, accounts and drop-offs you create are visible only on the same browser and device.
+- Chart- and map-heavy screens load on demand, so the shop app stays small on low-end phones.
 
 ### After the build (planned from 11 Dec 2026)
 
@@ -130,11 +163,11 @@ On Vercel, import the repository with no extra settings: the root `vercel.json` 
 | Path | What it holds |
 |---|---|
 | `docs/` | Project proposal (PDF), build plan (PDF), architecture diagram |
-| `mockup/src/pages/` | One React component per screen (`shop/` holds the drop-off flow) |
+| `mockup/src/pages/` | One React component per screen: `auth/`, `shop/`, `brand/`, `admin/` |
 | `mockup/src/components/` | Layout, shadcn/ui-style UI components, SVG illustrations |
-| `mockup/src/data/` | Fictional sample data |
+| `mockup/src/data/` | Fictional pilot data (shops, collectors, ledger seed, EPR figures) |
 | `mockup/src/i18n/` | English and Bangla strings |
-| `mockup/src/state/` | Drop-off state (React context) |
+| `mockup/src/state/` | Sign-in, the app store and the drop-off being recorded (React context) |
 | `vercel.json` | Build and hosting config for the mockup |
 | `LICENSE` | MIT |
 
