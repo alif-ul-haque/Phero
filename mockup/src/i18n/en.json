@@ -253,5 +253,12 @@
   "com.paidOn": "Paid {{date}}",
   "com.noHistory": "Your first payout comes on the 1st of next month.",
   "com.noToday": "No paid drop-offs today yet.",
-  "pp.empty": "No drop-offs in the last 30 days."
+  "pp.empty": "No drop-offs in the last 30 days.",
+  "app.name": "Phero",
+  "app.title": "Phero: plastic in, money out",
+  "app.now": "now",
+  "app.dismiss": "Dismiss",
+  "app.foot": "© 2026 Phero · Team MIST_Dreamers",
+  "app.city": "Dhaka, Bangladesh",
+  "app.matAlt": "Plastic items spread on the Phero mat"
 }

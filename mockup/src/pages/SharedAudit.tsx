@@ -21,7 +21,7 @@ export default function SharedAudit() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center gap-3 border-b bg-white px-4 py-2.5 sm:px-6">
-        <Logo />
+        <Logo en />
         <span className="flex-1" />
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
           <Eye className="size-4" /> Read-only audit view
@@ -47,7 +47,7 @@ export default function SharedAudit() {
           </Page>
         )}
       </main>
-      <Footer />
+      <Footer en />
     </div>
   );
 }

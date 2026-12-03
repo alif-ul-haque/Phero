@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 import { DATA, type MatItem } from "@/data/sample";
 
 /* Hand-drawn SVG stand-in for the shop's mat photo, with the detector's
@@ -126,10 +127,11 @@ function Marker({ x, y }: { x: number; y: number }) {
 
 /** variant B is the same batch laid out differently (mirrored), i.e. a second, distinct photo. */
 export function MatPhoto({ boxes = false, variant = "A", className }: { boxes?: boolean; variant?: "A" | "B"; className?: string }) {
+  const { t } = useTranslation();
   const id = useId().replace(/:/g, "");
   const items: MatItem[] = variant === "A" ? [...DATA.dropoff.items] : DATA.dropoff.items.map((it) => ({ ...it, cx: 600 - it.cx, r: -it.r }));
   return (
-    <svg viewBox="0 0 600 420" className={className} role="img" aria-label="Plastic items spread on the Phero mat">
+    <svg viewBox="0 0 600 420" className={className} role="img" aria-label={t("app.matAlt")}>
       <defs>
         <pattern id={`${id}g`} width={30} height={30} patternUnits="userSpaceOnUse">
           <path d="M30 0H0V30" fill="none" stroke="rgba(15,123,95,.13)" strokeWidth={1} />

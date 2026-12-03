@@ -1,9 +1,11 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { MessageSquareText, X } from "lucide-react";
 
 /** Incoming-SMS notification. Until the SMS gateway is connected, codes and messages
     are delivered to the screen. Tapping it fills the code in. */
 export function SmsToast({ text, onTap, onClose }: { text: string; onTap?: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
   useEffect(() => {
     const id = setTimeout(onClose, 30_000);
     return () => clearTimeout(id);
@@ -17,11 +19,11 @@ export function SmsToast({ text, onTap, onClose }: { text: string; onTap?: () =>
         </span>
         <button type="button" className="min-w-0 flex-1 text-left" onClick={onTap}>
           <span className="flex justify-between text-xs text-muted-foreground">
-            <b className="text-foreground">Phero</b> now
+            <b className="text-foreground">{t("app.name")}</b> {t("app.now")}
           </span>
           <span className="block text-sm">{text}</span>
         </button>
-        <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="Dismiss">
+        <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label={t("app.dismiss")}>
           <X className="size-4" />
         </button>
       </div>

@@ -75,7 +75,7 @@ export function ConsoleShell({ nav, who, badge }: { nav: NavItem[]; who: string;
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-[1000] border-b bg-white/90 backdrop-blur print:hidden">
         <div className="flex items-center gap-4 px-4 py-2.5 sm:px-6">
-          <Logo to={nav[0].to} />
+          <Logo to={nav[0].to} en />
           <span className="hidden rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-dark sm:inline">{badge}</span>
           <nav className="flex flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
             {nav.map(({ to, label, Icon, end }) => (
@@ -101,7 +101,7 @@ export function ConsoleShell({ nav, who, badge }: { nav: NavItem[]; who: string;
       <main className="flex-1">
         <RouteOutlet />
       </main>
-      <Footer />
+      <Footer en />
     </div>
   );
 }

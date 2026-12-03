@@ -13,11 +13,13 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
   return <div className="rounded-[28px] border bg-card px-[18px] pt-5 pb-5 shadow-card">{children}</div>;
 }
 
-export function Logo({ to = "/", label = true }: { to?: string; label?: boolean }) {
+/** `en` keeps the English name on the English-only screens (brand and admin consoles, shared audit). */
+export function Logo({ to = "/", label = true, en }: { to?: string; label?: boolean; en?: boolean }) {
+  const { t } = useTranslation();
   return (
     <Link to={to} className="flex items-center gap-2 text-lg font-bold">
       <img src="/favicon.svg" alt="" className="size-7" />
-      {label && <span>Phero</span>}
+      {label && <span>{en ? "Phero" : t("app.name")}</span>}
     </Link>
   );
 }
@@ -35,11 +37,12 @@ export function LangToggle({ className }: { className?: string }) {
   );
 }
 
-export function Footer() {
+export function Footer({ en }: { en?: boolean }) {
+  const { t } = useTranslation();
   return (
     <footer className="flex flex-wrap justify-between gap-2 px-6 pt-5 pb-7 text-xs text-muted-foreground print:hidden">
-      <span>© 2026 Phero · Team MIST_Dreamers</span>
-      <span>Dhaka, Bangladesh</span>
+      <span>{en ? "© 2026 Phero · Team MIST_Dreamers" : t("app.foot")}</span>
+      <span>{en ? "Dhaka, Bangladesh" : t("app.city")}</span>
     </footer>
   );
 }

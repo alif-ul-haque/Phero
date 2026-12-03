@@ -15,6 +15,7 @@ i18n.use(initReactI18next).init({
 
 function syncHtmlLang(lng: string) {
   document.documentElement.lang = lng;
+  document.title = i18n.t("app.title", { lng });
   localStorage.setItem("phero.lang", lng);
 }
 syncHtmlLang(i18n.language);
