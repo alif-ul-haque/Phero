@@ -7,6 +7,7 @@ import { SmsToast } from "@/components/SmsToast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/state/auth";
 import { useStore } from "@/state/store";
@@ -97,7 +98,7 @@ export default function Signup() {
             </div>
             <div>
               <Label htmlFor="phone">{t("su.phone")}</Label>
-              <Input id="phone" type="tel" inputMode="tel" placeholder="01XXX-XXXXXX" value={f.phone} onChange={(e) => set({ phone: e.target.value })} />
+              <PhoneInput id="phone" value={f.phone} onValueChange={(phone) => set({ phone })} />
             </div>
             <div className="grid gap-4 sm:grid-cols-[1fr_1.4fr]">
               <div>

@@ -2,6 +2,7 @@ import { Navigate, Outlet } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/state/auth";
+import { normPhone } from "@/lib/hash";
 import { useStore } from "@/state/store";
 import type { DropoffStatus } from "@/state/types";
 
@@ -12,6 +13,13 @@ export function useMyShop() {
   const shop = store.shopById(session!.id)!;
   const dropoffs = store.dropoffs.filter((d) => d.shopId === shop.id);
   return { shop, dropoffs, store };
+}
+
+/** Collectors registered at this shop, plus anyone who has dropped off here. */
+export function useShopCollectors() {
+  const { shop, dropoffs, store } = useMyShop();
+  const phones = new Set([...store.collectors.filter((c) => c.shopId === shop.id), ...dropoffs].map((x) => normPhone("phone" in x ? x.phone : x.collectorPhone)));
+  return store.collectors.filter((c) => phones.has(normPhone(c.phone)));
 }
 
 /** Only an approved shop can take drop-offs; a pending one sees its status on the home page. */

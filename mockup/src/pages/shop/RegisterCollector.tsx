@@ -5,6 +5,7 @@ import { CheckCircle2, PackagePlus } from "lucide-react";
 import { Page, PhoneFrame } from "@/components/layout/Page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { normPhone } from "@/lib/hash";
 import { cn } from "@/lib/utils";
@@ -65,7 +66,7 @@ export default function RegisterCollector() {
         <form onSubmit={submit} noValidate className="space-y-4">
           <div>
             <Label htmlFor="cphone">{t("shop.phone")}</Label>
-            <Input id="cphone" type="tel" inputMode="tel" placeholder="01XXX-XXXXXX" value={f.phone} onChange={(e) => set({ phone: e.target.value })} />
+            <PhoneInput id="cphone" value={f.phone} onValueChange={(phone) => set({ phone })} />
             {existing && <small className="mt-1 block text-[13px] text-warning-foreground">{t("col.exists", { name: existing.name })}</small>}
           </div>
           <div>
@@ -79,7 +80,7 @@ export default function RegisterCollector() {
           {!f.same && (
             <div>
               <Label htmlFor="cbkash">{t("shop.cBkash")}</Label>
-              <Input id="cbkash" type="tel" inputMode="tel" value={f.bkash} onChange={(e) => set({ bkash: e.target.value })} />
+              <PhoneInput id="cbkash" value={f.bkash} onValueChange={(bkash) => set({ bkash })} />
             </div>
           )}
           <div>

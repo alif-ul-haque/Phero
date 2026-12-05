@@ -9,18 +9,15 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useFormat } from "@/lib/format";
 import { normPhone } from "@/lib/hash";
-import { maskPhone, useMyShop } from "./common";
+import { maskPhone, useMyShop, useShopCollectors } from "./common";
 
 export default function Collectors() {
   const { t } = useTranslation();
   const { num, digits } = useFormat();
-  const { shop, dropoffs, store } = useMyShop();
+  const { dropoffs } = useMyShop();
   const [q, setQ] = useState("");
 
-  // Collectors registered here, plus anyone who has dropped off here
-  const phones = new Set([...store.collectors.filter((c) => c.shopId === shop.id), ...dropoffs].map((x) => normPhone("phone" in x ? x.phone : x.collectorPhone)));
-  const rows = store.collectors
-    .filter((c) => phones.has(normPhone(c.phone)))
+  const rows = useShopCollectors()
     .map((c) => {
       const mine = dropoffs.filter((d) => normPhone(d.collectorPhone) === normPhone(c.phone) && d.status === "paid");
       return { c, n: mine.length, kg: mine.reduce((s, d) => s + d.kg, 0) };

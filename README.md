@@ -111,7 +111,7 @@ Run the commands below from the repository root. They forward to `mockup/`. Runn
 
 > The full user guide is in [**mockup/README.md**](mockup/README.md). It covers running locally (including on a phone), sign-up and login step by step, every screen of every role, how to move between them, and troubleshooting.
 
-Pilot test accounts (also listed under **Pilot test accounts** on the login page):
+Pilot test accounts (also listed under **Pilot test accounts** on the login page; click one to fill in the form):
 
 | Role | Log in with |
 |---|---|

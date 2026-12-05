@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Camera, Check, MapPin, UserPlus } from "lucide-react";
+import { ArrowRight, Camera, Check, ChevronDown, MapPin, UserPlus, Users } from "lucide-react";
 import { Page, PhoneFrame } from "@/components/layout/Page";
 import { MatPhoto, ScalePhoto } from "@/components/art/MatPhoto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatPhone, PhoneInput } from "@/components/ui/phone-input";
 import { DATA } from "@/data/sample";
 import { checksFor, decide } from "@/lib/dropoff";
 import { useFormat } from "@/lib/format";
@@ -14,7 +15,7 @@ import { hashFile, normPhone, randomToken } from "@/lib/hash";
 import { cn } from "@/lib/utils";
 import { useDropoff, type PhotoSel } from "@/state/dropoff";
 import type { Reward } from "@/state/types";
-import { useMyShop } from "./common";
+import { useMyShop, useShopCollectors } from "./common";
 
 const GPS_M = DATA.dropoff.gpsMeters;
 
@@ -72,6 +73,99 @@ function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step:
           ))}
         </span>
       </div>
+    </div>
+  );
+}
+
+/** The collector's phone field. Tapping it lists the shop's registered collectors; choosing one fills in the number. */
+function CollectorPicker({ value, onChange }: { value: string; onChange: (phone: string) => void }) {
+  const { t } = useTranslation();
+  const collectors = useShopCollectors();
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+
+  const typed = normPhone(value);
+  const exact = typed.length === 11 && collectors.some((c) => normPhone(c.phone) === typed);
+  // While typing, narrow the list to numbers that contain the digits typed so far
+  const list = exact || !typed ? collectors : collectors.filter((c) => normPhone(c.phone).includes(typed));
+
+  function choose(phone: string) {
+    onChange(formatPhone(phone));
+    setOpen(false);
+  }
+
+  return (
+    <div className="relative">
+      <PhoneInput
+        id="phone"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        className="pr-11"
+        value={value}
+        onValueChange={(p) => {
+          onChange(p);
+          setOpen(true);
+          setActive(0);
+        }}
+        onClick={() => setOpen(true)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+          if (!open || list.length === 0) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((i) => (i + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length);
+          }
+          if (e.key === "Enter") {
+            e.preventDefault();
+            choose(list[Math.min(active, list.length - 1)].phone);
+          }
+        }}
+      />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t("shop.pickTitle")}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          setOpen((o) => !o);
+          document.getElementById("phone")?.focus();
+        }}
+        className="absolute top-0 right-0 grid h-12 w-11 place-items-center text-muted-foreground hover:text-foreground"
+      >
+        <ChevronDown className={cn("size-5 transition", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div id={listId} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border bg-card p-1 shadow-lg">
+          <p className="flex items-center gap-1.5 px-2.5 pt-1.5 pb-1 text-xs font-semibold text-muted-foreground">
+            <Users className="size-3.5" /> {t("shop.pickTitle")}
+          </p>
+          {list.length === 0 && <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("shop.pickNone")}</p>}
+          {list.map((c, i) => (
+            <button
+              key={c.phone}
+              type="button"
+              role="option"
+              aria-selected={normPhone(c.phone) === typed}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => choose(c.phone)}
+              className={cn("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left", i === active && "bg-muted")}
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary-dark">{c.name.slice(0, 1)}</span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-[15px]">{c.name}</b>
+                <small className="block font-mono text-[13px] text-muted-foreground">{formatPhone(c.phone)}</small>
+              </span>
+              {normPhone(c.phone) === typed && <Check className="size-4 text-primary" />}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -140,16 +234,11 @@ export default function NewDropoff() {
           <div className="space-y-3.5">
           <div>
             <Label htmlFor="phone">{t("shop.phone")}</Label>
-            <Input
-              id="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              placeholder="01XXX-XXXXXX"
+            <CollectorPicker
               value={phone}
-              onChange={(e) => {
-                const c = store.collectorByPhone(e.target.value);
-                update({ phone: e.target.value, ...(c ? { reward: c.reward } : {}) });
+              onChange={(p) => {
+                const c = normPhone(p).length === 11 ? store.collectorByPhone(p) : undefined;
+                update({ phone: p, ...(c ? { reward: c.reward } : {}) });
               }}
             />
             {known && (
@@ -170,7 +259,7 @@ export default function NewDropoff() {
               </div>
               <div>
                 <Label htmlFor="cbkash">{t("shop.cBkash")}</Label>
-                <Input id="cbkash" type="tel" inputMode="tel" placeholder={phone} value={draft.bkash} onChange={(e) => update({ bkash: e.target.value })} />
+                <PhoneInput id="cbkash" placeholder={phone} value={draft.bkash} onValueChange={(bkash) => update({ bkash })} />
               </div>
               <p className="text-xs text-muted-foreground">{t("shop.cConsent")}</p>
             </div>

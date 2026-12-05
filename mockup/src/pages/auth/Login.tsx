@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { ADMIN } from "@/data/seed";
 import { otpCode } from "@/lib/hash";
 import { cn } from "@/lib/utils";
@@ -42,11 +43,14 @@ export function useOtp() {
   };
 }
 
-function ShopLogin({ onDone }: { onDone: (id: string, name: string) => void }) {
+/** Filled in when a pilot test account is chosen. */
+type Prefill = { phone?: string; email?: string; password?: string };
+
+function ShopLogin({ onDone, prefill }: { onDone: (id: string, name: string) => void; prefill?: Prefill }) {
   const { t } = useTranslation();
   const { shopByPhone } = useStore();
   const otp = useOtp();
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(prefill?.phone ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
 
@@ -73,10 +77,10 @@ function ShopLogin({ onDone }: { onDone: (id: string, name: string) => void }) {
         <form onSubmit={send} className="space-y-4" noValidate>
           <div>
             <Label htmlFor="phone">{t("login.phone")}</Label>
-            <Input id="phone" type="tel" inputMode="tel" placeholder="01XXX-XXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
+            <PhoneInput id="phone" value={phone} onValueChange={setPhone} autoFocus={!prefill} />
           </div>
           {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="w-full" autoFocus={!!prefill}>
             {t("login.sendOtp")}
           </Button>
         </form>
@@ -117,11 +121,11 @@ function ShopLogin({ onDone }: { onDone: (id: string, name: string) => void }) {
   );
 }
 
-function EmailLogin({ role, onDone }: { role: "brand" | "admin"; onDone: (id: string, name: string) => void }) {
+function EmailLogin({ role, onDone, prefill }: { role: "brand" | "admin"; onDone: (id: string, name: string) => void; prefill?: Prefill }) {
   const { t } = useTranslation();
   const { brands } = useStore();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(prefill?.email ?? "");
+  const [password, setPassword] = useState(prefill?.password ?? "");
   const [error, setError] = useState(false);
 
   function submit(e: React.FormEvent) {
@@ -147,7 +151,7 @@ function EmailLogin({ role, onDone }: { role: "brand" | "admin"; onDone: (id: st
         <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       {error && <p className="text-sm font-semibold text-danger">{t("login.badCreds")}</p>}
-      <Button type="submit" className="w-full">
+      <Button type="submit" className="w-full" autoFocus={!!prefill}>
         {t("login.submit")}
       </Button>
       <p className="flex gap-1.5 text-[13px] text-muted-foreground">
@@ -164,6 +168,9 @@ export default function Login() {
   const { signIn } = useAuth();
   const role = (TABS.find((x) => x.role === params.get("as"))?.role ?? "shopkeeper") as Role;
   const next = params.get("next");
+  // A chosen test account: its role, what to fill in, and a counter so choosing again refills the form
+  const [pick, setPick] = useState<{ role: Role; fill: Prefill; n: number } | null>(null);
+  const prefill = pick?.role === role ? pick.fill : undefined;
 
   const done = (r: Role) => (id: string, name: string) => {
     signIn({ role: r, id, name });
@@ -194,8 +201,20 @@ export default function Login() {
       </div>
 
       <Card>
-        {role === "shopkeeper" ? <ShopLogin key="shop" onDone={done("shopkeeper")} /> : <EmailLogin key={role} role={role} onDone={done(role)} />}
+        {role === "shopkeeper" ? (
+          <ShopLogin key={`shop-${pick?.n ?? 0}`} prefill={prefill} onDone={done("shopkeeper")} />
+        ) : (
+          <EmailLogin key={`${role}-${pick?.n ?? 0}`} role={role} prefill={prefill} onDone={done(role)} />
+        )}
       </Card>
+
+      <DemoAccounts
+        chosen={prefill ? role : undefined}
+        onPick={(r, fill) => {
+          setPick((p) => ({ role: r, fill, n: (p?.n ?? 0) + 1 }));
+          setParams({ as: r }, { replace: true });
+        }}
+      />
 
       {role === "shopkeeper" && (
         <p className="mt-4 text-center text-sm">
@@ -207,34 +226,43 @@ export default function Login() {
       )}
       <p className="mt-4 rounded-xl border border-dashed px-3.5 py-3 text-[13px] text-muted-foreground">{t("login.collector")}</p>
 
-      <DemoAccounts onPick={(r) => setParams({ as: r }, { replace: true })} />
     </AuthSplit>
   );
 }
 
-/** Pilot accounts, so reviewers can open every role. */
-function DemoAccounts({ onPick }: { onPick: (r: Role) => void }) {
+/** Pilot test accounts, always shown. Choosing one opens its tab and fills in the form. */
+function DemoAccounts({ chosen, onPick }: { chosen?: Role; onPick: (r: Role, fill: Prefill) => void }) {
   const { t } = useTranslation();
-  const rows: [Role, string, string][] = [
-    ["shopkeeper", t("login.shop"), "01711-000014 (Jamal Store)"],
-    ["brand", t("login.brand"), "brand@shonali.example · shonali2026"],
-    ["admin", t("login.admin"), `${ADMIN.email} · ${ADMIN.password}`],
+  const rows: { role: Role; label: string; Icon: typeof Store; cred: string; fill: Prefill }[] = [
+    { role: "shopkeeper", label: t("login.shop"), Icon: Store, cred: "01711-000014 (Jamal Store)", fill: { phone: "01711-000014" } },
+    { role: "brand", label: t("login.brand"), Icon: ChartColumn, cred: "brand@shonali.example · shonali2026", fill: { email: "brand@shonali.example", password: "shonali2026" } },
+    { role: "admin", label: t("login.admin"), Icon: ShieldCheck, cred: `${ADMIN.email} · ${ADMIN.password}`, fill: { email: ADMIN.email, password: ADMIN.password } },
   ];
   return (
-    <details className="mt-4 text-sm">
-      <summary className="cursor-pointer text-muted-foreground">{t("login.demo")}</summary>
-      <ul className="mt-2 space-y-1.5">
-        {rows.map(([r, label, cred]) => (
-          <li key={r} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
-            <span>
-              <b>{label}</b> <span className="font-mono text-xs">{cred}</span>
-            </span>
-            <button type="button" className="text-xs font-semibold text-primary" onClick={() => onPick(r)}>
-              {t("login.open")}
+    <section className="mt-4 rounded-2xl border bg-card p-3.5 text-sm shadow-card">
+      <h2 className="font-semibold">{t("login.demo")}</h2>
+      <p className="mb-2.5 text-[13px] text-muted-foreground">{t("login.demoHint")}</p>
+      <ul className="space-y-1.5">
+        {rows.map(({ role, label, Icon, cred, fill }) => (
+          <li key={role}>
+            <button
+              type="button"
+              onClick={() => onPick(role, fill)}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-xl border border-transparent bg-muted px-3 py-2.5 text-left hover:border-primary",
+                chosen === role && "border-primary bg-primary-soft",
+              )}
+            >
+              <Icon className="size-4 shrink-0 text-primary-dark" />
+              <span className="min-w-0 flex-1">
+                <b className="block">{label}</b>
+                <span className="block font-mono text-xs break-all text-muted-foreground">{cred}</span>
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-primary">{chosen === role ? t("login.filled") : t("login.open")}</span>
             </button>
           </li>
         ))}
       </ul>
-    </details>
+    </section>
   );
 }

@@ -73,7 +73,7 @@ Fonts and all libraries are bundled, so after `npm install` the app works withou
 
 ## 2. Test accounts and pilot data
 
-These accounts are also listed under **Pilot test accounts** at the bottom of the login page. **Choose** next to an account switches to that account's tab; you still type the details.
+These accounts are also listed under **Pilot test accounts** on the login page, below the form. Click an account: the app opens its tab and fills in the phone number, or the email and password. Then click **Send code** (shopkeeper) or **Log in** (brand, admin).
 
 | Role | How to log in | Lands on |
 |---|---|---|
@@ -170,7 +170,11 @@ If the admin rejects the application, the home page says so, and logging in with
 
 Address: `/login`. Open it with **Log in** in the header, or with a button on a welcome-page card.
 
-The page has three tabs: **Shopkeeper**, **Brand / PRO** and **Admin**. Below the form there is a note for collectors (they do not need an account) and the **Pilot test accounts** list.
+The page has three tabs: **Shopkeeper**, **Brand / PRO** and **Admin**. Below the form is the **Pilot test accounts** list, which is always shown, and a note for collectors (they do not need an account).
+
+**Quickest way in:** click a pilot account. Its tab opens, its details are filled in and the row shows *Filled in*. Then click **Send code** or **Log in**.
+
+**Phone numbers:** every phone field in the app puts in the hyphen for you. Type the 11 digits (`01711000014`); after the 5th digit the field shows `01711-`. Bangla digits and a pasted `+880` prefix also work.
 
 ### Shopkeeper: phone number and one-time code
 
@@ -213,7 +217,7 @@ These two bars are the phone layout. On a computer (a window 1024 px wide or mor
 
 ### New drop-off (`/shop/new`)
 
-1. **Collector's phone number**: type the collector's 11-digit number.
+1. **Collector's phone number**: click the field to see the list of **Registered collectors** at your shop (name and number). Click a collector to fill in their number; you can also use the arrow keys and Enter. Typing digits narrows the list. For a collector who is not in the list, type their full 11-digit number.
    - A registered collector shows *Found: Rokeya · bKash ready*. Their preferred reward is selected for you.
    - An unknown number opens a yellow box, **New collector: register them with this drop-off**. Enter the **Collector's name** and, if it differs from the phone number, the **bKash number for payouts**. The collector is registered when you submit.
 2. **Photo of the items on the Phero mat**: either **Take photo** (opens the camera on a phone, or a file picker on a computer), or tap the small **1** or **2** button next to *Sample photo* to use a built-in photo. **Retake** replaces the photo.
