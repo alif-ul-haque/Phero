@@ -4,7 +4,8 @@
 
 *Phero* (ফেরো) means "return it" in Bangla.
 
-**Live demo: [phero-rho.vercel.app](https://phero-rho.vercel.app/)**. No installation needed: open **Log in** and click a pilot test account.
+> ### 🌐 Live demo: **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**
+> The app is deployed and works in any browser, on a computer or a phone. No installation needed. Test accounts and a 5-minute tour are in [Live demo](#live-demo) below.
 
 | | |
 |---|---|
@@ -13,8 +14,44 @@
 | Event | Aethermind 2026 National Innovation Challenge |
 | Category | Daily Goods (FMCG) & Retail |
 | SDG targets | 12.5 (also 11.6 and 8.5) |
-| Live demo | [phero-rho.vercel.app](https://phero-rho.vercel.app/) |
+| **Live demo** | **[phero-rho.vercel.app](https://phero-rho.vercel.app/)** |
 
+
+---
+
+## Live demo
+
+[![Live demo: phero-rho.vercel.app](https://img.shields.io/badge/Live%20demo-phero--rho.vercel.app-0f7b5f?style=for-the-badge&logo=vercel)](https://phero-rho.vercel.app/)
+
+### 👉 **[https://phero-rho.vercel.app](https://phero-rho.vercel.app/)**
+
+Phero is deployed and ready to use. Open the link in any browser, on a computer or a phone. There is nothing to install and no account to create: the pilot data and test accounts are built in.
+
+**Open it as any role with one click:**
+
+| Role | Open directly | Log in with |
+|---|---|---|
+| Shopkeeper (Jamal Store) | [phero-rho.vercel.app/login?as=shopkeeper](https://phero-rho.vercel.app/login?as=shopkeeper) | Phone `01711-000014`. The one-time code arrives as an on-screen SMS; tap it to fill in the code. |
+| Brand / PRO (Shonali Consumer Products Ltd.) | [phero-rho.vercel.app/login?as=brand](https://phero-rho.vercel.app/login?as=brand) | `brand@shonali.example` / `shonali2026` |
+| Admin (Phero operations) | [phero-rho.vercel.app/login?as=admin](https://phero-rho.vercel.app/login?as=admin) | `admin@phero.example` / `phero-admin` |
+| Collector | No login | Collectors are registered by the shop and paid by bKash with an SMS. |
+
+On the login page, click an account under **Pilot test accounts**. The form is filled in for you; then press **Send code** or **Log in**.
+
+**A 5-minute tour of the live demo**
+
+1. **Shopkeeper.** Log in, tap **New drop-off**, click the phone field and choose collector **Rokeya** (`01712-344521`). Choose sample photo 1 for the mat and the sample scale photo, then **Check and pay**. Record a second drop-off with the same mat photo: it is blocked as a duplicate. Enter a new number to register a new collector on the spot, choose mat sample photo 2 and type 25 kg: the drop-off is held for review.
+2. **Register a shop.** Log out, choose **Register your shop**, fill in the form and verify the code. The new shop waits for approval.
+3. **Admin.** Approve the new shop under **Shops**, then approve or reject the held drop-off under **Review queue**. Book a van and mark a pickup done under **Pickups**, create a brand account, and verify the hash chain under **Ledger**. Log in as the new shop again: it can now take drop-offs.
+4. **Brand.** See the dashboard, open the EPR report (Save as PDF), and create an audit link under **Audit links**. Open the link: it works without a login.
+5. The **বাংলা / English** button switches the language. **Reset pilot data on this device** (admin overview) restores the starting data.
+
+**About the live demo**
+
+- Until the backend is built (rulebook §5.3), data is kept in your browser. Every visitor starts with the same pilot data, and what you create is visible only in your browser, across all roles.
+- Nothing is sent anywhere: one-time codes and SMS are shown on screen, payouts are not real, and photos you take stay in your browser.
+- It works on a phone (the shop app is built for one) and on a desktop (the shop app switches to a sidebar layout).
+- The full user guide, with every screen of every role, is in [**mockup/README.md**](mockup/README.md).
 
 ---
 
@@ -85,7 +122,9 @@ The Round 1 frontend is a **React + TypeScript** web app. It opens on a welcome 
 | | `/admin/brands` | Create brand / PRO accounts |
 | | `/admin/ledger` | Every ledger entry with photos, GPS, checks, hashes and chain of custody; verify the hash chain |
 
-## Running the project locally
+## Running the project locally (optional)
+
+You do not need this to try Phero: use the **[live demo](https://phero-rho.vercel.app/)**. The steps below are for running the app on your own computer, for development or without internet.
 
 ### Round 1: the React frontend (what this repository holds now)
 
@@ -112,29 +151,12 @@ Run the commands below from the repository root. They forward to `mockup/`. Runn
 
 **3. Try it**
 
-Run it locally as above, or open the live version at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**.
-
-> The full user guide is in [**mockup/README.md**](mockup/README.md). It covers running locally (including on a phone), sign-up and login step by step, every screen of every role, how to move between them, and troubleshooting.
-
-Pilot test accounts (also listed under **Pilot test accounts** on the login page; click one to fill in the form):
-
-| Role | Log in with |
-|---|---|
-| Shopkeeper (Jamal Store) | Phone `01711-000014`. The one-time code arrives as an on-screen SMS; tap it to fill the code in. |
-| Brand / PRO (Shonali Consumer Products Ltd.) | `brand@shonali.example` / `shonali2026` |
-| Admin | `admin@phero.example` / `phero-admin` |
-
-1. **Shopkeeper.** Log in, tap **New drop-off**, enter collector `01712-344521` (Rokeya), choose sample photo 1 for the mat and the sample scale photo, then **Check and pay**. Record a second drop-off with the same mat photo: it is blocked as a duplicate. Enter a new number to register a new collector on the spot, choose mat sample photo 2 and type 25 kg: the drop-off is held for review.
-2. **Register a shop.** Log out, choose **Register your shop**, fill in the form and verify the code. The new shop waits for approval.
-3. **Admin.** Approve the new shop under **Shops**, then approve or reject the held drop-off under **Review queue**. Book a van and mark a pickup done under **Pickups**, create a brand account, and verify the hash chain under **Ledger**. Log in as the new shop again: it can now take drop-offs.
-4. **Brand.** See the dashboard, open the EPR report (Save as PDF), and create an audit link under **Audit links**. Open the link: it works without a login.
-5. The **বাংলা / English** button switches the language. **Reset pilot data on this device** (admin overview) restores the starting data.
+Open http://localhost:5173 and use the same test accounts and tour as in [Live demo](#live-demo). The full user guide is in [**mockup/README.md**](mockup/README.md).
 
 **Notes**
 
 - Fonts and all libraries are bundled, so after `npm install` the app works offline. Only the map tiles on the brand dashboard need the internet.
-- Nothing is sent anywhere: one-time codes and SMS are shown on screen, payouts are not real, and photos you take stay in your browser. Photos are identified by their SHA-256, which is how a reused photo is caught.
-- Because data lives in the browser until the backend exists, accounts and drop-offs you create are visible only on the same browser and device.
+- Photos are identified by their SHA-256, which is how a reused photo is caught.
 - Chart- and map-heavy screens load on demand, so the shop app stays small on low-end phones.
 
 ### After the build (planned from 11 Dec 2026)

@@ -1,6 +1,9 @@
 # Phero (ফেরো) app: setup and user guide
 
-**Live demo: [phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Use it in the browser without installing anything, or run it locally as described below.
+[![Live demo: phero-rho.vercel.app](https://img.shields.io/badge/Live%20demo-phero--rho.vercel.app-0f7b5f?style=for-the-badge&logo=vercel)](https://phero-rho.vercel.app/)
+
+> ### 🌐 Live demo: **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**
+> Everything in this guide works on the live site, in any browser, with nothing to install. Running it locally ([section 1](#1-run-it-locally)) is optional.
 
 This folder holds the Phero web app for Round 1 of Aethermind 2026. It is a **React 19 + TypeScript** app built with **Vite**, styled with **Tailwind CSS** and **shadcn/ui-style** components, with **React Router**, **i18next** (English and Bangla), **Recharts** and **react-leaflet**.
 
