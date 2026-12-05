@@ -4,6 +4,8 @@
 
 *Phero* (ফেরো) means "return it" in Bangla.
 
+**Live demo: [phero-rho.vercel.app](https://phero-rho.vercel.app/)**. No installation needed: open **Log in** and click a pilot test account.
+
 | | |
 |---|---|
 | Team | MIST_Dreamers |
@@ -11,6 +13,7 @@
 | Event | Aethermind 2026 National Innovation Challenge |
 | Category | Daily Goods (FMCG) & Retail |
 | SDG targets | 12.5 (also 11.6 and 8.5) |
+| Live demo | [phero-rho.vercel.app](https://phero-rho.vercel.app/) |
 
 
 ---
@@ -109,6 +112,8 @@ Run the commands below from the repository root. They forward to `mockup/`. Runn
 
 **3. Try it**
 
+Run it locally as above, or open the live version at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**.
+
 > The full user guide is in [**mockup/README.md**](mockup/README.md). It covers running locally (including on a phone), sign-up and login step by step, every screen of every role, how to move between them, and troubleshooting.
 
 Pilot test accounts (also listed under **Pilot test accounts** on the login page; click one to fill in the form):
@@ -147,7 +152,9 @@ These files do not exist yet. Under the rulebook (§5.3), no backend, database o
 
 ### Deploy
 
-On Vercel, import the repository with no extra settings: the root `vercel.json` installs and builds `mockup/`, serves `mockup/dist` and sends every route to `index.html`. On Netlify, set the base directory to `mockup`, the build command to `npm run build`, the publish directory to `dist`, and add a `/* /index.html 200` rewrite.
+The app is deployed on Vercel at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Every push to `main` deploys it again.
+
+To deploy your own copy on Vercel, import the repository with no extra settings: the root `vercel.json` installs and builds `mockup/`, serves `mockup/dist` and sends every route to `index.html`. On Netlify, set the base directory to `mockup`, the build command to `npm run build`, the publish directory to `dist`, and add a `/* /index.html 200` rewrite.
 
 ## Repository layout (Round 1)
 

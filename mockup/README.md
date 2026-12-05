@@ -1,5 +1,7 @@
 # Phero (ফেরো) app: setup and user guide
 
+**Live demo: [phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Use it in the browser without installing anything, or run it locally as described below.
+
 This folder holds the Phero web app for Round 1 of Aethermind 2026. It is a **React 19 + TypeScript** app built with **Vite**, styled with **Tailwind CSS** and **shadcn/ui-style** components, with **React Router**, **i18next** (English and Bangla), **Recharts** and **react-leaflet**.
 
 There is no backend yet. Under the rulebook (§5.3), backend, database and AI/ML code may only be written from 11 Dec 2026, 12:00 PM. Until then, accounts, drop-offs and the ledger are kept in the browser's local storage, so all roles share the same records on one device. One-time codes and SMS are shown on screen, and no real money moves. Every shop, person and company in the pilot data is fictional.
