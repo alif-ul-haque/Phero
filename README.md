@@ -6,6 +6,9 @@
 
 > ### 🌐 Live demo: **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**
 > The app is deployed and works in any browser, on a computer or a phone. No installation needed. Test accounts and a 5-minute tour are in [Live demo](#live-demo) below.
+>
+> ### 🎬 Pitch video (3 minutes): **[youtu.be/wUxP7ISJFaw](https://youtu.be/wUxP7ISJFaw)**
+> Made with Google Gemini AI and watermarked as AI-made. See [Pitch video](#pitch-video).
 
 | | |
 |---|---|
@@ -15,6 +18,7 @@
 | Category | Daily Goods (FMCG) & Retail |
 | SDG targets | 12.5 (also 11.6 and 8.5) |
 | **Live demo** | **[phero-rho.vercel.app](https://phero-rho.vercel.app/)** |
+| **Pitch video (3 min)** | **[youtu.be/wUxP7ISJFaw](https://youtu.be/wUxP7ISJFaw)** |
 
 
 ---
@@ -52,6 +56,20 @@ On the login page, click an account under **Pilot test accounts**. The form is f
 - Nothing is sent anywhere: one-time codes and SMS are shown on screen, payouts are not real, and photos you take stay in your browser.
 - It works on a phone (the shop app is built for one) and on a desktop (the shop app switches to a sidebar layout).
 - The full user guide, with every screen of every role, is in [**mockup/README.md**](mockup/README.md).
+
+---
+
+## Pitch video
+
+[![Phero pitch video on YouTube (3 minutes)](https://img.youtube.com/vi/wUxP7ISJFaw/hqdefault.jpg)](https://youtu.be/wUxP7ISJFaw)
+
+### ▶️ **[Watch the 3-minute pitch on YouTube](https://youtu.be/wUxP7ISJFaw)**
+
+Team MIST_Dreamers' 3-minute pitch for Phero.
+
+- **Made with AI:** we created the pitch video with **Google Gemini AI**.
+- **Watermark:** we added a watermark to the video to show that it was made with AI.
+- Gemini is also listed in the [AI-use disclosure](#ai-use-disclosure).
 
 ---
 
@@ -241,6 +259,7 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 | Tool | What it was used for |
 |---|---|
 | Claude Code (Anthropic) | Helped write the React mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
+| Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
 ## License
 
