@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Check, Info, MapPin } from "lucide-react";
-import { Page } from "@/components/layout/Page";
+import { AuthSplit } from "@/components/layout/AuthSplit";
 import { SmsToast } from "@/components/SmsToast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -79,7 +79,7 @@ export default function Signup() {
   }
 
   return (
-    <Page className="max-w-[520px] pt-10">
+    <AuthSplit wide title={t("auth.signupTitle")} points={[t("auth.s1"), t("auth.s2"), t("auth.s3"), t("auth.s4")]}>
       {otp.sms && <SmsToast text={otp.sms} onTap={() => setCode(otp.sent ?? "")} onClose={otp.closeSms} />}
       <h1 className="mb-1 text-2xl font-bold">{t("su.title")}</h1>
       <p className="mb-5 text-muted-foreground">{t("su.sub")}</p>
@@ -178,6 +178,6 @@ export default function Signup() {
       <p className="mt-4 flex gap-2 rounded-xl border border-dashed px-3.5 py-3 text-[13px] text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" /> {t("su.others")}
       </p>
-    </Page>
+    </AuthSplit>
   );
 }

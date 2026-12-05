@@ -135,8 +135,9 @@ export default function NewDropoff() {
   return (
     <Page phone>
       <PhoneFrame>
-        <h1 className="mb-3 text-2xl font-bold">{t("shop.title")}</h1>
-        <form onSubmit={submit} noValidate className="space-y-3.5">
+        <h1 className="mb-3 text-2xl font-bold lg:mb-5">{t("shop.title")}</h1>
+        <form onSubmit={submit} noValidate className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+          <div className="space-y-3.5">
           <div>
             <Label htmlFor="phone">{t("shop.phone")}</Label>
             <Input
@@ -175,6 +176,9 @@ export default function NewDropoff() {
             </div>
           )}
 
+          </div>
+
+          <div className="grid gap-3.5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid-cols-2 lg:content-start">
           <Capture kind="mat" step={1} photo={draft.mat} onChange={(mat) => update({ mat })} />
           <Capture
             kind="scale"
@@ -182,7 +186,9 @@ export default function NewDropoff() {
             photo={draft.scale}
             onChange={(scale) => update(scale.src === "sample" && !draft.kg ? { scale, kg: DATA.dropoff.sampleKg.toFixed(2) } : { scale })}
           />
+          </div>
 
+          <div className="space-y-3.5 lg:col-start-1 lg:row-start-2 lg:self-start">
           <div>
             <Label htmlFor="kg">
               {digits(3)}. {t("shop.kg")}
@@ -230,6 +236,7 @@ export default function NewDropoff() {
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? t("shop.sending") : t("shop.submit")} <ArrowRight />
           </Button>
+          </div>
         </form>
       </PhoneFrame>
     </Page>

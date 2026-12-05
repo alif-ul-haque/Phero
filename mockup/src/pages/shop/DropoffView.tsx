@@ -27,7 +27,7 @@ function Chip({ color, label, value }: { color?: string; label: string; value: s
 function Actions({ rec }: { rec: DropoffRec }) {
   const { t } = useTranslation();
   return (
-    <div className="grid gap-2 pt-1">
+    <div className="grid gap-2 pt-1 lg:flex lg:flex-wrap lg:items-center">
       <Link to="/shop/new" className={buttonVariants()}>
         {t("res.new")}
       </Link>
@@ -65,6 +65,8 @@ function Paid({ rec }: { rec: DropoffRec }) {
         {rec.reason === "admin" && <> · {t("res.approved")}</>}
       </StatusBanner>
 
+      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
+      <div className="space-y-3.5">
       <Card>
         <CardHeader>
           <CardTitle>{t("res.saw")}</CardTitle>
@@ -107,6 +109,9 @@ function Paid({ rec }: { rec: DropoffRec }) {
         })}
       </Card>
 
+      </div>
+
+      <div className="space-y-3.5">
       <Card>
         <CardTitle className="mb-2">{t("res.weight")}</CardTitle>
         <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-[15px]">
@@ -151,6 +156,8 @@ function Paid({ rec }: { rec: DropoffRec }) {
         <div className="font-mono text-xs break-all text-muted-foreground">prev_hash {rec.prev}</div>
         <div className="mt-1.5 font-mono text-xs break-all">hash {rec.hash}</div>
       </Card>
+      </div>
+      </div>
     </>
   );
 }
@@ -166,6 +173,7 @@ function Blocked({ rec }: { rec: DropoffRec }) {
       <StatusBanner variant="bad" title={t("blk.title")}>
         {t("blk.sub", { id: rec.dupOf, time })}
       </StatusBanner>
+      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
       <Card>
         <div className="grid grid-cols-2 gap-2">
           <figure>
@@ -189,7 +197,8 @@ function Blocked({ rec }: { rec: DropoffRec }) {
         />
         <p className="mt-2.5 text-muted-foreground">{t("blk.retry")}</p>
       </Card>
-      <Link to="/shop/new" className={buttonVariants({ className: "w-full" })}>
+      </div>
+      <Link to="/shop/new" className={buttonVariants({ className: "w-full lg:w-auto lg:px-8" })}>
         {t("blk.new")}
       </Link>
     </>
@@ -206,6 +215,7 @@ function Held({ rec }: { rec: DropoffRec }) {
       <StatusBanner variant="warn" title={t("held.title")}>
         {t("held.sub")}
       </StatusBanner>
+      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
       <Card>
         <div className="grid grid-cols-2 gap-2">
           <figure>
@@ -229,7 +239,8 @@ function Held({ rec }: { rec: DropoffRec }) {
         />
         <p className="mt-2.5 text-muted-foreground">{t("held.next")}</p>
       </Card>
-      <Link to="/shop" className={buttonVariants({ className: "w-full" })}>
+      </div>
+      <Link to="/shop" className={buttonVariants({ className: "w-full lg:w-auto lg:px-8" })}>
         {t("held.back")}
       </Link>
     </>
@@ -243,7 +254,7 @@ function Rejected({ rec }: { rec: DropoffRec }) {
       <StatusBanner variant="bad" title={t("rej.title")}>
         {t("rej.sub")}
       </StatusBanner>
-      <Card>
+      <Card className="lg:max-w-[560px]">
         <MatPhoto variant={rec.photoVariant} className="block w-full overflow-hidden rounded-xl border" />
       </Card>
       <Actions rec={rec} />

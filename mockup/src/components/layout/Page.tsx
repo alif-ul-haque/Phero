@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /** Page container. `phone` renders the narrow, phone-sized column used by the shop app. */
 export function Page({ phone, className, children }: { phone?: boolean; className?: string; children: React.ReactNode }) {
-  return <div className={cn("mx-auto px-4 pt-6 pb-4 sm:px-6", phone ? "max-w-[460px]" : "max-w-[1160px]", className)}>{children}</div>;
+  return <div className={cn("mx-auto px-4 pt-6 pb-4 sm:px-6", phone ? "max-w-[460px] lg:max-w-[1120px] lg:px-8 lg:pt-8" : "max-w-[1160px]", className)}>{children}</div>;
 }
 
 /** Phone-shaped card. */

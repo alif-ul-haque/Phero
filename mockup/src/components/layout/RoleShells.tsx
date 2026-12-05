@@ -32,23 +32,61 @@ function SignOut({ compact, label }: { compact?: boolean; label?: string }) {
   );
 }
 
-/** Shopkeeper app: phone layout, bilingual, with a bottom tab bar. */
+/** Shopkeeper app, bilingual. On a phone: top bar and a bottom tab bar.
+    On a desktop (lg and up): a left sidebar with the same menu. */
 export function ShopShell({ nav, title }: { nav: NavItem[]; title: string }) {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-dvh flex-col pb-16">
-      <header className="sticky top-0 z-[1000] border-b bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[460px] items-center gap-2.5 px-4 py-2.5">
-          <Logo to="/shop" label={false} />
-          <b className="min-w-0 flex-1 truncate">{title}</b>
-          <LangToggle className="px-3 py-1 text-[13px]" />
-          <SignOut compact />
+    <div className="min-h-dvh pb-16 lg:flex lg:pb-0">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-white lg:flex" aria-label={t("snav.title")}>
+        <div className="px-5 pt-5 pb-4">
+          <Logo to="/shop" />
         </div>
-      </header>
-      <main className="flex-1">
-        <RouteOutlet />
-      </main>
-      <nav className="fixed inset-x-0 bottom-0 z-[1000] border-t bg-white/95 backdrop-blur" aria-label="Shop app">
+        <div className="mx-3 mb-4 rounded-xl bg-primary-soft px-3.5 py-3">
+          <small className="block text-xs font-semibold text-primary-dark">{t("w.shop")}</small>
+          <b className="block truncate">{title}</b>
+        </div>
+        <nav className="flex flex-col gap-1 px-3">
+          {nav.map(({ to, label, Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground",
+                  isActive && "bg-primary text-white hover:bg-primary hover:text-white",
+                )
+              }
+            >
+              <Icon className="size-5" /> {t(label)}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t px-4 py-3.5">
+          <LangToggle className="px-3 py-1 text-[13px]" />
+          <SignOut />
+        </div>
+      </aside>
+
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-[1000] border-b bg-white/90 backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-[460px] items-center gap-2.5 px-4 py-2.5">
+            <Logo to="/shop" label={false} />
+            <b className="min-w-0 flex-1 truncate">{title}</b>
+            <LangToggle className="px-3 py-1 text-[13px]" />
+            <SignOut compact />
+          </div>
+        </header>
+        <main className="flex-1">
+          <RouteOutlet />
+        </main>
+        <div className="hidden lg:block">
+          <Footer />
+        </div>
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-[1000] border-t bg-white/95 backdrop-blur lg:hidden" aria-label={t("snav.title")}>
         <div className="mx-auto grid max-w-[460px]" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
           {nav.map(({ to, label, Icon, end }) => (
             <NavLink

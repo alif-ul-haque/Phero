@@ -39,7 +39,7 @@ export default function RegisterCollector() {
 
   if (saved)
     return (
-      <Page phone>
+      <Page phone className="lg:max-w-[640px]">
         <PhoneFrame>
           <div className="text-center">
             <CheckCircle2 className="mx-auto size-12 text-primary" />
@@ -58,7 +58,7 @@ export default function RegisterCollector() {
     );
 
   return (
-    <Page phone>
+    <Page phone className="lg:max-w-[640px]">
       <PhoneFrame>
         <h1 className="text-2xl font-bold">{t("col.newTitle")}</h1>
         <p className="mb-4 text-sm text-muted-foreground">{t("col.newSub")}</p>

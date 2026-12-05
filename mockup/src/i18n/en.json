@@ -260,5 +260,15 @@
   "app.dismiss": "Dismiss",
   "app.foot": "© 2026 Phero · Team MIST_Dreamers",
   "app.city": "Dhaka, Bangladesh",
-  "app.matAlt": "Plastic items spread on the Phero mat"
+  "app.matAlt": "Plastic items spread on the Phero mat",
+  "auth.loginTitle": "Every kg verified. Every collector paid.",
+  "auth.l1": "Shops record a drop-off in under a minute: phone number, two photos and the weight.",
+  "auth.l2": "Collectors are paid by bKash and get an SMS with their earnings.",
+  "auth.l3": "Brands and PROs get verified kg for their EPR report, with an audit trail behind every number.",
+  "auth.signupTitle": "Turn your shop into a plastic collection point.",
+  "auth.s1": "Earn Tk 3 for every kg your collectors bring.",
+  "auth.s2": "Get a free 50 L collection bin and a Phero mat.",
+  "auth.s3": "The pickup van empties your bin when it is 85% full.",
+  "auth.s4": "Collectors are paid by bKash, so no cash leaves your drawer.",
+  "snav.title": "Shop app"
 }

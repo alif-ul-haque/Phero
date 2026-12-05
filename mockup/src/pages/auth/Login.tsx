@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChartColumn, Info, ShieldCheck, Store } from "lucide-react";
-import { Page } from "@/components/layout/Page";
+import { AuthSplit } from "@/components/layout/AuthSplit";
 import { SmsToast } from "@/components/SmsToast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -171,7 +171,7 @@ export default function Login() {
   };
 
   return (
-    <Page className="max-w-[460px] pt-10">
+    <AuthSplit title={t("auth.loginTitle")} points={[t("auth.l1"), t("auth.l2"), t("auth.l3")]}>
       <h1 className="mb-1 text-2xl font-bold">{t("login.title")}</h1>
       <p className="mb-5 text-muted-foreground">{t("login.sub")}</p>
 
@@ -208,7 +208,7 @@ export default function Login() {
       <p className="mt-4 rounded-xl border border-dashed px-3.5 py-3 text-[13px] text-muted-foreground">{t("login.collector")}</p>
 
       <DemoAccounts onPick={(r) => setParams({ as: r }, { replace: true })} />
-    </Page>
+    </AuthSplit>
   );
 }
 

@@ -78,6 +78,8 @@ export default function Passport() {
           <BadgeCheck className="size-7 text-primary" />
         </div>
 
+        <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-8">
+        <div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
             [t("pp.earned"), taka(totalTk)],
@@ -99,7 +101,7 @@ export default function Passport() {
               {t("pp.max")} {taka(max)}
             </small>
           </div>
-          <div className="h-32">
+          <div className="h-32 lg:h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barCategoryGap={2}>
                 <XAxis dataKey="day" hide />
@@ -125,8 +127,10 @@ export default function Passport() {
           </div>
         </div>
         <p className="mt-3 rounded-[10px] bg-warning-soft px-3 py-2.5 text-sm">{t("pp.before")}</p>
+        </div>
 
-        <h2 className="mt-5 mb-2 font-bold">{t("pp.recent")}</h2>
+        <div>
+        <h2 className="mt-5 mb-2 font-bold lg:mt-4">{t("pp.recent")}</h2>
         {recent.length === 0 && <p className="text-sm text-muted-foreground">{t("pp.empty")}</p>}
         <ul>
           {recent.map((r) => (
@@ -166,6 +170,8 @@ export default function Passport() {
           {shared && <p className="mt-2 text-[13px] text-primary-dark">{t("pp.shared")}</p>}
         </div>
         <p className="mt-3 text-center text-xs text-muted-foreground">{t("pp.privacy")}</p>
+        </div>
+        </div>
       </PhoneFrame>
     </Page>
   );

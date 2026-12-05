@@ -20,7 +20,8 @@ function Pending() {
   const rejected = shop.status === "rejected";
 
   return (
-    <Page phone className="space-y-3.5">
+    <Page phone className="grid items-start gap-3.5 lg:max-w-[960px] lg:grid-cols-2 lg:gap-5">
+      <div className="space-y-3.5">
       <Card className={cn("text-center", rejected && "border-red-200 bg-danger-soft")}>
         <span className={cn("mx-auto grid size-14 place-items-center rounded-full", rejected ? "bg-danger text-white" : "bg-warning-soft text-warning-foreground")}>
           {rejected ? <TriangleAlert className="size-7" /> : <Clock className="size-7" />}
@@ -47,6 +48,7 @@ function Pending() {
           </ol>
         </Card>
       )}
+      </div>
       <Card>
         <h2 className="mb-2 font-bold">{t("pend.details")}</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -87,7 +89,9 @@ export default function ShopHome() {
         <h1 className="text-2xl font-bold">{shop.name}</h1>
       </div>
 
-      <Link to="/shop/new" className="flex items-center gap-3.5 rounded-2xl bg-primary p-4 text-white shadow-card transition hover:bg-primary-dark">
+      <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-5">
+      <div className="space-y-3.5">
+      <Link to="/shop/new" className="flex items-center gap-3.5 rounded-2xl bg-primary p-4 text-white lg:p-5 shadow-card transition hover:bg-primary-dark">
         <span className="grid size-12 place-items-center rounded-xl bg-white/20">
           <PackagePlus className="size-7" />
         </span>
@@ -106,8 +110,8 @@ export default function ShopHome() {
             [t("sh.kg"), num(kg, 1)],
             [t("sh.commission"), taka(commission, 2)],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border bg-card p-2.5">
-              <b className="block text-lg">{value}</b>
+            <div key={label} className="rounded-xl border bg-card p-2.5 lg:p-4">
+              <b className="block text-lg lg:text-2xl">{value}</b>
               <small className="text-xs text-muted-foreground">{label}</small>
             </div>
           ))}
@@ -120,17 +124,9 @@ export default function ShopHome() {
         </p>
       )}
 
-      <Card>
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-bold">{t("sh.bin")}</h2>
-          <b className={cn(shop.binFill > 85 && "text-danger")}>{t("sh.binFull", { n: digits(shop.binFill) })}</b>
-        </div>
-        <Progress value={shop.binFill} color={shop.binFill > 85 ? "#d64545" : shop.binFill >= 60 ? "#f2a516" : "#0f7b5f"} className="my-2.5" />
-        <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          <Truck className="size-4 shrink-0" /> {shop.pickupBooked ? t("sh.pickupBooked") : t("sh.pickupAuto")}
-        </p>
-      </Card>
+      </div>
 
+      <div className="space-y-3.5">
       <Card className="px-0 pb-1">
         <h2 className="mb-1 px-5 font-bold">{t("sh.recent")}</h2>
         {today.length === 0 && <p className="px-5 pb-3 text-sm text-muted-foreground">{t("sh.none")}</p>}
@@ -152,9 +148,22 @@ export default function ShopHome() {
           ))}
         </ul>
       </Card>
+
+      <Card>
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-bold">{t("sh.bin")}</h2>
+          <b className={cn(shop.binFill > 85 && "text-danger")}>{t("sh.binFull", { n: digits(shop.binFill) })}</b>
+        </div>
+        <Progress value={shop.binFill} color={shop.binFill > 85 ? "#d64545" : shop.binFill >= 60 ? "#f2a516" : "#0f7b5f"} className="my-2.5" />
+        <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Truck className="size-4 shrink-0" /> {shop.pickupBooked ? t("sh.pickupBooked") : t("sh.pickupAuto")}
+        </p>
+      </Card>
       <p className="text-center text-xs text-muted-foreground">
         {taka(DATA.rates.pickerPerKg)}/kg → {t("w.collector")} · {taka(DATA.rates.shopPerKg)}/kg → {t("w.shop")}
       </p>
+      </div>
+      </div>
     </Page>
   );
 }

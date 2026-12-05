@@ -36,7 +36,7 @@ export default function Processing() {
   if (!rec) return <Navigate to="/shop" replace />;
 
   return (
-    <Page phone>
+    <Page phone className="lg:max-w-[640px]">
       <PhoneFrame>
         <h1 className="mb-1 text-2xl font-bold">{t("proc.title")}</h1>
         <p className="text-muted-foreground">{t("proc.sub")}</p>

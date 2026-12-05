@@ -117,7 +117,7 @@ To start again from this data, log in as admin and click **Reset pilot data on t
 
 - Each role can only open its own area. If you open another role's address, for example `/admin` while logged in as a shopkeeper, the app sends you back to your own home page. If you are not logged in, it sends you to the login page.
 - The **Phero logo** (top left) takes you to your area's home page. In the brand and admin consoles it opens the first page in the menu.
-- **Log out** is in the top-right corner. In the shop app it is the door-with-arrow icon. Logging out returns you to the welcome page.
+- **Log out** is in the top-right corner. In the shop app it is the door-with-arrow icon on a phone, and at the bottom of the left sidebar on a computer. Logging out returns you to the welcome page.
 - If you open the welcome page while logged in, the header shows **My dashboard** instead of **Log in / Sign up**.
 - The **বাংলা / English** button switches the language of the welcome page, login, sign-up and the whole shop app. The choice is remembered. The brand and admin consoles are in English.
 
@@ -195,10 +195,12 @@ If the app sent you to the login page because you opened a protected page, you r
 
 ## 7. Shopkeeper app
 
-Address: `/shop`. The shop app is laid out like a phone app, in Bangla or English.
+Address: `/shop`. The shop app works in Bangla or English, and its layout follows the screen size:
 
-- **Top bar:** the shop name, the **বাংলা / English** button and the log-out icon.
-- **Bottom tab bar:** **Home**, **New drop-off**, **Collectors**, **Earnings**.
+- **Top bar** (phone): the shop name, the **বাংলা / English** button and the log-out icon.
+- **Bottom tab bar** (phone): **Home**, **New drop-off**, **Collectors**, **Earnings**.
+
+These two bars are the phone layout. On a computer (a window 1024 px wide or more), they become a **left sidebar** with the shop name, the same four menu items, the **বাংলা / English** button and **Log out**, and each page uses two columns. For example, the New drop-off form shows the collector and weight on the left and both photos side by side on the right.
 
 ### Home (`/shop`)
 

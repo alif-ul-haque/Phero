@@ -29,25 +29,25 @@ export default function Collectors() {
 
   return (
     <Page phone className="space-y-3.5">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold">{t("col.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("col.sub")}</p>
         </div>
+        <Link to="/shop/collectors/new" className={buttonVariants({ className: "w-full lg:w-auto lg:px-6" })}>
+          <UserPlus /> {t("col.add")}
+        </Link>
       </div>
-      <Link to="/shop/collectors/new" className={buttonVariants({ className: "w-full" })}>
-        <UserPlus /> {t("col.add")}
-      </Link>
-      <div className="relative">
+      <div className="relative lg:max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("col.search")} className="h-11 pl-9 text-base" />
       </div>
-      <Card className="px-0 py-1">
+      <Card className="px-0 py-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
         {rows.length === 0 && <p className="px-5 py-3 text-sm text-muted-foreground">{t("col.none")}</p>}
-        <ul>
+        <ul className="lg:grid lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">
           {rows.map(({ c, n, kg }) => (
             <li key={c.phone}>
-              <Link to={`/shop/collectors/${encodeURIComponent(c.phone)}`} className="flex items-center gap-3 border-b px-5 py-3 last:border-b-0 hover:bg-muted/60">
+              <Link to={`/shop/collectors/${encodeURIComponent(c.phone)}`} className="flex items-center gap-3 border-b px-5 py-3 last:border-b-0 hover:bg-muted/60 lg:rounded-2xl lg:border lg:bg-card lg:py-4 lg:shadow-card lg:last:border-b lg:hover:border-primary">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary-dark">{c.name.slice(0, 1)}</span>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate">{c.name}</b>

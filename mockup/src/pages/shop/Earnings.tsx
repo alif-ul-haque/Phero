@@ -45,6 +45,8 @@ export default function Earnings() {
     <Page phone className="space-y-3.5">
       <h1 className="text-2xl font-bold">{t("com.title")}</h1>
 
+      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
+      <div className="space-y-3.5">
       <div className="rounded-2xl bg-primary p-5 text-white shadow-card">
         <p className="flex items-center gap-2 text-sm opacity-90">
           <Wallet className="size-4" /> {t("com.month")} · {now.toLocaleDateString(locale, { month: "long" })}
@@ -53,6 +55,9 @@ export default function Earnings() {
         <p className="mt-1 text-sm opacity-90">{t("com.kg", { kg: num(monthKg, 2) })}</p>
         <p className="mt-3 border-t border-white/25 pt-3 text-[13px] opacity-90">{t("com.rate")}</p>
       </div>
+      </div>
+
+      <div className="space-y-3.5">
 
       <Card className="px-0 pb-1">
         <h2 className="mb-1 px-5 font-bold">{t("com.today")}</h2>
@@ -92,6 +97,8 @@ export default function Earnings() {
           ))}
         </ul>
       </Card>
+      </div>
+      </div>
     </Page>
   );
 }
