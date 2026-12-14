@@ -13,7 +13,7 @@
 | | |
 |---|---|
 | Team | MIST_Dreamers |
-| Team leader | Alif Ul Haque |
+| Team leader | Alif Ul Haque (also frontend, data and field) |
 | Event | Aethermind 2026 National Innovation Challenge |
 | Category | Daily Goods (FMCG) & Retail |
 | SDG targets | 12.5 (also 11.6 and 8.5) |
@@ -211,12 +211,14 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 
 ## Team
 
-| Member | Role |
-|---|---|
-| **Alif Ul Haque** | **Team leader** · AI/ML |
-| Md. Ariful Islam | Backend and integrations |
-| Md. Tamim Hossain | AI/ML engineer |
-| Md. Ragib Hossain Rifat | Frontend, data and field work |
+Roles for the build window (11–20 Dec 2026):
+
+| Member | Role | Owns |
+|---|---|---|
+| **Alif Ul Haque** | **Team leader** · frontend · data and field | The React app (shop, brand, admin and auditor screens), data collection and field test, demo script, README, daily gates and the project board |
+| Md. Ariful Islam | Backend and integrations | FastAPI backend, PostgreSQL schema, auth, ledger, payout and SMS adapters, reports, audit links, pickup router |
+| Md. Ragib Hossain Rifat | Hosting, Docker, CI/CD and QA | Docker images and Compose, CI/CD, VPS and HTTPS, backups and demo reset, security checks, end-to-end and load tests, offline demo kit |
+| Md. Tamim Hossain | AI/ML and agentic AI · paper lead | Plastic detector, brand classifier, integrity checks, LangGraph agents with human review, EPR assistant, model evaluation |
 
 ## Credits
 
