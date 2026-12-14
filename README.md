@@ -262,6 +262,7 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 |---|---|
 | Claude Code (Anthropic) | Helped write the React mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
+| Claude (Anthropic) | Helped Tamim draft the build-phase planning documents on 12 Dec 2026: the software requirements specification (`srs.md`), the 5-day build plan (`buildplan.md`), the team journal (`journal.md`) and `CLAUDE.md`, the working rules Claude Code follows in this repository. |
 
 ## License
 
