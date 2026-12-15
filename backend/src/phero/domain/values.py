@@ -13,6 +13,12 @@ _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _BD_LOCAL_RE = re.compile(r"^01[3-9]\d{8}$")
 
 
+class UserRole(StrEnum):
+    SHOPKEEPER = "shopkeeper"
+    BRAND = "brand"
+    ADMIN = "admin"
+
+
 class DropoffStatus(StrEnum):
     RECEIVED = "received"
     PROCESSING = "processing"

@@ -7,7 +7,10 @@ from uuid import uuid4
 from httpx import ASGITransport, AsyncClient
 
 from phero.config import Settings
+from phero.container import Container
 from phero.presentation.main import create_app
+from tests.fakes.auth import FakeAuthRepository, FakePasswordHasher
+from tests.fakes.sms import FakeSmsSender
 
 EXPECTED_P0_OPERATIONS: set[tuple[str, str]] = {
     ("get", "/healthz"),
@@ -73,20 +76,28 @@ async def test_openapi_v0_exposes_all_p0_paths_and_decimal_string_schemas() -> N
 
 
 async def test_stub_auth_and_dropoff_flow() -> None:
-    app = create_app(settings=Settings(app_env="test"))
+    settings = Settings(app_env="test", sms_provider="console")
+    container = Container.from_settings(
+        settings,
+        auth_repo=FakeAuthRepository.with_demo_users(),
+        password_hasher=FakePasswordHasher(),
+        sms_sender=FakeSmsSender(),
+    )
+    app = create_app(settings=settings, container=container)
     async with app.router.lifespan_context(app):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             otp_resp = await client.post(
                 "/api/v1/auth/otp/request",
-                json={"phone": "01711001122"},
+                json={"phone": "01711000014"},
             )
             assert otp_resp.status_code == 200
             assert otp_resp.json()["simulated"] is True
+            code = otp_resp.json()["simulated_code"]
 
             verify_resp = await client.post(
                 "/api/v1/auth/otp/verify",
-                json={"phone": "01711001122", "code": "482910"},
+                json={"phone": "01711000014", "code": code},
             )
             assert verify_resp.status_code == 200
             token = verify_resp.json()["access_token"]
