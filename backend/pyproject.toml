@@ -1,0 +1,81 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phero-backend"
+version = "0.1.0"
+description = "Phero backend API — verification-first EPR plastic collection platform"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "pydantic-settings>=2.6.0,<3.0.0",
+    "structlog>=24.4.0,<26.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.27.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "import-linter>=2.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+strict = true
+warn_unused_ignores = true
+
+[tool.importlinter]
+root_package = "phero"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Clean architecture layers"
+type = "layers"
+layers = [
+    "phero.presentation",
+    "phero.infrastructure",
+    "phero.application",
+    "phero.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Inner layers stay framework-free"
+type = "forbidden"
+source_modules = ["phero.domain", "phero.application"]
+forbidden_modules = [
+    "fastapi",
+    "sqlalchemy",
+    "langgraph",
+    "onnxruntime",
+    "boto3",
+    "httpx",
+    "google",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain is plain Python"
+type = "forbidden"
+source_modules = ["phero.domain"]
+forbidden_modules = ["pydantic"]
