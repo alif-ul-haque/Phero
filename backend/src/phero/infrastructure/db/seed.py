@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from phero.config import Settings
 from phero.domain.model.ledger import LedgerEvent
 from phero.domain.values import LedgerEventType
+from phero.infrastructure.auth.argon2_hasher import Argon2PasswordHasher
 from phero.infrastructure.db.orm import (
     BrandOrm,
     CollectorOrm,
@@ -76,14 +77,15 @@ def build_seed_plan(*, historical_dropoffs: int = 5000) -> SeedPlan:
             "created_at": _BASE_TIME,
         }
     ]
+    hasher = Argon2PasswordHasher()
     users = [
         {
             "id": admin_id,
             "role": "admin",
             "phone": None,
-            "email": "admin@phero.demo",
-            "password_hash": "demo-placeholder-hash-replaced-in-be03",
-            "display_name": "Phero Ops Admin",
+            "email": "admin@phero.example",
+            "password_hash": hasher.hash("phero-admin"),
+            "display_name": "Phero operations",
             "company_id": None,
             "status": "active",
             "created_at": _BASE_TIME,
@@ -92,9 +94,9 @@ def build_seed_plan(*, historical_dropoffs: int = 5000) -> SeedPlan:
             "id": brand_user_id,
             "role": "brand",
             "phone": None,
-            "email": "compliance@demo-pro.example",
-            "password_hash": "demo-placeholder-hash-replaced-in-be03",
-            "display_name": "Nadia Rahman",
+            "email": "brand@shonali.example",
+            "password_hash": hasher.hash("shonali2026"),
+            "display_name": "Nusrat Jahan",
             "company_id": company_id,
             "status": "active",
             "created_at": _BASE_TIME,
@@ -102,7 +104,7 @@ def build_seed_plan(*, historical_dropoffs: int = 5000) -> SeedPlan:
         {
             "id": shop_owner_id,
             "role": "shopkeeper",
-            "phone": "+8801711001122",
+            "phone": "+8801711000014",
             "email": None,
             "password_hash": None,
             "display_name": "Md. Jamal Uddin",
@@ -268,7 +270,7 @@ def build_seed_plan(*, historical_dropoffs: int = 5000) -> SeedPlan:
             "S-014",
             "Jamal Store",
             "Md. Jamal Uddin",
-            "+8801711001122",
+            "+8801711000014",
             "Mirpur",
             23.8069,
             90.3687,

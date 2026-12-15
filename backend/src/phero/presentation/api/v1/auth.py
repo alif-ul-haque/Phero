@@ -1,14 +1,15 @@
-"""Auth endpoints (OpenAPI v0 stubs; real OTP/JWT wired in BE-03)."""
+"""Auth endpoints wired to OTP, Argon2 password login, JWT, and /me use cases (BE-03)."""
 
 from __future__ import annotations
 
 from typing import Annotated
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends
 
-from phero.presentation.api.v1._stubs import STUB_COMPANY_ID, STUB_SHOP_ID, STUB_USER_ID
-from phero.presentation.deps import optional_bearer_token
+from phero.application.ports.auth import Principal
+from phero.application.use_cases.auth import UserProfileView
+from phero.container import Container
+from phero.presentation.deps import get_container, get_current_principal
 from phero.presentation.schemas.auth import (
     LoginRequest,
     OtpRequest,
@@ -22,60 +23,66 @@ from phero.presentation.schemas.common import PROBLEM_RESPONSES, UserRole
 router = APIRouter(tags=["auth"])
 
 
+def _map_profile(view: UserProfileView) -> UserProfile:
+    return UserProfile(
+        id=view.id,
+        role=UserRole(view.role.value),
+        display_name=view.display_name,
+        phone=view.phone,
+        email=view.email,
+        shop_id=view.shop_id,
+        company_id=view.company_id,
+    )
+
+
 @router.post("/auth/otp/request", response_model=OtpRequestResponse, responses=PROBLEM_RESPONSES)
-async def request_otp(body: OtpRequest) -> OtpRequestResponse:
-    """Request a 6-digit login OTP for a shopkeeper phone number."""
-    _ = body.phone
+async def request_otp(
+    body: OtpRequest,
+    container: Annotated[Container, Depends(get_container)],
+) -> OtpRequestResponse:
+    """Request a 6-digit login OTP for a shopkeeper phone number (FR-AUTH-01/05)."""
+    issued = await container.request_otp_use_case().execute(body.phone)
     return OtpRequestResponse(
-        challenge_id=uuid4(),
-        expires_in_s=300,
-        simulated=True,
-        simulated_code="482910",
+        challenge_id=issued.challenge_id,
+        expires_in_s=issued.expires_in_s,
+        simulated=issued.simulated,
+        simulated_code=issued.simulated_code,
     )
 
 
 @router.post("/auth/otp/verify", response_model=TokenResponse, responses=PROBLEM_RESPONSES)
-async def verify_otp(body: OtpVerifyRequest) -> TokenResponse:
-    """Verify OTP and issue a shopkeeper JWT access token."""
+async def verify_otp(
+    body: OtpVerifyRequest,
+    container: Annotated[Container, Depends(get_container)],
+) -> TokenResponse:
+    """Verify 6-digit OTP and issue a shopkeeper JWT access token (FR-AUTH-01/03)."""
+    session = await container.verify_otp_use_case().execute(body.phone, body.code)
     return TokenResponse(
-        access_token="stub.jwt.shopkeeper",
-        expires_in_s=3600,
-        user=UserProfile(
-            id=STUB_USER_ID,
-            role=UserRole.SHOPKEEPER,
-            display_name="Md. Jamal Uddin",
-            phone=body.phone,
-            shop_id=STUB_SHOP_ID,
-        ),
+        access_token=session.access_token,
+        expires_in_s=session.expires_in_s,
+        user=_map_profile(session.user),
     )
 
 
 @router.post("/auth/login", response_model=TokenResponse, responses=PROBLEM_RESPONSES)
-async def login(body: LoginRequest) -> TokenResponse:
-    """Email and password login for brand/PRO and admin accounts."""
-    is_admin = "admin" in body.email.lower()
+async def login(
+    body: LoginRequest,
+    container: Annotated[Container, Depends(get_container)],
+) -> TokenResponse:
+    """Email and Argon2 password login for brand/PRO and admin accounts (FR-AUTH-02/03)."""
+    session = await container.login_use_case().execute(body.email, body.password)
     return TokenResponse(
-        access_token="stub.jwt.admin" if is_admin else "stub.jwt.brand",
-        expires_in_s=3600,
-        user=UserProfile(
-            id=STUB_USER_ID,
-            role=UserRole.ADMIN if is_admin else UserRole.BRAND,
-            display_name="Phero Admin" if is_admin else "Nadia Rahman",
-            email=body.email,
-            company_id=None if is_admin else STUB_COMPANY_ID,
-        ),
+        access_token=session.access_token,
+        expires_in_s=session.expires_in_s,
+        user=_map_profile(session.user),
     )
 
 
 @router.get("/me", response_model=UserProfile, responses=PROBLEM_RESPONSES)
 async def get_me(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(get_current_principal)],
+    container: Annotated[Container, Depends(get_container)],
 ) -> UserProfile:
-    """Return the authenticated user's profile and tenant scope."""
-    return UserProfile(
-        id=STUB_USER_ID,
-        role=UserRole.SHOPKEEPER,
-        display_name="Md. Jamal Uddin",
-        phone="01711001122",
-        shop_id=STUB_SHOP_ID,
-    )
+    """Return the authenticated user's profile and tenant scope (FR-AUTH-03/04)."""
+    profile = await container.get_profile_use_case().execute(principal)
+    return _map_profile(profile)
