@@ -17,3 +17,16 @@ data/raw/
 node_modules/
 dist/
 *.local
+
+# Backend / Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+

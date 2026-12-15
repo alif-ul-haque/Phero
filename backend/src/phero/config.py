@@ -1,0 +1,100 @@
+"""Application settings loaded from environment variables (buildplan Appendix A, SRS §7)."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed runtime configuration; all money/weight/ratio thresholds use Decimal."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Environment and HTTP
+    app_env: Literal["dev", "prod", "offline", "test"] = "dev"
+    log_level: str = "INFO"
+    cors_origins: str = "https://phero-rho.vercel.app,http://localhost:5173"
+
+    # Database
+    database_url: str = "postgresql+asyncpg://phero_app:phero@localhost:5432/phero"
+
+    # Auth
+    jwt_secret: str = "dev-only-insecure-secret-change-me-32-bytes"
+    jwt_ttl_min: int = Field(default=60, ge=1)
+
+    # Object storage (MinIO / S3)
+    s3_endpoint: str = "http://localhost:9000"
+    s3_bucket: str = "phero-photos"
+    s3_access_key: str = "minioadmin"
+    s3_secret_key: str = "minioadmin"
+
+    # ML runtime
+    models_dir: str = "/models"
+    model_manifest: str = "ml/models/manifest.json"
+    ort_num_threads: int = Field(default=2, ge=1)
+
+    # LLM and embeddings
+    llm_provider: Literal["gemini", "ollama", "cache"] = "cache"
+    llm_model: str = "gemini-2.5-flash"
+    gemini_api_key: str = ""
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:7b-instruct"
+    embedding_model: str = "multilingual-e5-small"
+
+    # Payout adapter
+    payout_provider: Literal["bkash_sandbox", "simulated"] = "simulated"
+    bkash_base_url: str = ""
+    bkash_app_key: str = ""
+    bkash_app_secret: str = ""
+    bkash_username: str = ""
+    bkash_password: str = ""
+
+    # SMS adapter
+    sms_provider: Literal["twilio", "console"] = "console"
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from: str = ""
+
+    # Business rules (SRS §7) — Decimal for money, weight, ratios, tolerances
+    payout_tk_per_kg: Decimal = Decimal("12")
+    commission_tk_per_kg: Decimal = Decimal("3")
+    daily_cap_kg: Decimal = Decimal("15")
+    gps_radius_m: int = Field(default=100, ge=1)
+    scale_tolerance: Decimal = Decimal("0.05")
+    plausibility_min: Decimal = Decimal("0.6")
+    plausibility_max: Decimal = Decimal("1.8")
+    phash_block_max: int = Field(default=6, ge=0)
+    phash_hold_max: int = Field(default=12, ge=0)
+    anomaly_hold: Decimal = Decimal("0.70")
+    max_retakes: int = Field(default=2, ge=0)
+    brand_conf_min: Decimal = Decimal("0.70")
+    velocity_collector_day: int = Field(default=5, ge=1)
+    velocity_shop_hour: int = Field(default=20, ge=1)
+    share_link_max_days: int = Field(default=30, ge=1)
+    epr_year_start: date = date(2026, 8, 13)
+
+    # Optional observability
+    sentry_dsn: str = ""
+    langsmith_api_key: str = ""
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Return non-empty CORS origins parsed from comma-separated string."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> Settings:
+        if self.app_env == "prod" and (
+            len(self.jwt_secret.encode("utf-8")) < 32 or self.jwt_secret.startswith("dev-only-")
+        ):
+            raise ValueError("JWT_SECRET must be a random secret of at least 32 bytes in prod")
+        return self
