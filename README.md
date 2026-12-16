@@ -55,7 +55,7 @@ On the login page, click an account under **Pilot test accounts**. The form is f
 - Until the backend is built (rulebook §5.3), data is kept in your browser. Every visitor starts with the same pilot data, and what you create is visible only in your browser, across all roles.
 - Nothing is sent anywhere: one-time codes and SMS are shown on screen, payouts are not real, and photos you take stay in your browser.
 - It works on a phone (the shop app is built for one) and on a desktop (the shop app switches to a sidebar layout).
-- The full user guide, with every screen of every role, is in [**mockup/README.md**](mockup/README.md).
+- The full user guide, with every screen of every role, is in [**frontend/README.md**](frontend/README.md).
 
 ---
 
@@ -153,23 +153,23 @@ You do not need this to try Phero: use the **[live demo](https://phero-rho.verce
 ```bash
 git clone https://github.com/alif-ul-haque/Phero.git
 cd Phero
-npm install        # installs the app in mockup/
+npm install        # installs the app in frontend/
 ```
 
-Run the commands below from the repository root. They forward to `mockup/`. Running them inside `mockup/` works too.
+Run the commands below from the repository root. They forward to `frontend/`. Running them inside `frontend/` works too.
 
 **2. Start it**
 
 | What | Command | Then open |
 |---|---|---|
 | Development server (hot reload) | `npm run dev` | http://localhost:5173 |
-| Production build | `npm run build` | output in `mockup/dist/` |
+| Production build | `npm run build` | output in `frontend/dist/` |
 | Preview the production build | `npm run preview` | http://localhost:4173 |
 | Type-check only | `npm run typecheck` | |
 
 **3. Try it**
 
-Open http://localhost:5173 and use the same test accounts and tour as in [Live demo](#live-demo). The full user guide is in [**mockup/README.md**](mockup/README.md).
+Open http://localhost:5173 and use the same test accounts and tour as in [Live demo](#live-demo). The full user guide is in [**frontend/README.md**](frontend/README.md).
 
 **Notes**
 
@@ -194,18 +194,18 @@ These files do not exist yet. Under the rulebook (§5.3), no backend, database o
 
 The app is deployed on Vercel at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Every push to `main` deploys it again.
 
-To deploy your own copy on Vercel, import the repository with no extra settings: the root `vercel.json` installs and builds `mockup/`, serves `mockup/dist` and sends every route to `index.html`. On Netlify, set the base directory to `mockup`, the build command to `npm run build`, the publish directory to `dist`, and add a `/* /index.html 200` rewrite.
+To deploy your own copy on Vercel, import the repository with no extra settings: the root `vercel.json` installs and builds `frontend/`, serves `frontend/dist` and sends every route to `index.html`. On Netlify, set the base directory to `frontend`, the build command to `npm run build`, the publish directory to `dist`, and add a `/* /index.html 200` rewrite.
 
 ## Repository layout (Round 1)
 
 | Path | What it holds |
 |---|---|
 | `docs/` | Project proposal (PDF), build plan (PDF), architecture diagram |
-| `mockup/src/pages/` | One React component per screen: `auth/`, `shop/`, `brand/`, `admin/` |
-| `mockup/src/components/` | Layout, shadcn/ui-style UI components, SVG illustrations |
-| `mockup/src/data/` | Fictional pilot data (shops, collectors, ledger seed, EPR figures) |
-| `mockup/src/i18n/` | English and Bangla strings |
-| `mockup/src/state/` | Sign-in, the app store and the drop-off being recorded (React context) |
+| `frontend/src/pages/` | One React component per screen: `auth/`, `shop/`, `brand/`, `admin/` |
+| `frontend/src/components/` | Layout, shadcn/ui-style UI components, SVG illustrations |
+| `frontend/src/data/` | Fictional pilot data (shops, collectors, ledger seed, EPR figures) |
+| `frontend/src/i18n/` | English and Bangla strings |
+| `frontend/src/state/` | Sign-in, the app store and the drop-off being recorded (React context) |
 | `vercel.json` | Build and hosting config for the mockup |
 | `LICENSE` | MIT |
 

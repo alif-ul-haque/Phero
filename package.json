@@ -1,12 +1,12 @@
 {
   "name": "phero",
   "private": true,
-  "description": "Phero: run the React mockup in mockup/ from the repository root",
+  "description": "Phero: run the React app in frontend/ from the repository root",
   "scripts": {
-    "postinstall": "npm install --prefix mockup",
-    "dev": "npm run dev --prefix mockup",
-    "build": "npm run build --prefix mockup",
-    "preview": "npm run preview --prefix mockup",
-    "typecheck": "npm run typecheck --prefix mockup"
+    "postinstall": "npm install --prefix frontend",
+    "dev": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "preview": "npm run preview --prefix frontend",
+    "typecheck": "npm run typecheck --prefix frontend"
   }
 }

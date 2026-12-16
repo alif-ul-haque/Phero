@@ -44,16 +44,16 @@ cd Phero
 npm install
 ```
 
-`npm install` in the repository root installs the app in `mockup/` for you. You can also run `cd mockup` and then `npm install` there. Both work.
+`npm install` in the repository root installs the app in `frontend/` for you. You can also run `cd frontend` and then `npm install` there. Both work.
 
 ### Start
 
-All commands work from the repository root or from inside `mockup/`.
+All commands work from the repository root or from inside `frontend/`.
 
 | What | Command | Then open |
 |---|---|---|
 | Development server, reloads on every save | `npm run dev` | http://localhost:5173 |
-| Production build (type-checks first) | `npm run build` | output in `mockup/dist/` |
+| Production build (type-checks first) | `npm run build` | output in `frontend/dist/` |
 | Serve the production build | `npm run preview` (after `npm run build`) | http://localhost:4173 |
 | Type-check only | `npm run typecheck` | |
 
@@ -64,7 +64,7 @@ Stop the server with **Ctrl + C** in the terminal.
 The shop app is designed for a phone. To try the camera:
 
 ```bash
-cd mockup
+cd frontend
 npx vite --host
 ```
 
@@ -400,7 +400,7 @@ Until the detector is connected, detections and brand shares come from the pilot
 
 | Problem | Fix |
 |---|---|
-| `npm error enoent Could not read package.json` | You are in a folder without a `package.json`. Run the commands in the repository root (`Phero/`) or in `Phero/mockup/`. |
+| `npm error enoent Could not read package.json` | You are in a folder without a `package.json`. Run the commands in the repository root (`Phero/`) or in `Phero/frontend/`. |
 | `npm install` fails or Vite will not start | Check `node -v`: Node.js 20.19 or newer is needed. |
 | Port 5173 is busy | Vite picks the next free port and prints it. Use the address it shows. |
 | A page sends me back to `/login` | That page belongs to a role you are not logged in as. Log in with the right tab. |

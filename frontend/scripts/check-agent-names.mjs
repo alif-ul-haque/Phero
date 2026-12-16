@@ -1,5 +1,5 @@
 // Checks that src/lib/agent.ts lists the same agent steps and reason codes (with the
-// same severities) as the backend. Run from mockup/: npm run check:agent
+// same severities) as the backend. Run from frontend/: npm run check:agent
 import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\r\n/g, "\n");

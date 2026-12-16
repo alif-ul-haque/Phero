@@ -1,5 +1,5 @@
 {
-  "name": "phero-mockup",
+  "name": "phero-frontend",
   "private": true,
   "version": "0.1.0",
   "description": "Phero Round 1 static frontend mockup (React + Vite + TypeScript). Sample data only, no backend.",
