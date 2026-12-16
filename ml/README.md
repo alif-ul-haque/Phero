@@ -52,6 +52,21 @@ Numbers from [stats.json](reports/ML-01/stats.json), built on 17 Dec 2026.
 5. **Photos without plastic** are limited to 10% of the others.
 6. **Rare classes** are shown up to 3 times per round in training. Val and test have every photo once.
 
+## Train the detector, stage 1 (ML-02)
+
+Two YOLO26s models with the same recipe ([configs/det_stage1.yaml](configs/det_stage1.yaml)): `merged` on all four datasets, and `baseline` on PlasticVision-BD only. Both are scored on the same test photos, together and per dataset.
+
+We train on Kaggle with [notebooks/kaggle_det.ipynb](notebooks/kaggle_det.ipynb):
+
+1. Kaggle > Create > New Notebook > File > Import Notebook, and choose the file.
+2. On the right: Accelerator **GPU T4 x2**, Internet **On**.
+3. **Save Version > Save & Run All (Commit)**. The browser can be closed.
+4. Download `phero_det_stage1.zip` from the **Output** tab. It holds the weights and the scores.
+
+On a computer with a graphics card: `python -m phero_ml.train_det merged`, then `baseline`. After a stop, the same command goes on from the last epoch. Windows needs more than 16 GB of RAM for this: on our PC with an Intel Arc B580, most tries ran out of memory.
+
+Weights (`*.pt`) never go into git.
+
 ## Known limits
 
 - These are street and beach photos, not our mat. Real accuracy can only be measured on mat photos (ML-03, E1).
