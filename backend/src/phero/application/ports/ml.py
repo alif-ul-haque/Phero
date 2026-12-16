@@ -46,6 +46,9 @@ class QualityResult:
 
     ok: bool
     codes: tuple[ReasonCode, ...] = ()
+    # Measured values, kept in the step log so the limits can be tuned on real photos.
+    sharpness: float | None = None
+    brightness: float | None = None
 
     def __post_init__(self) -> None:
         if self.ok == bool(self.codes):
