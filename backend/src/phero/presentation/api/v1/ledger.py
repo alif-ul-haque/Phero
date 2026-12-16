@@ -1,4 +1,4 @@
-"""Hash-chained ledger browse and public verification endpoints (OpenAPI v0 stubs)."""
+"""Hash-chained ledger browse (admin) and public verification endpoints (BE-06, FR-LED)."""
 
 from __future__ import annotations
 
@@ -6,14 +6,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from phero.presentation.api.v1._stubs import (
-    STUB_DROPOFF_ID,
-    STUB_HASH,
-    STUB_IMAGE_SHA256,
-    STUB_NOW,
-    STUB_PREV_HASH,
-)
-from phero.presentation.deps import optional_bearer_token
+from phero.application.ports.auth import Principal
+from phero.container import Container
+from phero.domain.values import UserRole
+from phero.presentation.deps import get_container, require_roles
 from phero.presentation.schemas.common import PROBLEM_RESPONSES, LedgerEventType
 from phero.presentation.schemas.ledger import (
     LedgerEntryResponse,
@@ -26,44 +22,49 @@ router = APIRouter(prefix="/ledger", tags=["ledger"])
 
 @router.get("", response_model=LedgerListResponse, responses=PROBLEM_RESPONSES)
 async def list_ledger_entries(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
-    from_seq: Annotated[int | None, Query(ge=1)] = None,
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    from_seq: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> LedgerListResponse:
-    """Browse append-only ledger entries (admin)."""
-    _ = (from_seq, limit)
-    entry = LedgerEntryResponse(
-        seq=24881,
-        event_type=LedgerEventType.DROPOFF_ACCEPTED,
-        entity_type="dropoff",
-        entity_id=STUB_DROPOFF_ID,
-        payload={
-            "dropoff_code": "D-1043",
-            "shop_code": "S-014",
-            "collector_code": "P-0217",
-            "msisdn_masked": "01712-••4521",
-            "typed_kg": "2.800",
-        },
-        payload_sha256=STUB_IMAGE_SHA256,
-        image_sha256=[STUB_IMAGE_SHA256],
-        prev_hash=STUB_PREV_HASH,
-        hash=STUB_HASH,
-        created_at=STUB_NOW,
+    """Browse append-only ledger entries ordered by seq ascending (admin only)."""
+    page = await container.list_ledger_entries_use_case().execute(
+        from_seq=from_seq,
+        limit=limit,
     )
-    return LedgerListResponse(items=[entry], next_cursor=None)
+    items = [
+        LedgerEntryResponse(
+            seq=entry.seq,
+            event_type=LedgerEventType(entry.event_type.value),
+            entity_type=entry.entity_type,
+            entity_id=entry.entity_id,
+            payload=entry.payload,
+            payload_sha256=entry.payload_sha256,
+            image_sha256=list(entry.image_sha256),
+            prev_hash=entry.prev_hash,
+            hash=entry.hash,
+            created_at=entry.created_at,
+        )
+        for entry in page.items
+    ]
+    return LedgerListResponse(items=items, next_cursor=page.next_cursor)
 
 
 @router.get("/verify", response_model=LedgerVerifyResponse, responses=PROBLEM_RESPONSES)
 async def verify_ledger(
-    from_seq: Annotated[int | None, Query(alias="from", ge=1)] = None,
+    container: Annotated[Container, Depends(get_container)],
+    from_seq: Annotated[int, Query(alias="from", ge=1)] = 1,
     to_seq: Annotated[int | None, Query(alias="to", ge=1)] = None,
 ) -> LedgerVerifyResponse:
-    """Publicly verify hash-chain integrity over a sequence range."""
-    _ = (from_seq, to_seq)
+    """Publicly verify hash-chain integrity over an inclusive sequence range (FR-LED-04)."""
+    result = await container.verify_ledger_use_case().execute(
+        from_seq=from_seq,
+        to_seq=to_seq,
+    )
     return LedgerVerifyResponse(
-        ok=True,
-        checked=1,
-        first_broken_seq=None,
-        latest_seq=24881,
-        latest_hash=STUB_HASH,
+        ok=result.ok,
+        checked=result.checked,
+        first_broken_seq=result.first_broken_seq,
+        latest_seq=result.latest_seq,
+        latest_hash=result.latest_hash,
     )

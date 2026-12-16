@@ -37,6 +37,7 @@ from phero.application.use_cases.auth import (
     VerifyOtp,
 )
 from phero.application.use_cases.dropoffs import AuthorizeDropoffAccess, SubmitDropoff
+from phero.application.use_cases.ledger import ListLedgerEntries, VerifyLedger
 from phero.application.use_cases.network import (
     ApplyShop,
     CreateBrandUser,
@@ -285,3 +286,10 @@ class Container:
 
     def authorize_dropoff_use_case(self) -> AuthorizeDropoffAccess:
         return AuthorizeDropoffAccess(uow_factory=self.uow_factory)
+
+    # Ledger use cases (BE-06)
+    def list_ledger_entries_use_case(self) -> ListLedgerEntries:
+        return ListLedgerEntries(uow_factory=self.uow_factory)
+
+    def verify_ledger_use_case(self) -> VerifyLedger:
+        return VerifyLedger(uow_factory=self.uow_factory)
