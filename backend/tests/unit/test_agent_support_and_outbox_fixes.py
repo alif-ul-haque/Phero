@@ -16,7 +16,7 @@ from phero.application.ports.dropoffs import (
 )
 from phero.application.ports.integrity_queries import IntegrityQueryRepository
 from phero.application.ports.payout import PayoutRequest, PayoutResult
-from phero.application.ports.pipeline import AgentTelemetryRepository
+from phero.application.ports.pipeline import AgentRunRecorder, AgentTelemetryRepository
 from phero.application.ports.uow import UnitOfWork
 from phero.application.use_cases.outbox_processor import ProcessOutboxBatch
 from phero.application.use_cases.payouts import ExecutePayout
@@ -213,7 +213,9 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
     fake_uow = FakeUnitOfWork(dropoffs=dropoffs)
     uow: UnitOfWork = fake_uow
     repo_proto: DropoffRepository = dropoffs
-    telemetry: AgentTelemetryRepository = FakeAgentTelemetryRepository()
+    fake_telemetry = FakeAgentTelemetryRepository()
+    recorder: AgentRunRecorder = fake_telemetry
+    telemetry: AgentTelemetryRepository = fake_telemetry
 
     dropoff = _make_dropoff(code="D-2004", status=DropoffStatus.RECEIVED)
     mat_img = DropoffImageRecord(
@@ -249,28 +251,22 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
     updated_images = await repo_proto.list_images(dropoff.id)
     assert updated_images[0].phash_masked == 123456789
 
-    # 2. Mark processing with agent thread ID.
-    processing = await repo_proto.mark_processing(
-        dropoff.id, agent_thread_id=f"dropoff:{dropoff.id}"
-    )
-    assert processing.status == DropoffStatus.PROCESSING
-    assert processing.agent_thread_id == f"dropoff:{dropoff.id}"
+    # 2. Mark processing.
+    await repo_proto.mark_processing(dropoff.id)
+    processing = await repo_proto.get(dropoff.id)
+    assert processing is not None and processing.status == DropoffStatus.PROCESSING
 
     # 3. Save detections.
     det = DetectionRecord(
-        id=uuid4(),
-        image_id=mat_img.id,
         cls="sachet_packet",
         conf=0.92,
-        x1=10.0,
-        y1=20.0,
-        x2=110.0,
-        y2=140.0,
-        model_version="yolo-stub-v0",
+        box=(10.0, 20.0, 110.0, 140.0),
+        brand_id=None,
         brand_conf=0.88,
         brand_source="classifier",
+        model_version="yolo-stub-v0",
     )
-    await repo_proto.save_detections(dropoff.id, [det])
+    await repo_proto.save_detections(mat_img.id, [det])
     assert dropoffs.get_detections(dropoff.id) == [det]
 
     # 4. Atomic add_shop_bin_kg: rolls back on error, commits cleanly on success.
@@ -291,14 +287,14 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
         await uow.commit()
     assert new_bin == Kg(initial_bin.value + Decimal("2.800"))
 
-    # 5. AgentTelemetryRepository writes agent_runs & agent_steps readable by SSE.
+    # 5. AgentRunRecorder writes agent_runs & agent_steps readable by SSE.
     now = datetime.now(UTC)
-    run_id = await telemetry.start_run(
+    run_id = await recorder.start_run(
         graph="dropoff_agent",
         thread_id=f"dropoff:{dropoff.id}",
         entity_id=dropoff.id,
     )
-    step1 = await telemetry.record_step(
+    await recorder.add_step(
         run_id,
         node="quality_gate",
         started_at=now,
@@ -306,7 +302,7 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
         ok=True,
         summary={"mat_found": True},
     )
-    step2 = await telemetry.record_step(
+    await recorder.add_step(
         run_id,
         node="detect",
         started_at=now,
@@ -314,11 +310,13 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
         ok=True,
         summary={"items": 18},
     )
-    await telemetry.finish_run(run_id, status="completed", total_ms=352, outcome="paid")
+    await recorder.finish_run(run_id, status="completed", outcome="paid")
 
     sse_steps = await telemetry.list_steps_for_dropoff(dropoff.id)
     assert [s.node for s in sse_steps] == ["quality_gate", "detect"]
-    assert await telemetry.list_steps_for_dropoff(dropoff.id, after_id=step1.id) == [step2]
+    assert await telemetry.list_steps_for_dropoff(dropoff.id, after_id=sse_steps[0].id) == [
+        sse_steps[1]
+    ]
 
 
 async def test_integrity_query_repository_duplicates_caps_and_velocity() -> None:
