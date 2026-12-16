@@ -13,6 +13,9 @@ desktop.ini
 data/raw/
 *.zip
 
+# Private planning notes
+tamim docs/
+
 # Frontend
 node_modules/
 dist/
