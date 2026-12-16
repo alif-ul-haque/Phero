@@ -83,36 +83,7 @@ class RunLock(Protocol):
 
 
 class AgentTelemetryRepository(Protocol):
-    """Port for recording agent_runs/agent_steps and reading steps for SSE streaming."""
-
-    async def start_run(
-        self,
-        *,
-        graph: str,
-        thread_id: str,
-        entity_id: UUID | None = None,
-    ) -> UUID: ...
-
-    async def record_step(
-        self,
-        run_id: UUID,
-        *,
-        node: str,
-        started_at: datetime,
-        duration_ms: int,
-        ok: bool,
-        summary: dict[str, Any] | None = None,
-    ) -> AgentStepRecord: ...
-
-    async def finish_run(
-        self,
-        run_id: UUID,
-        *,
-        status: str,
-        total_ms: int,
-        outcome: str | None = None,
-        error: str | None = None,
-    ) -> None: ...
+    """Read-only port querying agent_steps rows for SSE progress streaming."""
 
     async def list_steps_for_dropoff(
         self,

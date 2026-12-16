@@ -13,7 +13,6 @@ from uuid import UUID, uuid4
 
 from phero.application.ports.pipeline import AgentStepRecord
 from phero.application.ports.uow import UnitOfWork
-from phero.domain.errors import NotFoundError
 from phero.domain.values import DropoffStatus, Taka
 
 
@@ -74,68 +73,24 @@ class FakeAgentTelemetryRepository:
 
     def record_step(
         self,
-        *,
-        graph: str,
-        thread_id: str,
-        entity_id: UUID | None = None,
-    ) -> UUID:
-        run_id = uuid4()
-        self._runs[run_id] = {
-            "id": run_id,
-            "graph": graph,
-            "thread_id": thread_id,
-            "entity_id": entity_id,
-            "status": "running",
-            "started_at": datetime.now(UTC),
-            "finished_at": None,
-            "total_ms": None,
-            "outcome": None,
-            "error": None,
-        }
-        self._steps_by_run[run_id] = []
-        return run_id
-
-    async def record_step(
-        self,
-        run_id: UUID,
+        dropoff_id: UUID,
         *,
         node: str,
-        started_at: datetime,
         duration_ms: int,
-        ok: bool,
+        ok: bool = True,
         summary: dict[str, Any] | None = None,
     ) -> AgentStepRecord:
-        if run_id not in self._runs:
-            raise NotFoundError(f"Agent run not found: {run_id}")
         self._next_id += 1
         step = AgentStepRecord(
             id=self._next_id,
             node=node,
-            started_at=started_at,
+            started_at=datetime.now(UTC),
             duration_ms=duration_ms,
             ok=ok,
-            summary=dict(summary) if summary is not None else {},
+            summary=summary or {},
         )
-        self._steps_by_run[run_id].append(step)
+        self._steps.setdefault(dropoff_id, []).append(step)
         return step
-
-    async def finish_run(
-        self,
-        run_id: UUID,
-        *,
-        status: str,
-        total_ms: int,
-        outcome: str | None = None,
-        error: str | None = None,
-    ) -> None:
-        run = self._runs.get(run_id)
-        if run is None:
-            raise NotFoundError(f"Agent run not found: {run_id}")
-        run["status"] = status
-        run["finished_at"] = datetime.now(UTC)
-        run["total_ms"] = total_ms
-        run["outcome"] = outcome
-        run["error"] = error
 
     async def list_steps_for_dropoff(
         self,
@@ -143,16 +98,7 @@ class FakeAgentTelemetryRepository:
         *,
         after_id: int = 0,
     ) -> list[AgentStepRecord]:
-        steps: list[AgentStepRecord] = []
-        for run_id, run in self._runs.items():
-            if run["entity_id"] == dropoff_id:
-                steps.extend(s for s in self._steps_by_run.get(run_id, []) if s.id > after_id)
-        steps.sort(key=lambda s: s.id)
-        return steps
-
-    def get_run(self, run_id: UUID) -> dict[str, Any] | None:
-        run = self._runs.get(run_id)
-        return dict(run) if run is not None else None
+        return [s for s in self._steps.get(dropoff_id, []) if s.id > after_id]
 
 
 class FakeRunLock:
@@ -197,33 +143,17 @@ class FakeDropoffPipeline:
         if not self._auto_complete:
             return
         if self._telemetry_repo is not None:
-            now = datetime.now(UTC)
-            run_id = await self._telemetry_repo.start_run(
-                graph="dropoff_agent",
-                thread_id=f"dropoff:{dropoff_id}",
-                entity_id=dropoff_id,
-            )
-            await self._telemetry_repo.record_step(
-                run_id,
+            self._telemetry_repo.record_step(
+                dropoff_id,
                 node="quality_gate",
-                started_at=now,
                 duration_ms=48,
-                ok=True,
                 summary={"mat_found": True},
             )
-            await self._telemetry_repo.record_step(
-                run_id,
+            self._telemetry_repo.record_step(
+                dropoff_id,
                 node="detect",
-                started_at=now,
                 duration_ms=412,
-                ok=True,
                 summary={"items": 24, "by_class": {"sachet_packet": 17, "polythene_film": 4}},
-            )
-            await self._telemetry_repo.finish_run(
-                run_id,
-                status="completed",
-                total_ms=460,
-                outcome="paid",
             )
         if self._uow_factory is not None:
             async with self._uow_factory() as uow:

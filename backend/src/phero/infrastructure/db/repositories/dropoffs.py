@@ -144,6 +144,7 @@ class SqlAlchemyDropoffRepository:
                 sha256=row.sha256,
                 width=row.width,
                 height=row.height,
+                phash_masked=row.phash_masked,
             )
             for row in (await self._session.execute(stmt)).scalars()
         ]
@@ -290,12 +291,32 @@ class SqlAlchemyDropoffRepository:
             )
         await self._session.flush()
 
+    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
+        image = await self._session.get(DropoffImageOrm, image_id)
+        if image is None:
+            raise NotFoundError(f"Dropoff image not found: {image_id}")
+        image.phash_masked = phash_masked
+        await self._session.flush()
+
+    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
+        stmt = (
+            update(ShopOrm)
+            .where(ShopOrm.id == shop_id)
+            .values(bin_current_kg=ShopOrm.bin_current_kg + delta_kg.value)
+            .returning(ShopOrm.bin_current_kg)
+        )
+        new_kg = (await self._session.execute(stmt)).scalar_one_or_none()
+        if new_kg is None:
+            raise NotFoundError(f"Shop not found: {shop_id}")
+        return Kg(new_kg)
+
     async def save_analysis(
         self,
         dropoff_id: UUID,
         *,
         expected_kg: Decimal | None,
         anomaly_score: float | None,
+        gps_distance_m: float | None = None,
         model_versions: dict[str, str],
     ) -> None:
         row = await self._session.get(DropoffOrm, dropoff_id)
@@ -303,6 +324,7 @@ class SqlAlchemyDropoffRepository:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
         row.expected_kg = expected_kg
         row.anomaly_score = anomaly_score
+        row.gps_distance_m = gps_distance_m
         row.model_versions = dict(model_versions)
         await self._session.flush()
 
@@ -364,7 +386,6 @@ class SqlAlchemyDropoffRepository:
         )
         row.retakes += 1
         row.status = DropoffStatus.PROCESSING.value
-        if exif_taken_at is not None:
-            row.exif_taken_at = exif_taken_at
+        row.exif_taken_at = exif_taken_at
         await self._session.flush()
         return _to_record(row)

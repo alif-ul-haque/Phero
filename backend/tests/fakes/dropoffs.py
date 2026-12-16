@@ -27,10 +27,11 @@ _DropoffSnapshot = tuple[
     dict[UUID, list[DropoffImageRecord]],
     dict[UUID, list[BrandShareRecord]],
     dict[UUID, list[IntegrityCheckRecord]],
-    dict[UUID, list[DetectionRecord]],
     dict[UUID, ReviewRecord],
     dict[UUID, list[DetectionRecord]],
     dict[UUID, dict[str, Any]],
+    dict[UUID, Kg],
+    dict[UUID, ShopRecord] | None,
 ]
 
 
@@ -43,10 +44,10 @@ class FakeDropoffRepository:
         self._images: dict[UUID, list[DropoffImageRecord]] = {}
         self._shares: dict[UUID, list[BrandShareRecord]] = {}
         self._checks: dict[UUID, list[IntegrityCheckRecord]] = {}
-        self._detections: dict[UUID, list[DetectionRecord]] = {}
         self._reviews: dict[UUID, ReviewRecord] = {}
         self._detections: dict[UUID, list[DetectionRecord]] = {}
         self._analysis: dict[UUID, dict[str, Any]] = {}
+        self._shop_bins: dict[UUID, Kg] = {}
         self._code_counter = 1043
 
     def snapshot(self) -> _DropoffSnapshot:
@@ -56,10 +57,11 @@ class FakeDropoffRepository:
             copy.deepcopy(self._images),
             copy.deepcopy(self._shares),
             copy.deepcopy(self._checks),
-            copy.deepcopy(self._detections),
             copy.deepcopy(self._reviews),
             copy.deepcopy(self._detections),
             copy.deepcopy(self._analysis),
+            copy.deepcopy(self._shop_bins),
+            shops_snap,
         )
 
     def restore(self, snapshot: _DropoffSnapshot) -> None:
@@ -71,7 +73,11 @@ class FakeDropoffRepository:
             self._reviews,
             self._detections,
             self._analysis,
+            self._shop_bins,
+            shops_snap,
         ) = snapshot
+        if self._shops is not None and shops_snap is not None:
+            self._shops._shops = shops_snap
 
     async def add(self, dropoff: DropoffRecord) -> DropoffRecord:
         existing = await self.get_by_idempotency_key(dropoff.shop_id, dropoff.idempotency_key)
@@ -108,16 +114,27 @@ class FakeDropoffRepository:
     async def save_detections(self, image_id: UUID, detections: list[DetectionRecord]) -> None:
         self._detections[image_id] = list(detections)
 
+    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
+        for images in self._images.values():
+            for index, image in enumerate(images):
+                if image.id == image_id:
+                    images[index] = replace(image, phash_masked=phash_masked)
+                    return
+        raise NotFoundError(f"Dropoff image not found: {image_id}")
+
     async def save_analysis(
         self,
         dropoff_id: UUID,
         *,
         expected_kg: Decimal | None,
         anomaly_score: float | None,
+        gps_distance_m: float | None = None,
         model_versions: dict[str, str],
     ) -> None:
         self._dropoffs[dropoff_id] = replace(
-            self._dropoffs[dropoff_id], model_versions=dict(model_versions)
+            self._dropoffs[dropoff_id],
+            gps_distance_m=gps_distance_m,
+            model_versions=dict(model_versions),
         )
         self._analysis[dropoff_id] = {"expected_kg": expected_kg, "anomaly_score": anomaly_score}
 
@@ -183,34 +200,6 @@ class FakeDropoffRepository:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
         self._checks[dropoff_id] = list(checks)
 
-    async def save_detections(
-        self,
-        dropoff_id: UUID,
-        detections: list[DetectionRecord],
-    ) -> None:
-        if dropoff_id not in self._dropoffs:
-            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
-        self._detections.setdefault(dropoff_id, []).extend(detections)
-
-    async def mark_processing(
-        self,
-        dropoff_id: UUID,
-        *,
-        agent_thread_id: str | None = None,
-    ) -> DropoffRecord:
-        record = self._dropoffs.get(dropoff_id)
-        if record is None:
-            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
-        updated = replace(
-            record,
-            status=DropoffStatus.PROCESSING,
-            agent_thread_id=(
-                agent_thread_id if agent_thread_id is not None else record.agent_thread_id
-            ),
-        )
-        self._dropoffs[dropoff_id] = updated
-        return updated
-
     async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
         if self._shops is not None:
             shop = self._shops._shops.get(shop_id)
@@ -245,7 +234,7 @@ class FakeDropoffRepository:
             record,
             retakes=record.retakes + 1,
             status=DropoffStatus.PROCESSING,
-            exif_taken_at=exif_taken_at if exif_taken_at is not None else record.exif_taken_at,
+            exif_taken_at=exif_taken_at,
         )
         self._dropoffs[dropoff_id] = updated
         return updated
@@ -266,9 +255,6 @@ class FakeDropoffRepository:
 
     def get_checks(self, dropoff_id: UUID) -> list[IntegrityCheckRecord]:
         return list(self._checks.get(dropoff_id, []))
-
-    def get_detections(self, dropoff_id: UUID) -> list[DetectionRecord]:
-        return list(self._detections.get(dropoff_id, []))
 
     def get_review(self, dropoff_id: UUID) -> ReviewRecord | None:
         return self._reviews.get(dropoff_id)

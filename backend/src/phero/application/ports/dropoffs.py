@@ -28,25 +28,6 @@ class DropoffImageRecord:
 
 @dataclass(frozen=True, slots=True)
 class DetectionRecord:
-    """Single detected plastic item and optional brand classification on a mat image."""
-
-    id: UUID
-    image_id: UUID
-    cls: str
-    conf: float
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    model_version: str
-    brand_id: UUID | None = None
-    sku_id: UUID | None = None
-    brand_conf: float | None = None
-    brand_source: str = "unknown"
-
-
-@dataclass(frozen=True, slots=True)
-class DetectionRecord:
     """One item found on a mat photo, with its box and recognised brand (FR-VER-04)."""
 
     cls: str
@@ -183,12 +164,21 @@ class DropoffRepository(Protocol):
         """Replace the items stored for one photo."""
         ...
 
+    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
+        """Store the fingerprint of a mat photo."""
+        ...
+
+    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
+        """Add accepted plastic to the shop's bin and return the new weight."""
+        ...
+
     async def save_analysis(
         self,
         dropoff_id: UUID,
         *,
         expected_kg: Decimal | None,
         anomaly_score: float | None,
+        gps_distance_m: float | None = None,
         model_versions: dict[str, str],
     ) -> None: ...
 
