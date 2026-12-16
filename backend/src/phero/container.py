@@ -5,7 +5,7 @@ from __future__ import annotations
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -64,6 +64,7 @@ from phero.application.use_cases.reviews import (
     SubmitRetake,
 )
 from phero.config import Settings
+from phero.domain.services.integrity import IntegrityLimits
 from phero.domain.services.plausibility import PlausibilityLimits
 from phero.infrastructure.ai.agent.dropoff import DropoffNodes, DropoffRules
 from phero.infrastructure.ai.agent.executor import DropoffAgentExecutor
@@ -71,8 +72,8 @@ from phero.infrastructure.ai.agent.memory import postgres_checkpointer
 from phero.infrastructure.ai.models.not_ready import (
     BrandRecognizerNotReady,
     DetectorNotReady,
-    IntegrityCheckerNotReady,
 )
+from phero.infrastructure.ai.tools.integrity import RuleIntegrityChecker
 from phero.infrastructure.ai.tools.quality import OpenCvQualityGate
 from phero.infrastructure.ai.tools.weights import SqlWeightTableSource
 from phero.infrastructure.auth import Argon2PasswordHasher, HmacOtpHasher, PyJwtTokenService
@@ -80,6 +81,7 @@ from phero.infrastructure.db.repositories.auth import SqlAlchemyAuthRepository
 from phero.infrastructure.db.repositories.dropoff_queries import (
     SqlAlchemyDropoffQueryRepository,
 )
+from phero.infrastructure.db.repositories.integrity import SqlAlchemyIntegrityHistory
 from phero.infrastructure.db.repositories.integrity_queries import (
     SqlAlchemyIntegrityQueryRepository,
 )
@@ -286,11 +288,26 @@ class Container:
                 self.storage,
                 sharpness_min=settings.quality_sharpness_min,
                 brightness_min=settings.quality_brightness_min,
+                mat_required=settings.mat_required,
             ),
             detector=DetectorNotReady(),
             brand_recognizer=BrandRecognizerNotReady(),
             weight_tables=SqlWeightTableSource(session_factory),
-            integrity_checker=IntegrityCheckerNotReady(),
+            integrity_checker=RuleIntegrityChecker(
+                storage=self.storage,
+                history=SqlAlchemyIntegrityHistory(session_factory),
+                shop_repo=self.shop_repo,
+                collector_repo=self.collector_repo,
+                limits=IntegrityLimits(
+                    phash_block_max=settings.phash_block_max,
+                    phash_hold_max=settings.phash_hold_max,
+                    gps_radius_m=settings.gps_radius_m,
+                    velocity_collector_day=settings.velocity_collector_day,
+                    velocity_shop_hour=settings.velocity_shop_hour,
+                    exif_max_skew=timedelta(minutes=settings.exif_max_skew_min),
+                    mat_min_covered=settings.mat_min_covered,
+                ),
+            ),
             uow_factory=self.uow_factory,
             execute_payout=self.execute_payout_use_case(),
             rules=DropoffRules(
