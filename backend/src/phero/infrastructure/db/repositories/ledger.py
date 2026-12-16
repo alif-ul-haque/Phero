@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from uuid import UUID
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,6 +71,18 @@ class SqlAlchemyLedgerRepository:
         self._session.add(row)
         await self._session.flush()
         return _to_entry(row)
+
+    async def has_event(self, entity_id: UUID, event_type: LedgerEventType) -> bool:
+        """Return whether this event is already recorded, so a repeated step can skip it."""
+        stmt = (
+            select(LedgerEntryOrm.seq)
+            .where(
+                LedgerEntryOrm.entity_id == entity_id,
+                LedgerEntryOrm.event_type == event_type.value,
+            )
+            .limit(1)
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none() is not None
 
     async def list_entries(self, *, from_seq: int = 1, limit: int = 50) -> list[LedgerEntry]:
         stmt = (
