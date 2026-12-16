@@ -9,6 +9,7 @@ from uuid import UUID
 
 from phero.application.ports.dropoffs import (
     BrandShareRecord,
+    DropoffImageRecord,
     DropoffRecord,
     IntegrityCheckRecord,
 )
@@ -17,6 +18,7 @@ from phero.domain.values import DropoffStatus, Taka
 
 _DropoffSnapshot = tuple[
     dict[UUID, DropoffRecord],
+    dict[UUID, list[DropoffImageRecord]],
     dict[UUID, list[BrandShareRecord]],
     dict[UUID, list[IntegrityCheckRecord]],
 ]
@@ -27,18 +29,21 @@ class FakeDropoffRepository:
 
     def __init__(self) -> None:
         self._dropoffs: dict[UUID, DropoffRecord] = {}
+        self._images: dict[UUID, list[DropoffImageRecord]] = {}
         self._shares: dict[UUID, list[BrandShareRecord]] = {}
         self._checks: dict[UUID, list[IntegrityCheckRecord]] = {}
+        self._code_counter = 1043
 
     def snapshot(self) -> _DropoffSnapshot:
         return (
             copy.deepcopy(self._dropoffs),
+            copy.deepcopy(self._images),
             copy.deepcopy(self._shares),
             copy.deepcopy(self._checks),
         )
 
     def restore(self, snapshot: _DropoffSnapshot) -> None:
-        self._dropoffs, self._shares, self._checks = snapshot
+        self._dropoffs, self._images, self._shares, self._checks = snapshot
 
     async def add(self, dropoff: DropoffRecord) -> DropoffRecord:
         existing = await self.get_by_idempotency_key(dropoff.shop_id, dropoff.idempotency_key)
@@ -49,6 +54,15 @@ class FakeDropoffRepository:
             )
         self._dropoffs[dropoff.id] = dropoff
         return dropoff
+
+    async def add_images(
+        self,
+        dropoff_id: UUID,
+        images: list[DropoffImageRecord],
+    ) -> None:
+        if dropoff_id not in self._dropoffs:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        self._images.setdefault(dropoff_id, []).extend(images)
 
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
         return self._dropoffs.get(dropoff_id)
@@ -62,6 +76,10 @@ class FakeDropoffRepository:
             if record.shop_id == shop_id and record.idempotency_key == idempotency_key:
                 return record
         return None
+
+    async def next_code(self) -> str:
+        self._code_counter += 1
+        return f"D-{self._code_counter:04d}"
 
     async def update_decision(
         self,
@@ -104,6 +122,9 @@ class FakeDropoffRepository:
         if dropoff_id not in self._dropoffs:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
         self._checks[dropoff_id] = list(checks)
+
+    def get_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
+        return list(self._images.get(dropoff_id, []))
 
     def get_shares(self, dropoff_id: UUID) -> list[BrandShareRecord]:
         return list(self._shares.get(dropoff_id, []))
