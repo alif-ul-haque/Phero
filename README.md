@@ -220,17 +220,19 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 
 ## Credits
 
-### Datasets (planned for the build phase)
+### Datasets
 
-| Dataset | Use |
-|---|---|
-| [PlasticVision-BD](https://data.mendeley.com/datasets/wsxmhf8sgv) | Plastic detector training |
-| [CoxPWD 2025](https://data.mendeley.com/datasets/bdzg4tjy63) | Plastic detector training |
-| [UGV-NBWASTE](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12060461/) | Plastic detector training |
-| BWISD | Extra variety and pre-training |
-| [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10879810/) | Hard negatives and reject class |
-| [TACO](https://arxiv.org/abs/2003.06975) | Variety of crumpled packaging |
-| Phero-Sachet-BD (ours) | Brand classifier. We will publish it under CC BY 4.0 after the event. |
+We changed the labels of these datasets to our six classes, removed repeated photos and made our own split. How and why: [ml/README.md](ml/README.md).
+
+| Dataset | Use | Licence |
+|---|---|---|
+| [PlasticVision-BD](https://doi.org/10.17632/wsxmhf8sgv.3) (Rahman et al.) | Plastic detector training, and the single-dataset baseline | CC BY 4.0 |
+| [CoxPWD 2025](https://doi.org/10.17632/bdzg4tjy63.3) (T. H. S. Tamim et al.) | Plastic detector training | CC BY 4.0 |
+| [UGV-NBWASTE](https://doi.org/10.17632/fv28xxn4f3.3) (Islam et al.) | Plastic detector training, medicine strips and styrofoam as items to ignore | CC BY 4.0 |
+| [BWISD](https://doi.org/10.17632/9s7tbyg9h2.1) (Chowdhury et al.) | Shopping bags; glass and paper as items to ignore | CC BY 4.0 |
+| Phero-Sachet-BD (ours) | Planned: brand classifier. We will publish it under CC BY 4.0 after the event. | |
+
+Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10879810/) (no boxes, 7 GB) and [TACO](https://arxiv.org/abs/2003.06975) (its label file names no licence for the single photos).
 
 ### Libraries and services used by the mockup
 
