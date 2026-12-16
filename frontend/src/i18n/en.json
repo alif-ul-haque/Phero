@@ -311,5 +311,11 @@
   "reason.ANOMALY_HIGH": "This drop-off is very unusual for this shop.",
   "reason.UNKNOWN_SHARE_HIGH": "Most items could not be matched to a brand.",
   "reason.MODEL_ERROR": "An AI model could not run, so an admin will check it.",
-  "reason.CHECK_ERROR": "A check could not run, so an admin will check it."
+  "reason.CHECK_ERROR": "A check could not run, so an admin will check it.",
+  "login.otpExpired": "The code has expired. Ask for a new one.",
+  "login.otpTooMany": "Too many wrong codes. Ask for a new one.",
+  "err.network": "Cannot reach the Phero server. Check the internet connection and try again.",
+  "err.shopNotApproved": "Your shop is waiting for approval by the Phero team.",
+  "err.notYet": "This part does not work with the server yet.",
+  "err.generic": "Something went wrong ({{code}}). Please try again."
 }
