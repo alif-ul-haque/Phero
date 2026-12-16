@@ -4,7 +4,7 @@
    Nothing here talks to a server, so it keeps working with no network (D-010). */
 import { DATA } from "@/data/sample";
 import { ADMIN } from "@/data/seed";
-import { checksFor, decide } from "@/lib/dropoff";
+import { checkChain, checksFor, decide } from "@/lib/dropoff";
 import { otpCode, randomToken } from "@/lib/hash";
 import { ApiError, type PheroApi } from "../port";
 import * as db from "./db";
@@ -135,13 +135,7 @@ export function createLocalApi(): PheroApi {
     },
 
     ledger: {
-      async verify() {
-        // Each entry's prev_hash must equal the hash of the entry before it
-        const sorted = [...db.getState().dropoffs].sort((a, b) => a.seq - b.seq);
-        const broken = sorted.find((e, i) => i > 0 && sorted[i - 1].seq === e.seq - 1 && sorted[i - 1].hash !== e.prev);
-        const last = sorted[sorted.length - 1];
-        return { ok: !broken, checked: sorted.length, brokenAt: broken?.seq, latestSeq: last?.seq, latestHash: last?.hash };
-      },
+      verify: async () => checkChain(db.getState().dropoffs),
     },
 
     brands: {

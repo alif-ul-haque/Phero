@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { errorText } from "@/api/messages";
+import type { LedgerCheck } from "@/api/port";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { MatPhoto, ScalePhoto } from "@/components/art/MatPhoto";
 import { Checks } from "@/components/Checks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { dateTimeOf } from "@/lib/dropoff";
+import { checkChain, dateTimeOf } from "@/lib/dropoff";
 import { fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CustodyState, DropoffRec, DropoffStatus } from "@/state/types";
@@ -58,7 +61,7 @@ export function BatchTable({ rows, selected, onSelect }: { rows: DropoffRec[]; s
             )}
           >
             <td className="px-2 py-2">
-              <b>{b.id}</b>
+              <b>{b.code ?? b.id}</b>
               <small className="block text-muted-foreground">{dateTimeOf(b.at)}</small>
             </td>
             <td className="px-2 py-2">
@@ -133,27 +136,28 @@ export function BatchDetail({ b, children }: { b: DropoffRec; children?: React.R
   );
 }
 
-type Verify = { state: "idle" } | { state: "running"; n: number } | { state: "ok" } | { state: "broken"; at: number };
+type Verify = { state: "idle" } | { state: "running" } | { state: "done"; r: LedgerCheck } | { state: "error"; text: string };
 
-/** GET /ledger/verify: walks the chain from seq 1 and checks every link. */
-export function VerifyCard({ entries }: { entries: DropoffRec[] }) {
-  const last = Math.max(...entries.map((e) => e.seq));
+/** GET /ledger/verify: walks the chain from seq 1 and checks every link. Without `verify` (the
+    read-only audit link) it checks the links of the entries shown. */
+export function VerifyCard({ entries, verify }: { entries: DropoffRec[]; verify?: () => Promise<LedgerCheck> }) {
+  const { t } = useTranslation();
+  const last = Math.max(0, ...entries.map((e) => e.seq));
   const [v, setV] = useState<Verify>({ state: "idle" });
 
-  useEffect(() => {
-    if (v.state !== "running") return;
-    if (v.n >= last) {
-      // Check the links we hold: each entry's prev_hash must equal the previous entry's hash
-      const sorted = [...entries].sort((a, b) => a.seq - b.seq);
-      const broken = sorted.find((e, i) => i > 0 && sorted[i - 1].seq === e.seq - 1 && sorted[i - 1].hash !== e.prev);
-      setV(broken ? { state: "broken", at: broken.seq } : { state: "ok" });
-      return;
+  async function run() {
+    setV({ state: "running" });
+    try {
+      // a short pause so the check is seen to run, as in Round 1
+      const [r] = await Promise.all([verify ? verify() : Promise.resolve(checkChain(entries)), new Promise((ok) => setTimeout(ok, 700))]);
+      setV({ state: "done", r });
+    } catch (e) {
+      setV({ state: "error", text: errorText(t, e) });
     }
-    const timer = window.setTimeout(() => setV({ state: "running", n: Math.min(v.n + 1650, last) }), 60);
-    return () => window.clearTimeout(timer);
-  }, [v, last, entries]);
+  }
 
-  const pct = v.state === "running" ? (v.n / last) * 100 : v.state === "idle" ? 0 : 100;
+  const broken = v.state === "done" && !v.r.ok;
+  const pct = v.state === "running" ? 90 : v.state === "done" ? 100 : 0;
 
   return (
     <Card>
@@ -163,23 +167,24 @@ export function VerifyCard({ entries }: { entries: DropoffRec[] }) {
       </CardHeader>
       <p className="text-sm text-muted-foreground">Recomputes every hash from seq 1 and compares the last one with the root published each night.</p>
       <div className="my-3 h-2.5 overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full transition-[width] duration-75", v.state === "broken" ? "bg-danger" : "bg-primary")} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full transition-[width] duration-700", broken || v.state === "error" ? "bg-danger" : "bg-primary")} style={{ width: `${pct}%` }} />
       </div>
-      <p className={cn("mb-3 min-h-10 text-sm", v.state === "ok" && "font-semibold text-primary-dark", v.state === "broken" && "font-semibold text-danger")} role="status">
-        {v.state === "idle" && `Last entry: seq ${fmt(last)}.`}
-        {v.state === "running" && `Recomputing… seq ${fmt(v.n)} of ${fmt(last)}`}
-        {v.state === "ok" && (
+      <p className={cn("mb-3 min-h-10 text-sm", v.state === "done" && (broken ? "font-semibold text-danger" : "font-semibold text-primary-dark"), v.state === "error" && "text-danger")} role="status">
+        {v.state === "idle" && last > 0 && `Last entry: seq ${fmt(last)}.`}
+        {v.state === "running" && t("adm.verifyRunning")}
+        {v.state === "done" && !broken && (
           <span className="inline-flex gap-1.5">
-            <ShieldCheck className="size-4 shrink-0" /> Chain intact: {fmt(last)} entries recomputed. The last hash matches the published daily root.
+            <ShieldCheck className="size-4 shrink-0" /> {t("adm.verifyOk", { n: fmt(v.r.checked), seq: fmt(v.r.latestSeq ?? 0) })}
           </span>
         )}
-        {v.state === "broken" && (
+        {v.state === "done" && broken && (
           <span className="inline-flex gap-1.5">
-            <ShieldAlert className="size-4 shrink-0" /> Chain broken at seq {fmt(v.at)}: the stored hash does not match. Entries from here on cannot be trusted.
+            <ShieldAlert className="size-4 shrink-0" /> {t("adm.verifyBroken", { seq: fmt(v.r.brokenAt ?? 0) })}
           </span>
         )}
+        {v.state === "error" && v.text}
       </p>
-      <Button size="sm" onClick={() => setV({ state: "running", n: 0 })} disabled={v.state === "running"}>
+      <Button size="sm" onClick={run} disabled={v.state === "running"}>
         Verify hash chain
       </Button>
     </Card>
@@ -187,7 +192,20 @@ export function VerifyCard({ entries }: { entries: DropoffRec[] }) {
 }
 
 /** Batches on the left, the selected batch's evidence on the right. */
-export function LedgerExplorer({ entries, title = "Ledger entries", description }: { entries: DropoffRec[]; title?: string; description?: string }) {
+export function LedgerExplorer({
+  entries,
+  title = "Ledger entries",
+  description,
+  verify,
+  detail = (b) => <BatchDetail b={b} />,
+}: {
+  entries: DropoffRec[];
+  title?: string;
+  description?: string;
+  verify?: () => Promise<LedgerCheck>;
+  /** how to show the selected batch (api mode loads its evidence) */
+  detail?: (b: DropoffRec) => React.ReactNode;
+}) {
   const [selected, setSelected] = useState(entries[0]?.id);
   const batch = entries.find((b) => b.id === selected) ?? entries[0];
   return (
@@ -202,9 +220,9 @@ export function LedgerExplorer({ entries, title = "Ledger entries", description 
             <BatchTable rows={entries} selected={batch?.id} onSelect={setSelected} />
           </div>
         </Card>
-        <VerifyCard entries={entries} />
+        <VerifyCard entries={entries} verify={verify} />
       </div>
-      {batch && <BatchDetail b={batch} />}
+      {batch && detail(batch)}
     </div>
   );
 }

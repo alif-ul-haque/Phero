@@ -12,6 +12,15 @@ export const dateTimeOf = (iso: string) =>
 
 export const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
+/** Walk the entries we hold in seq order: each prev_hash must equal the hash of the entry before
+    it. Used by the local store and by the read-only audit link. */
+export function checkChain(entries: DropoffRec[]): { ok: boolean; checked: number; brokenAt?: number; latestSeq?: number; latestHash?: string } {
+  const sorted = [...entries].sort((a, b) => a.seq - b.seq);
+  const broken = sorted.find((e, i) => i > 0 && sorted[i - 1].seq === e.seq - 1 && sorted[i - 1].hash !== e.prev);
+  const last = sorted[sorted.length - 1];
+  return { ok: !broken, checked: sorted.length, brokenAt: broken?.seq, latestSeq: last?.seq, latestHash: last?.hash };
+}
+
 export interface Decision {
   status: DropoffStatus;
   reason?: DropoffRec["reason"];
