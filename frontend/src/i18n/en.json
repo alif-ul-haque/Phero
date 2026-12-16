@@ -321,5 +321,10 @@
   "status.processing": "Checking",
   "status.retake": "New photo needed",
   "status.payout_failed": "Payment failed",
-  "err.retry": "Try again"
+  "err.retry": "Try again",
+  "shop.uploading": "Uploading photos… {{pct}}%",
+  "shop.tooLarge": "A photo is too large. Take it again.",
+  "shop.gpsWait": "Finding your location…",
+  "shop.gpsOn": "Location found (within {{m}} m)",
+  "shop.gpsOff": "No location found. You can still send; the drop-off will be checked."
 }

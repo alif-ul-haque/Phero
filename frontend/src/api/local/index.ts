@@ -2,7 +2,9 @@
    Same rules as the Round-1 mockup: the OTP is shown in an on-screen SMS, brand and admin
    accounts are checked against this device's data, and every change is saved in localStorage.
    Nothing here talks to a server, so it keeps working with no network (D-010). */
+import { DATA } from "@/data/sample";
 import { ADMIN } from "@/data/seed";
+import { checksFor, decide } from "@/lib/dropoff";
 import { otpCode, randomToken } from "@/lib/hash";
 import { ApiError, type PheroApi } from "../port";
 import * as db from "./db";
@@ -61,7 +63,42 @@ export function createLocalApi(): PheroApi {
     dropoffs: {
       list: async () => db.getState().dropoffs,
       get: async (id) => db.getState().dropoffs.find((d) => d.id === id),
-      submit: (input) => db.addDropoff(input),
+      async submit(c, options) {
+        const shop = db.shopById(c.shopId);
+        if (!shop) throw new ApiError("NOT_FOUND", "This shop was not found.", 404);
+        if (shop.status !== "approved") throw new ApiError("SHOP_NOT_APPROVED", "The shop is waiting for approval.", 403);
+        const collector = db.collectorByPhone(c.collectorPhone);
+        if (!collector) throw new ApiError("NOT_FOUND", "Register the collector first.", 404);
+        // Round-1 rules (lib/dropoff.ts). The sample scale photo reads 2.79 kg; for a camera
+        // photo the reading is taken as the typed weight.
+        const kg = c.kg;
+        const ocr = c.scale.sample ? DATA.dropoff.ocrKg : kg;
+        const gpsM = DATA.dropoff.gpsMeters;
+        const d = decide({ kg, ocr, photoKey: c.mat.key, collectorPhone: collector.phone }, db.getState().dropoffs);
+        const paid = d.status === "paid";
+        const rec = await db.addDropoff({
+          at: c.capturedAt,
+          shopId: shop.id,
+          shopName: shop.name,
+          collectorPhone: collector.phone,
+          collectorName: collector.name,
+          kg,
+          ocr,
+          status: d.status,
+          reason: d.reason,
+          dupOf: d.dupOf?.id,
+          tk: paid ? Math.round(kg * DATA.rates.pickerPerKg) : 0,
+          commission: paid ? kg * DATA.rates.shopPerKg : 0,
+          reward: c.reward,
+          payRef: paid ? `SIM-${randomToken(3).toUpperCase()}` : "—",
+          photoKey: c.mat.key,
+          photoVariant: c.mat.variant,
+          gps: `${shop.lat.toFixed(5)}, ${shop.lng.toFixed(5)} · ${gpsM} m from shop`,
+          checks: checksFor(d, kg, ocr, gpsM),
+        });
+        options?.onProgress?.(1);
+        return { id: rec.id };
+      },
     },
 
     reviews: {

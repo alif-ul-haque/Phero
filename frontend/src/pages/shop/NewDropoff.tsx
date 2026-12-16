@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Camera, Check, ChevronDown, MapPin, UserPlus, Users } from "lucide-react";
@@ -9,18 +9,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatPhone, PhoneInput } from "@/components/ui/phone-input";
 import { DATA } from "@/data/sample";
-import { checksFor, decide } from "@/lib/dropoff";
+import { errorText } from "@/api/messages";
+import { compressImage, getPosition, readExifTime, type Position } from "@/lib/capture";
 import { useFormat } from "@/lib/format";
-import { hashFile, normPhone, randomToken } from "@/lib/hash";
+import { hashFile, normPhone } from "@/lib/hash";
 import { cn } from "@/lib/utils";
 import { useDropoff, type PhotoSel } from "@/state/dropoff";
 import type { Reward } from "@/state/types";
 import { useApi } from "@/api";
-import { findCollector, useAllCollectors, useAllDropoffs, useMyShop, useShopCollectors } from "./common";
+import { findCollector, useAllCollectors, useMyShop, useShopCollectors } from "./common";
 
 const GPS_M = DATA.dropoff.gpsMeters;
 
-function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step: number; photo: PhotoSel | null; onChange: (p: PhotoSel) => void }) {
+function Capture({ kind, step, photo, samples, onChange }: { kind: "mat" | "scale"; step: number; photo: PhotoSel | null; samples: boolean; onChange: (p: PhotoSel) => void }) {
   const { t } = useTranslation();
   const { digits } = useFormat();
   const sample = (variant: "A" | "B"): PhotoSel => ({ src: "sample", key: `sample-${kind}-${variant}`, variant });
@@ -49,12 +50,16 @@ function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step:
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              // The SHA-256 of the file identifies the photo; the same file sent twice is caught
-              onChange({ src: URL.createObjectURL(f), key: await hashFile(f), variant: "A" });
               e.target.value = "";
+              // The SHA-256 of the original file identifies the photo (the same file sent twice is
+              // caught); the EXIF time must be read before compressing, which drops it.
+              const [key, exifTakenAt] = await Promise.all([hashFile(f), readExifTime(f)]);
+              const file = await compressImage(f);
+              onChange({ src: URL.createObjectURL(file), key, variant: "A", file, exifTakenAt });
             }}
           />
         </label>
+        {samples && (
         <span className="ml-auto flex items-center gap-1 text-[13px] text-muted-foreground">
           {t("shop.sample")}
           {(kind === "mat" ? (["A", "B"] as const) : (["A"] as const)).map((v, i) => (
@@ -73,6 +78,7 @@ function Capture({ kind, step, photo, onChange }: { kind: "mat" | "scale"; step:
             </button>
           ))}
         </span>
+        )}
       </div>
     </div>
   );
@@ -178,11 +184,16 @@ export default function NewDropoff() {
   const [params] = useSearchParams();
   const api = useApi();
   const { shop } = useMyShop();
-  const all = useAllDropoffs();
   const collectors = useAllCollectors();
   const { draft, update, reset } = useDropoff();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  // GPS starts when the form opens (10 s limit); null = still looking, undefined = none
+  const [pos, setPos] = useState<Position | undefined | null>(null);
+  useEffect(() => {
+    if (api.mode === "api") void getPosition().then(setPos);
+  }, [api.mode]);
 
   const phone = draft.phone || params.get("phone") || "";
   const complete = normPhone(phone).length === 11;
@@ -196,36 +207,35 @@ export default function NewDropoff() {
     if (!draft.mat || !draft.scale || !(kg > 0)) return setError(t("shop.error"));
     setError("");
     setBusy(true);
-
-    let collector = known;
-    if (!collector) collector = await api.collectors.register({ phone, name: draft.name.trim(), bkash: draft.bkash || phone, reward: draft.reward, shopId: shop.id });
-    // The sample scale photo reads 2.79 kg; for a camera photo the reading is taken as the typed weight
-    const ocr = draft.scale.src === "sample" ? DATA.dropoff.ocrKg : kg;
-    const d = decide({ kg, ocr, photoKey: draft.mat.key, collectorPhone: phone }, all);
-    const paid = d.status === "paid";
-    const rec = await api.dropoffs.submit({
-      at: new Date().toISOString(),
-      shopId: shop.id,
-      shopName: shop.name,
-      collectorPhone: collector.phone,
-      collectorName: collector.name,
-      kg,
-      ocr,
-      status: d.status,
-      reason: d.reason,
-      dupOf: d.dupOf?.id,
-      tk: paid ? Math.round(kg * DATA.rates.pickerPerKg) : 0,
-      commission: paid ? kg * DATA.rates.shopPerKg : 0,
-      reward: draft.reward,
-      payRef: paid ? `SIM-${randomToken(3).toUpperCase()}` : "—",
-      photoKey: draft.mat.key,
-      photoVariant: draft.mat.variant,
-      gps: `${shop.lat.toFixed(5)}, ${shop.lng.toFixed(5)} · ${GPS_M} m from shop`,
-      checks: checksFor(d, kg, ocr, GPS_M),
-    });
-    reset();
-    navigate(`/shop/processing/${rec.id}`);
+    setProgress(0);
+    const captured = (p: PhotoSel) => ({ file: p.file, key: p.key, variant: p.variant, sample: p.src === "sample", exifTakenAt: p.exifTakenAt });
+    try {
+      let collector = known;
+      if (!collector) collector = await api.collectors.register({ phone, name: draft.name.trim(), bkash: draft.bkash || phone, reward: draft.reward, shopId: shop.id });
+      const { id } = await api.dropoffs.submit(
+        {
+          shopId: shop.id,
+          collectorPhone: collector.phone,
+          kg,
+          reward: draft.reward,
+          mat: captured(draft.mat),
+          scale: captured(draft.scale),
+          idempotencyKey: draft.key,
+          capturedAt: new Date().toISOString(),
+          gps: pos ?? undefined,
+          allItemsOnMat: false,
+        },
+        { onProgress: setProgress },
+      );
+      reset();
+      navigate(`/shop/processing/${id}`);
+    } catch (err) {
+      setError(errorText(t, err, { PAYLOAD_TOO_LARGE: "shop.tooLarge" }));
+    } finally {
+      setBusy(false);
+    }
   }
+
 
   return (
     <Page phone>
@@ -269,11 +279,12 @@ export default function NewDropoff() {
           </div>
 
           <div className="grid gap-3.5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid-cols-2 lg:content-start">
-          <Capture kind="mat" step={1} photo={draft.mat} onChange={(mat) => update({ mat })} />
+          <Capture kind="mat" step={1} photo={draft.mat} samples={api.mode === "local"} onChange={(mat) => update({ mat })} />
           <Capture
             kind="scale"
             step={2}
             photo={draft.scale}
+            samples={api.mode === "local"}
             onChange={(scale) => update(scale.src === "sample" && !draft.kg ? { scale, kg: DATA.dropoff.sampleKg.toFixed(2) } : { scale })}
           />
           </div>
@@ -301,7 +312,14 @@ export default function NewDropoff() {
           </div>
 
           <div className="flex items-center gap-2 rounded-[10px] bg-primary-soft px-3 py-2 text-sm text-primary-dark">
-            <MapPin className="size-4" /> {t("shop.gps", { m: digits(GPS_M) })}
+            <MapPin className="size-4" />{" "}
+            {api.mode === "local"
+              ? t("shop.gps", { m: digits(GPS_M) })
+              : pos === null
+                ? t("shop.gpsWait")
+                : pos
+                  ? t("shop.gpsOn", { m: digits(Math.round(pos.accuracyM)) })
+                  : t("shop.gpsOff")}
           </div>
 
           <div>
@@ -324,7 +342,7 @@ export default function NewDropoff() {
             {error}
           </p>
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? t("shop.sending") : t("shop.submit")} <ArrowRight />
+            {busy ? (progress > 0 && progress < 1 ? t("shop.uploading", { pct: digits(Math.round(progress * 100)) }) : t("shop.sending")) : t("shop.submit")} <ArrowRight />
           </Button>
           </div>
         </form>

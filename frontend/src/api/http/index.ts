@@ -12,6 +12,7 @@ import type {
   CollectorListResponse,
   CollectorResponse,
   CompanyResponse,
+  DropoffAcceptedResponse,
   DropoffDetailResponse,
   DropoffListResponse,
   OtpRequestResponse,
@@ -149,7 +150,27 @@ export function createHttpApi(opts: HttpClientOptions): PheroApi {
           throw e;
         }
       },
-      submit: notYet("Recording a drop-off", "FE-03"),
+      async submit(c, options) {
+        if (!c.mat.file || !c.scale.file) throw new ApiError("VALIDATION_ERROR", "Take both photos with the camera.", 422);
+        const form = new FormData();
+        form.append("mat_photo", c.mat.file, "mat.jpg");
+        form.append("scale_photo", c.scale.file, "scale.jpg");
+        form.append("collector_phone", normPhone(c.collectorPhone));
+        form.append("typed_kg", c.kg.toFixed(2));
+        form.append("reward", c.reward);
+        form.append("idempotency_key", c.idempotencyKey);
+        form.append("all_items_on_mat", String(c.allItemsOnMat));
+        form.append("captured_at", c.capturedAt);
+        if (c.mat.exifTakenAt) form.append("exif_taken_at", c.mat.exifTakenAt);
+        if (c.gps) {
+          form.append("gps_lat", String(c.gps.lat));
+          form.append("gps_lng", String(c.gps.lng));
+          if (c.gps.accuracyM !== undefined) form.append("gps_accuracy_m", String(Math.round(c.gps.accuracyM)));
+        }
+        const r = await http.upload<DropoffAcceptedResponse>("/dropoffs", form, options?.onProgress);
+        changed();
+        return { id: r.id };
+      },
     },
 
     reviews: {

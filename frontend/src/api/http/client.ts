@@ -74,9 +74,46 @@ export function createHttpClient(opts: HttpClientOptions) {
     return (await res.blob()) as T;
   }
 
+  /** POST a multipart form with upload progress (XHR: fetch cannot report upload progress). A
+      request that never reached the server is retried after 1 s and 3 s; the form's idempotency
+      key makes a repeat safe. */
+  async function upload<T>(path: string, form: FormData, onProgress?: (fraction: number) => void): Promise<T> {
+    const attempt = () =>
+      new Promise<T>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", root + path);
+        const token = opts.getToken();
+        if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        xhr.setRequestHeader("Accept", "application/json, application/problem+json");
+        xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+        xhr.onload = () => {
+          let body: (Partial<ProblemDetail> & Record<string, unknown>) | undefined;
+          try {
+            body = JSON.parse(xhr.responseText);
+          } catch {
+            /* not JSON */
+          }
+          if (xhr.status >= 200 && xhr.status < 300) return resolve(body as T);
+          if (xhr.status === 401 && token) opts.onUnauthorized?.();
+          reject(new ApiError(body?.code ?? CODE_BY_STATUS[xhr.status] ?? `HTTP_${xhr.status}`, body?.detail ?? xhr.statusText, xhr.status));
+        };
+        xhr.onerror = () => reject(new ApiError("NETWORK_ERROR", "Cannot reach the Phero server. Check the internet connection.", 0));
+        xhr.send(form);
+      });
+    for (let i = 0; ; i++) {
+      try {
+        return await attempt();
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== "NETWORK_ERROR" || i >= 2) throw e;
+        await new Promise((r) => setTimeout(r, [1000, 3000][i]));
+      }
+    }
+  }
+
   return {
     root,
     request,
+    upload,
     get: <T>(path: string, o?: RequestOptions) => request<T>("GET", path, o),
     post: <T>(path: string, o?: RequestOptions) => request<T>("POST", path, o),
     del: <T>(path: string, o?: RequestOptions) => request<T>("DELETE", path, o),

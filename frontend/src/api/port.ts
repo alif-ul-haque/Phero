@@ -5,7 +5,7 @@
      api    HttpApi (src/api/http, from FE-02): the FastAPI backend.
    Every method returns a Promise so both adapters fit the same shape, even though the local one
    answers at once. Errors are thrown as ApiError with the backend's RFC 9457 `code`. */
-import type { BrandAccount, Collector, DropoffRec, Session, ShareLink, ShopRec } from "@/state/types";
+import type { BrandAccount, Collector, DropoffRec, Reward, Session, ShareLink, ShopRec } from "@/state/types";
 
 export type DataMode = "local" | "api";
 
@@ -15,7 +15,40 @@ export type NewShop = Pick<ShopRec, "name" | "owner" | "phone" | "thana" | "addr
 /** A waste picker or household, registered by the shop (they never sign in). */
 export type NewCollector = Omit<Collector, "since">;
 
-/** A recorded drop-off before the ledger gives it an id, a sequence number and a hash. */
+/** A photo from the camera (compressed file) or one of the two built-in Round-1 sample photos
+    (local mode only). `key` identifies the image: the SHA-256 of the original file, or the sample's name. */
+export interface CapturedPhoto {
+  file?: Blob;
+  key: string;
+  variant: "A" | "B";
+  sample: boolean;
+  /** Read from the original file's EXIF before compressing */
+  exifTakenAt?: string;
+}
+
+/** Everything the shop records for one drop-off (FR-DROP-01…05). */
+export interface DropoffCapture {
+  /** Used by the local adapter; the server takes the shop from the token */
+  shopId: string;
+  /** A registered collector's phone number */
+  collectorPhone: string;
+  kg: number;
+  reward: Reward;
+  mat: CapturedPhoto;
+  scale: CapturedPhoto;
+  /** Made when the form opens and reused on a resubmit, so a retry never records twice */
+  idempotencyKey: string;
+  capturedAt: string;
+  gps?: { lat: number; lng: number; accuracyM?: number };
+  allItemsOnMat: boolean;
+}
+
+export interface SubmitOptions {
+  /** Upload progress from 0 to 1 */
+  onProgress?: (fraction: number) => void;
+}
+
+/** A recorded drop-off before the ledger gives it an id, a sequence number and a hash (local store). */
 export type NewDropoff = Omit<DropoffRec, "id" | "seq" | "prev" | "hash" | "custody">;
 
 export type NewBrandAccount = Pick<BrandAccount, "company" | "contact" | "email">;
@@ -99,8 +132,10 @@ export interface PheroApi {
     /** Newest first. */
     list(): Promise<DropoffRec[]>;
     get(id: string): Promise<DropoffRec | undefined>;
-    /** Record a drop-off and append it to the hash-chained ledger. */
-    submit(input: NewDropoff): Promise<DropoffRec>;
+    /** Record a drop-off. Local mode decides at once with the Round-1 rules and appends it to the
+        hash-chained ledger; api mode uploads it and the server's agent decides (follow it on the
+        processing screen). Returns the new drop-off's id. */
+    submit(input: DropoffCapture, options?: SubmitOptions): Promise<{ id: string }>;
   };
 
   reviews: {
