@@ -10,19 +10,24 @@ import { Label } from "@/components/ui/label";
 import { normPhone } from "@/lib/hash";
 import { cn } from "@/lib/utils";
 import type { Collector, Reward } from "@/state/types";
-import { useMyShop } from "./common";
+import { useApi } from "@/api";
+import { errorText } from "@/api/messages";
+import { findCollector, useAllCollectors, useMyShop } from "./common";
 
 /** Collectors have no account: the shopkeeper registers them by phone number. */
 export default function RegisterCollector() {
   const { t } = useTranslation();
-  const { shop, store } = useMyShop();
+  const api = useApi();
+  const { shop } = useMyShop();
+  const collectors = useAllCollectors();
+  const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ phone: "", name: "", same: true, bkash: "", reward: "bkash" as Reward, consent: false });
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Collector | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
-  const existing = normPhone(f.phone).length === 11 ? store.collectorByPhone(f.phone) : undefined;
+  const existing = findCollector(collectors, f.phone);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.name.trim() || normPhone(f.phone).length !== 11 || !f.consent || (!f.same && normPhone(f.bkash).length !== 11)) return setError(t("col.error"));
     if (existing) return setError(t("col.exists", { name: existing.name }));
@@ -34,8 +39,14 @@ export default function RegisterCollector() {
       shopId: shop.id,
       since: new Date().toISOString(),
     };
-    store.addCollector(c);
-    setSaved(c);
+    setBusy(true);
+    try {
+      setSaved(await api.collectors.register(c));
+    } catch (err) {
+      setError(errorText(t, err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (saved)
@@ -103,7 +114,7 @@ export default function RegisterCollector() {
             {t("col.consent")}
           </label>
           {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="w-full" disabled={busy}>
             {t("col.save")}
           </Button>
         </form>

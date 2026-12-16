@@ -1,6 +1,5 @@
 import { Building2, ChartColumn, ClipboardCheck, FileText, House, LayoutDashboard, Link2, PackagePlus, ScrollText, Store, Truck, Users, Wallet } from "lucide-react";
 import { useAuth } from "@/state/auth";
-import { useStore } from "@/state/store";
 import { ConsoleShell, ShopShell, type NavItem } from "./RoleShells";
 
 const SHOP_NAV: NavItem[] = [
@@ -27,8 +26,7 @@ const ADMIN_NAV: NavItem[] = [
 
 export function ShopArea() {
   const { session } = useAuth();
-  const { shopById } = useStore();
-  return <ShopShell nav={SHOP_NAV} title={shopById(session!.id)?.name ?? ""} />;
+  return <ShopShell nav={SHOP_NAV} title={session!.name} />;
 }
 
 export function BrandArea() {

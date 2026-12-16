@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DATA } from "@/data/sample";
 import { useFormat } from "@/lib/format";
 import { normPhone } from "@/lib/hash";
-import { maskPhone, useMyShop } from "./common";
+import { findCollector, maskPhone, useAllCollectors, useAllDropoffs } from "./common";
 
 /* Picker Passport: a collector's verified 30-day income record, built from the ledger.
    The pilot collector Rokeya also carries her history from before this device's records. */
@@ -22,9 +22,10 @@ export default function Passport() {
   const { t, i18n } = useTranslation();
   const { num, taka, digits, bn } = useFormat();
   const { phone = "" } = useParams();
-  const { store } = useMyShop();
+  const collectors = useAllCollectors();
+  const dropoffs = useAllDropoffs();
   const [shared, setShared] = useState(false);
-  const c = store.collectorByPhone(phone);
+  const c = findCollector(collectors, phone);
   if (!c) return <Navigate to="/shop/collectors" replace />;
 
   const pilot = normPhone(c.phone) === normPhone(DATA.picker.phoneFull);
@@ -32,7 +33,7 @@ export default function Passport() {
   const locale = i18n.language === "bn" ? "bn-BD" : "en-GB";
   const fmtDay = (d: Date) => d.toLocaleDateString(locale, { day: "numeric", month: "short" });
   const today = new Date();
-  const paid = store.dropoffs.filter((d) => normPhone(d.collectorPhone) === normPhone(c.phone) && d.status === "paid");
+  const paid = dropoffs.filter((d) => normPhone(d.collectorPhone) === normPhone(c.phone) && d.status === "paid");
 
   // 30 days of income, oldest first
   const series = Array.from({ length: 30 }, (_, i) => {

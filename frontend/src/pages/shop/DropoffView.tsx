@@ -11,7 +11,7 @@ import { DATA, type ClassKey } from "@/data/sample";
 import { timeOf } from "@/lib/dropoff";
 import { toBanglaDigits, useFormat } from "@/lib/format";
 import type { DropoffRec } from "@/state/types";
-import { useMyShop } from "./common";
+import { useAllDropoffs, useMyShop } from "./common";
 
 const D = DATA.dropoff;
 
@@ -165,8 +165,8 @@ function Paid({ rec }: { rec: DropoffRec }) {
 function Blocked({ rec }: { rec: DropoffRec }) {
   const { t } = useTranslation();
   const { digits } = useFormat();
-  const { store } = useMyShop(); // the first use may be at another shop
-  const first = store.dropoffs.find((d) => d.id === rec.dupOf);
+  const all = useAllDropoffs(); // the first use may be at another shop
+  const first = all.find((d) => d.id === rec.dupOf);
   const time = first ? digits(timeOf(first.at)) : "";
   return (
     <>

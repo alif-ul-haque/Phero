@@ -15,7 +15,8 @@ import { hashFile, normPhone, randomToken } from "@/lib/hash";
 import { cn } from "@/lib/utils";
 import { useDropoff, type PhotoSel } from "@/state/dropoff";
 import type { Reward } from "@/state/types";
-import { useMyShop, useShopCollectors } from "./common";
+import { useApi } from "@/api";
+import { findCollector, useAllCollectors, useAllDropoffs, useMyShop, useShopCollectors } from "./common";
 
 const GPS_M = DATA.dropoff.gpsMeters;
 
@@ -175,14 +176,17 @@ export default function NewDropoff() {
   const { digits } = useFormat();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { shop, store } = useMyShop();
+  const api = useApi();
+  const { shop } = useMyShop();
+  const all = useAllDropoffs();
+  const collectors = useAllCollectors();
   const { draft, update, reset } = useDropoff();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const phone = draft.phone || params.get("phone") || "";
   const complete = normPhone(phone).length === 11;
-  const known = complete ? store.collectorByPhone(phone) : undefined;
+  const known = complete ? findCollector(collectors, phone) : undefined;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -194,15 +198,12 @@ export default function NewDropoff() {
     setBusy(true);
 
     let collector = known;
-    if (!collector) {
-      collector = { phone, name: draft.name.trim(), bkash: draft.bkash || phone, reward: draft.reward, shopId: shop.id, since: new Date().toISOString() };
-      store.addCollector(collector);
-    }
+    if (!collector) collector = await api.collectors.register({ phone, name: draft.name.trim(), bkash: draft.bkash || phone, reward: draft.reward, shopId: shop.id });
     // The sample scale photo reads 2.79 kg; for a camera photo the reading is taken as the typed weight
     const ocr = draft.scale.src === "sample" ? DATA.dropoff.ocrKg : kg;
-    const d = decide({ kg, ocr, photoKey: draft.mat.key, collectorPhone: phone }, store.dropoffs);
+    const d = decide({ kg, ocr, photoKey: draft.mat.key, collectorPhone: phone }, all);
     const paid = d.status === "paid";
-    const rec = await store.addDropoff({
+    const rec = await api.dropoffs.submit({
       at: new Date().toISOString(),
       shopId: shop.id,
       shopName: shop.name,
@@ -237,7 +238,7 @@ export default function NewDropoff() {
             <CollectorPicker
               value={phone}
               onChange={(p) => {
-                const c = normPhone(p).length === 11 ? store.collectorByPhone(p) : undefined;
+                const c = normPhone(p).length === 11 ? findCollector(collectors, p) : undefined;
                 update({ phone: p, ...(c ? { reward: c.reward } : {}) });
               }}
             />
