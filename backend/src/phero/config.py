@@ -77,6 +77,10 @@ class Settings(BaseSettings):
     # PROVISIONAL: set on generated images, not on real shop photos yet
     quality_sharpness_min: float = Field(default=60.0, ge=0)
     quality_brightness_min: float = Field(default=45.0, ge=0, le=255)
+    # Ask for a new photo when the mat is not found. Off until tried with the printed mat
+    mat_required: bool = False
+    # PROVISIONAL: with less of the mat covered, two honest photos can look the same
+    mat_min_covered: float = Field(default=0.05, ge=0, le=1)
     phash_block_max: int = Field(default=6, ge=0)
     phash_hold_max: int = Field(default=12, ge=0)
     anomaly_hold: Decimal = Decimal("0.70")
@@ -84,6 +88,7 @@ class Settings(BaseSettings):
     brand_conf_min: Decimal = Decimal("0.70")
     velocity_collector_day: int = Field(default=5, ge=1)
     velocity_shop_hour: int = Field(default=20, ge=1)
+    exif_max_skew_min: int = Field(default=15, ge=1)
     share_link_max_days: int = Field(default=30, ge=1)
     epr_year_start: date = date(2026, 8, 13)
 
