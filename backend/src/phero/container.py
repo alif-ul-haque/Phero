@@ -16,6 +16,7 @@ from phero.application.ports.auth import (
     PasswordHasher,
     TokenService,
 )
+from phero.application.ports.dropoff_queries import DropoffQueryRepository
 from phero.application.ports.network import (
     CollectorRepository,
     CompanyRepository,
@@ -36,6 +37,11 @@ from phero.application.use_cases.auth import (
     RequestOtp,
     VerifyOtp,
 )
+from phero.application.use_cases.dropoff_reads import (
+    GetAdminOverview,
+    GetDropoffDetail,
+    ListDropoffs,
+)
 from phero.application.use_cases.dropoffs import AuthorizeDropoffAccess, SubmitDropoff
 from phero.application.use_cases.ledger import ListLedgerEntries, VerifyLedger
 from phero.application.use_cases.network import (
@@ -51,6 +57,9 @@ from phero.application.use_cases.network import (
 from phero.config import Settings
 from phero.infrastructure.auth import Argon2PasswordHasher, HmacOtpHasher, PyJwtTokenService
 from phero.infrastructure.db.repositories.auth import SqlAlchemyAuthRepository
+from phero.infrastructure.db.repositories.dropoff_queries import (
+    SqlAlchemyDropoffQueryRepository,
+)
 from phero.infrastructure.db.repositories.network import (
     SqlAlchemyCollectorRepository,
     SqlAlchemyCompanyRepository,
@@ -64,6 +73,7 @@ from phero.infrastructure.pipeline_stub import NoopDropoffPipeline
 from phero.infrastructure.sms.console import ConsoleSmsSender
 from phero.infrastructure.storage.image_sanitizer import PillowImageSanitizer
 from phero.infrastructure.storage.local import LocalDiskStorage
+from phero.infrastructure.storage.s3 import S3ObjectStorage
 
 
 def _utc_now() -> datetime:
@@ -79,6 +89,7 @@ class Container:
     shop_repo: ShopRepository
     collector_repo: CollectorRepository
     company_repo: CompanyRepository
+    dropoff_query_repo: DropoffQueryRepository
     uow_factory: Callable[[], UnitOfWork]
     telemetry_repo: AgentTelemetryRepository
     storage: ObjectStorage
@@ -105,6 +116,7 @@ class Container:
         shop_repo: ShopRepository | None = None,
         collector_repo: CollectorRepository | None = None,
         company_repo: CompanyRepository | None = None,
+        dropoff_query_repo: DropoffQueryRepository | None = None,
         uow_factory: Callable[[], UnitOfWork] | None = None,
         telemetry_repo: AgentTelemetryRepository | None = None,
         storage: ObjectStorage | None = None,
@@ -135,6 +147,9 @@ class Container:
             _get_session_factory()
         )
         resolved_company_repo = company_repo or SqlAlchemyCompanyRepository(_get_session_factory())
+        resolved_dropoff_query_repo = dropoff_query_repo or SqlAlchemyDropoffQueryRepository(
+            _get_session_factory()
+        )
         resolved_telemetry_repo = telemetry_repo or SqlAlchemyAgentTelemetryRepository(
             _get_session_factory()
         )
@@ -149,9 +164,19 @@ class Container:
 
             resolved_uow_factory = _make_uow
 
-        resolved_storage = storage or LocalDiskStorage(
-            root_dir=Path(tempfile.gettempdir()) / "phero-photos"
-        )
+        if storage is not None:
+            resolved_storage: ObjectStorage = storage
+        elif settings.app_env in ("test", "offline") or not settings.s3_endpoint:
+            resolved_storage = LocalDiskStorage(
+                root_dir=Path(tempfile.gettempdir()) / "phero-photos"
+            )
+        else:
+            resolved_storage = S3ObjectStorage(
+                endpoint_url=settings.s3_endpoint,
+                bucket=settings.s3_bucket,
+                access_key=settings.s3_access_key,
+                secret_key=settings.s3_secret_key,
+            )
 
         return cls(
             settings=settings,
@@ -159,6 +184,7 @@ class Container:
             shop_repo=resolved_shop_repo,
             collector_repo=resolved_collector_repo,
             company_repo=resolved_company_repo,
+            dropoff_query_repo=resolved_dropoff_query_repo,
             uow_factory=resolved_uow_factory,
             telemetry_repo=resolved_telemetry_repo,
             storage=resolved_storage,
@@ -293,3 +319,13 @@ class Container:
 
     def verify_ledger_use_case(self) -> VerifyLedger:
         return VerifyLedger(uow_factory=self.uow_factory)
+
+    # Drop-off read & admin overview use cases (BE-07)
+    def get_dropoff_detail_use_case(self) -> GetDropoffDetail:
+        return GetDropoffDetail(query_repo=self.dropoff_query_repo, storage=self.storage)
+
+    def list_dropoffs_use_case(self) -> ListDropoffs:
+        return ListDropoffs(query_repo=self.dropoff_query_repo, shop_repo=self.shop_repo)
+
+    def get_admin_overview_use_case(self) -> GetAdminOverview:
+        return GetAdminOverview(query_repo=self.dropoff_query_repo, clock=self.clock)

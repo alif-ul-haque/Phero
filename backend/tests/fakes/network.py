@@ -136,6 +136,9 @@ class FakeCollectorRepository:
                 return collector
         return None
 
+    async def get(self, collector_id: UUID) -> CollectorRecord | None:
+        return self._collectors.get(collector_id)
+
     async def list_recent(self, *, limit: int = 50) -> list[CollectorRecord]:
         items = sorted(self._collectors.values(), key=lambda c: c.created_at, reverse=True)
         return items[:limit]

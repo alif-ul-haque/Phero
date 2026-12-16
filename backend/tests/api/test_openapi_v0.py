@@ -12,6 +12,7 @@ from phero.config import Settings
 from phero.container import Container
 from phero.presentation.main import create_app
 from tests.fakes.auth import FakeAuthRepository, FakePasswordHasher
+from tests.fakes.dropoff_queries import FakeDropoffQueryRepository
 from tests.fakes.dropoffs import FakeDropoffRepository
 from tests.fakes.ledger import FakeLedgerRepository
 from tests.fakes.network import (
@@ -93,7 +94,15 @@ async def test_stub_auth_and_dropoff_flow() -> None:
     dropoffs_repo = FakeDropoffRepository()
     ledger_repo = FakeLedgerRepository()
     outbox_repo = FakeOutboxRepository()
+    shops_repo = FakeShopRepository.with_demo_shop()
+    collectors_repo = FakeCollectorRepository.with_demo_collector()
     telemetry = FakeAgentTelemetryRepository()
+    query_repo = FakeDropoffQueryRepository(
+        dropoffs=dropoffs_repo,
+        shops=shops_repo,
+        collectors=collectors_repo,
+        ledger=ledger_repo,
+    )
 
     def _uow_factory() -> FakeUnitOfWork:
         return FakeUnitOfWork(dropoffs=dropoffs_repo, ledger=ledger_repo, outbox=outbox_repo)
@@ -106,9 +115,10 @@ async def test_stub_auth_and_dropoff_flow() -> None:
     container = Container.from_settings(
         settings,
         auth_repo=FakeAuthRepository.with_demo_users(),
-        shop_repo=FakeShopRepository.with_demo_shop(),
-        collector_repo=FakeCollectorRepository.with_demo_collector(),
+        shop_repo=shops_repo,
+        collector_repo=collectors_repo,
         company_repo=FakeCompanyRepository.with_demo_company(),
+        dropoff_query_repo=query_repo,
         uow_factory=_uow_factory,
         telemetry_repo=telemetry,
         storage=FakeObjectStorage(),

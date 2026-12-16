@@ -1,4 +1,4 @@
-"""Drop-off submit & live SSE wired (BE-05); read/list/retake stubs wired in BE-07/08."""
+"""Drop-off submit, SSE, read, and list endpoints wired (BE-05/07); retake stubbed (BE-08)."""
 
 from __future__ import annotations
 
@@ -14,21 +14,42 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Uplo
 from fastapi.responses import StreamingResponse
 
 from phero.application.ports.auth import Principal
+from phero.application.ports.dropoff_queries import DropoffSummaryView
+from phero.application.use_cases.dropoff_reads import DropoffDetailWithUrls
 from phero.application.use_cases.dropoffs import MAX_IMAGE_BYTES, SubmitDropoffInput
 from phero.container import Container
 from phero.domain.values import DropoffStatus as DomainDropoffStatus
 from phero.domain.values import RewardType as DomainRewardType
 from phero.domain.values import UserRole
-from phero.presentation.api.v1._stubs import (
-    sample_dropoff_detail,
-    sample_dropoff_summary,
-)
 from phero.presentation.deps import get_container, optional_bearer_token, require_roles
-from phero.presentation.schemas.common import PROBLEM_RESPONSES, DropoffStatus, RewardType
+from phero.presentation.schemas.common import (
+    PROBLEM_RESPONSES,
+    BrandSource,
+    CheckResult,
+    DetectorClass,
+    DropoffStatus,
+    EprCategory,
+    ImageKind,
+    LedgerEventType,
+    PayoutProvider,
+    PayoutStatus,
+    ReasonCode,
+    RewardType,
+)
 from phero.presentation.schemas.dropoffs import (
+    BrandShareItem,
+    DecisionInfo,
+    DetectionItem,
     DropoffAcceptedResponse,
+    DropoffCollectorRef,
     DropoffDetailResponse,
+    DropoffImageItem,
     DropoffListResponse,
+    DropoffShopRef,
+    DropoffSummary,
+    IntegrityCheckItem,
+    LedgerRefItem,
+    PayoutInfo,
 )
 
 router = APIRouter(prefix="/dropoffs", tags=["dropoffs"])
@@ -44,6 +65,124 @@ _SSE_TERMINAL_OR_PAUSED: frozenset[DomainDropoffStatus] = frozenset(
         DomainDropoffStatus.REJECTED,
     }
 )
+
+
+def map_dropoff_detail_response(result: DropoffDetailWithUrls) -> DropoffDetailResponse:
+    """Convert a DropoffDetailWithUrls view into the exact §7.3 DropoffDetailResponse schema."""
+    d = result.detail
+    return DropoffDetailResponse(
+        id=d.id,
+        code=d.code,
+        status=DropoffStatus(d.status.value),
+        typed_kg=d.typed_kg,
+        reward=RewardType(d.reward.value),
+        all_items_on_mat=d.all_items_on_mat,
+        retakes=d.retakes,
+        gps_lat=d.gps_lat,
+        gps_lng=d.gps_lng,
+        gps_distance_m=d.gps_distance_m,
+        shop=DropoffShopRef(id=d.shop_id, code=d.shop_code, name=d.shop_name),
+        collector=DropoffCollectorRef(
+            id=d.collector_id,
+            code=d.collector_code,
+            name=d.collector_name,
+            msisdn_masked=d.collector_msisdn_masked,
+        ),
+        images=[
+            DropoffImageItem(
+                kind=ImageKind(img.kind),
+                attempt=img.attempt,
+                url=img.url,
+                sha256=img.sha256,
+            )
+            for img in result.images
+        ],
+        detections=[
+            DetectionItem(
+                cls=DetectorClass(det.cls),
+                conf=det.conf,
+                box=det.box,
+                brand=det.brand,
+                brand_conf=det.brand_conf,
+                brand_source=BrandSource(det.brand_source),
+            )
+            for det in d.detections
+        ],
+        shares=[
+            BrandShareItem(
+                brand=share.brand,
+                epr_category=EprCategory(share.epr_category.value),
+                items=share.items,
+                share_pct=share.share_pct,
+                kg=share.kg,
+            )
+            for share in d.shares
+        ],
+        checks=[
+            IntegrityCheckItem(
+                code=ReasonCode(chk.code),
+                result=CheckResult(chk.result),
+                value=chk.value,
+                threshold=chk.threshold,
+            )
+            for chk in d.checks
+        ],
+        decision=DecisionInfo(
+            status=DropoffStatus(d.status.value),
+            reasons=[ReasonCode(r) for r in d.reasons],
+            decided_at=d.decided_at,
+        ),
+        payout=(
+            PayoutInfo(
+                provider=PayoutProvider(d.payout.provider.value),
+                amount_bdt=d.payout.amount_bdt,
+                ref=d.payout.ref,
+                status=PayoutStatus(d.payout.status.value),
+                simulated=d.payout.simulated,
+            )
+            if d.payout is not None
+            else None
+        ),
+        commission_bdt=d.commission_bdt,
+        ledger=[
+            LedgerRefItem(
+                seq=entry.seq,
+                event=LedgerEventType(entry.event.value),
+                prev_hash=entry.prev_hash,
+                hash=entry.hash,
+            )
+            for entry in d.ledger
+        ],
+        model_versions=d.model_versions,
+        received_at=d.received_at,
+    )
+
+
+def map_dropoff_summary(summary: DropoffSummaryView) -> DropoffSummary:
+    """Convert a DropoffSummaryView into the DropoffSummary schema."""
+    return DropoffSummary(
+        id=summary.id,
+        code=summary.code,
+        status=DropoffStatus(summary.status.value),
+        typed_kg=summary.typed_kg,
+        reward=RewardType(summary.reward.value),
+        payout_bdt=summary.payout_bdt,
+        commission_bdt=summary.commission_bdt,
+        reasons=[ReasonCode(r) for r in summary.reasons],
+        shop=DropoffShopRef(
+            id=summary.shop_id,
+            code=summary.shop_code,
+            name=summary.shop_name,
+        ),
+        collector=DropoffCollectorRef(
+            id=summary.collector_id,
+            code=summary.collector_code,
+            name=summary.collector_name,
+            msisdn_masked=summary.collector_msisdn_masked,
+        ),
+        received_at=summary.received_at,
+        decided_at=summary.decided_at,
+    )
 
 
 @router.post(
@@ -71,7 +210,6 @@ async def submit_dropoff(
 ) -> DropoffAcceptedResponse:
     """Validate, sanitize, store photos, persist drop-off idempotently, start pipeline (BE-05)."""
     _ = gps_accuracy_m
-    # Read at most MAX_IMAGE_BYTES + 1 bytes to bound memory before 413 check.
     mat_bytes = await mat_photo.read(MAX_IMAGE_BYTES + 1)
     scale_bytes = await scale_photo.read(MAX_IMAGE_BYTES + 1)
 
@@ -185,24 +323,41 @@ async def stream_dropoff_events(
 )
 async def get_dropoff(
     dropoff_id: UUID,
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.SHOPKEEPER, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
 ) -> DropoffDetailResponse:
-    """Return full drop-off evidence, detections, brand shares, checks, payout (wired in BE-07)."""
-    return sample_dropoff_detail(dropoff_id)
+    """Return full drop-off evidence with <=15-min presigned photo URLs (BE-07, buildplan §7.3)."""
+    result = await container.get_dropoff_detail_use_case().execute(
+        principal=principal,
+        dropoff_id=dropoff_id,
+    )
+    return map_dropoff_detail_response(result)
 
 
 @router.get("", response_model=DropoffListResponse, responses=PROBLEM_RESPONSES)
 async def list_dropoffs(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.SHOPKEEPER, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     status_filter: Annotated[DropoffStatus | None, Query(alias="status")] = None,
     from_dt: Annotated[datetime | None, Query(alias="from")] = None,
     to_dt: Annotated[datetime | None, Query(alias="to")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     cursor: Annotated[str | None, Query()] = None,
 ) -> DropoffListResponse:
-    """List drop-offs scoped to the caller's shop or all shops (wired in BE-07)."""
-    _ = (status_filter, from_dt, to_dt, limit, cursor)
-    return DropoffListResponse(items=[sample_dropoff_summary()], next_cursor=None)
+    """List drop-offs scoped to caller's shop (shopkeeper) or all shops (admin) (BE-07)."""
+    domain_status = DomainDropoffStatus(status_filter.value) if status_filter is not None else None
+    page = await container.list_dropoffs_use_case().execute(
+        principal=principal,
+        status=domain_status,
+        from_dt=from_dt,
+        to_dt=to_dt,
+        limit=limit,
+        cursor=cursor,
+    )
+    return DropoffListResponse(
+        items=[map_dropoff_summary(item) for item in page.items],
+        next_cursor=page.next_cursor,
+    )
 
 
 @router.post(
