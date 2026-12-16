@@ -31,7 +31,9 @@ export interface Collector {
   since: string; // ISO
 }
 
-export type DropoffStatus = "paid" | "held" | "rejected";
+/** paid, held, rejected: both modes. processing, retake, payout_failed: api mode only (the agent is
+    still running, it asked for a new photo, or the payment failed and an admin must retry it). */
+export type DropoffStatus = "paid" | "held" | "rejected" | "processing" | "retake" | "payout_failed";
 export type CustodyState = "done" | "now" | "next";
 
 export interface DropoffRec {

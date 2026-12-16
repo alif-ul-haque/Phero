@@ -28,7 +28,14 @@ export function RequireApprovedShop() {
   return shop.status === "approved" ? <Outlet /> : <Navigate to="/shop" replace />;
 }
 
-const VARIANT: Record<DropoffStatus, "success" | "warning" | "danger"> = { paid: "success", held: "warning", rejected: "danger" };
+const VARIANT: Record<DropoffStatus, "success" | "warning" | "danger"> = {
+  paid: "success",
+  held: "warning",
+  rejected: "danger",
+  processing: "warning",
+  retake: "warning",
+  payout_failed: "danger",
+};
 
 export function StatusBadge({ status }: { status: DropoffStatus }) {
   const { t } = useTranslation();

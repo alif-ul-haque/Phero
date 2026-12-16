@@ -12,7 +12,14 @@ import type { CustodyState, DropoffRec, DropoffStatus } from "@/state/types";
 
 /* Ledger building blocks shared by the admin console and the brand's read-only audit link. */
 
-export const STATUS_VARIANT: Record<DropoffStatus, "success" | "warning" | "danger"> = { paid: "success", held: "warning", rejected: "danger" };
+export const STATUS_VARIANT: Record<DropoffStatus, "success" | "warning" | "danger"> = {
+  paid: "success",
+  held: "warning",
+  rejected: "danger",
+  processing: "warning",
+  retake: "warning",
+  payout_failed: "danger",
+};
 
 const DOT: Record<CustodyState, string> = {
   done: "border-primary bg-primary",

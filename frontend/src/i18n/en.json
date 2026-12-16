@@ -317,5 +317,9 @@
   "err.network": "Cannot reach the Phero server. Check the internet connection and try again.",
   "err.shopNotApproved": "Your shop is waiting for approval by the Phero team.",
   "err.notYet": "This part does not work with the server yet.",
-  "err.generic": "Something went wrong ({{code}}). Please try again."
+  "err.generic": "Something went wrong ({{code}}). Please try again.",
+  "status.processing": "Checking",
+  "status.retake": "New photo needed",
+  "status.payout_failed": "Payment failed",
+  "err.retry": "Try again"
 }
