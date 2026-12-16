@@ -6,11 +6,14 @@ import { normPhone, randomToken } from "@/lib/hash";
 import type { BrandAccount, Collector, Session, ShopRec } from "@/state/types";
 import { ApiError, type PheroApi } from "../port";
 import { createHttpClient, type HttpClientOptions } from "./client";
+import { toDropoffDetail, toDropoffSummary } from "./dropoffs";
 import type {
   BrandUserResponse,
   CollectorListResponse,
   CollectorResponse,
   CompanyResponse,
+  DropoffDetailResponse,
+  DropoffListResponse,
   OtpRequestResponse,
   ShopListResponse,
   ShopResponse,
@@ -133,8 +136,19 @@ export function createHttpApi(opts: HttpClientOptions): PheroApi {
     },
 
     dropoffs: {
-      list: notYet("The drop-off list", "FE-03"),
-      get: notYet("A drop-off", "FE-03"),
+      async list() {
+        // Shopkeepers get their own shop's drop-offs, admins all of them (newest first)
+        const r = await http.get<DropoffListResponse>("/dropoffs", { query: { limit: 100 } });
+        return r.items.map(toDropoffSummary);
+      },
+      async get(id) {
+        try {
+          return toDropoffDetail(await http.get<DropoffDetailResponse>(`/dropoffs/${id}`));
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 404) return undefined;
+          throw e;
+        }
+      },
       submit: notYet("Recording a drop-off", "FE-03"),
     },
 

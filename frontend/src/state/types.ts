@@ -1,4 +1,5 @@
 import type { CheckState } from "@/components/Checks";
+import type { ReasonCode } from "@/lib/agent";
 
 export type Role = "shopkeeper" | "brand" | "admin";
 export type Reward = "bkash" | "discount";
@@ -60,6 +61,39 @@ export interface DropoffRec {
   hash: string;
   checks: [CheckState, string][];
   custody: [CustodyState, string, string][];
+  /** api mode: short code shown to people (e.g. D-1043; the id is a UUID), the agent's reason
+      codes, and what the agent found */
+  code?: string;
+  reasons?: ReasonCode[];
+  evidence?: Evidence;
+}
+
+/** One detected item; box is [x1, y1, x2, y2] as fractions of the photo's width and height. */
+export interface Detection {
+  cls: string;
+  conf: number;
+  box: [number, number, number, number];
+  brand: string | null;
+}
+
+export interface BrandShare {
+  brand: string | null; // null: weight no brand could be given to
+  category: string;
+  items: number;
+  sharePct: number;
+  kg: number;
+}
+
+/** What the drop-off agent recorded (api mode), from GET /dropoffs/{id}. */
+export interface Evidence {
+  matUrl?: string;
+  scaleUrl?: string;
+  detections: Detection[];
+  shares: BrandShare[];
+  checks: { code: ReasonCode; result: "pass" | "warn" | "hold" | "block" }[];
+  retakes: number;
+  gpsDistanceM: number | null;
+  payoutSimulated?: boolean;
 }
 
 export interface BrandAccount {
