@@ -74,6 +74,18 @@ class SkuBreakdownRow:
     kg: Decimal
 
 
+@dataclass(frozen=True, slots=True)
+class BrandLedgerRefRow:
+    """Verified ledger entry linked to a company's attributed drop-off (FR-EPR-04, AT-09)."""
+
+    seq: int
+    event_type: str
+    dropoff_id: UUID
+    dropoff_code: str
+    hash: str
+    created_at: datetime
+
+
 class BrandQueryRepository(Protocol):
     """Read-only SQL queries backing brand EPR progress, reports (BE-13), and audit (BE-14)."""
 
@@ -98,3 +110,10 @@ class BrandQueryRepository(Protocol):
     async def list_partner_shops(self, company_id: UUID) -> list[PartnerShopRow]: ...
 
     async def list_sku_breakdown(self, company_id: UUID) -> list[SkuBreakdownRow]: ...
+
+    async def list_ledger_refs(
+        self,
+        company_id: UUID,
+        *,
+        limit: int = 100,
+    ) -> list[BrandLedgerRefRow]: ...

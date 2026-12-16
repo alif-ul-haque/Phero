@@ -31,6 +31,7 @@ from phero.application.ports.pipeline import (
     ImageSanitizer,
 )
 from phero.application.ports.readiness import CheckStatus, ReadinessCheck
+from phero.application.ports.reports import EprReportPdfRenderer
 from phero.application.ports.sms import SmsSender
 from phero.application.ports.storage import ObjectStorage
 from phero.application.ports.uow import UnitOfWork
@@ -52,6 +53,7 @@ from phero.application.use_cases.dropoff_reads import (
     ListDropoffs,
 )
 from phero.application.use_cases.dropoffs import AuthorizeDropoffAccess, SubmitDropoff
+from phero.application.use_cases.epr_reports import GenerateEprReport
 from phero.application.use_cases.ledger import ListLedgerEntries, VerifyLedger
 from phero.application.use_cases.network import (
     ApplyShop,
@@ -108,6 +110,7 @@ from phero.infrastructure.payout import (
     VoucherPayoutProvider,
 )
 from phero.infrastructure.pipeline_stub import NoopDropoffPipeline
+from phero.infrastructure.reports import FpdfEprReportPdfRenderer
 from phero.infrastructure.sms.console import ConsoleSmsSender
 from phero.infrastructure.sms.twilio import TwilioSmsSender
 from phero.infrastructure.storage.image_sanitizer import PillowImageSanitizer
@@ -141,6 +144,7 @@ class Container:
     token_service: TokenService
     sms_sender: SmsSender
     payout_provider: PayoutProvider
+    report_pdf_renderer: EprReportPdfRenderer
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
     clock: Callable[[], datetime] = _utc_now
     sse_poll_interval_s: float = 0.25
@@ -172,6 +176,7 @@ class Container:
         token_service: TokenService | None = None,
         sms_sender: SmsSender | None = None,
         payout_provider: PayoutProvider | None = None,
+        report_pdf_renderer: EprReportPdfRenderer | None = None,
         clock: Callable[[], datetime] = _utc_now,
         sse_poll_interval_s: float = 0.25,
         sse_max_polls: int = 120,
@@ -280,6 +285,7 @@ class Container:
             or PyJwtTokenService(secret=settings.jwt_secret, clock=clock),
             sms_sender=resolved_sms,
             payout_provider=resolved_payout,
+            report_pdf_renderer=report_pdf_renderer or FpdfEprReportPdfRenderer(),
             readiness_checks=dict(readiness_checks) if readiness_checks is not None else {},
             clock=clock,
             sse_poll_interval_s=sse_poll_interval_s,
@@ -511,3 +517,12 @@ class Container:
 
     def get_brand_skus_use_case(self) -> GetBrandSkus:
         return GetBrandSkus(brand_query_repo=self.brand_query_repo)
+
+    # EPR compliance report use case (BE-13)
+    def generate_epr_report_use_case(self) -> GenerateEprReport:
+        return GenerateEprReport(
+            brand_query_repo=self.brand_query_repo,
+            uow_factory=self.uow_factory,
+            pdf_renderer=self.report_pdf_renderer,
+            clock=self.clock,
+        )
