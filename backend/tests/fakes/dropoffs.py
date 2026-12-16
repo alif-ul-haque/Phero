@@ -131,3 +131,6 @@ class FakeDropoffRepository:
 
     def get_checks(self, dropoff_id: UUID) -> list[IntegrityCheckRecord]:
         return list(self._checks.get(dropoff_id, []))
+
+    def list_all(self) -> list[DropoffRecord]:
+        return list(self._dropoffs.values())

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -15,9 +14,7 @@ from phero.domain.values import CompanyKind as DomainCompanyKind
 from phero.domain.values import ShopStatus as DomainShopStatus
 from phero.domain.values import UserRole
 from phero.presentation.api.v1._stubs import (
-    STUB_HASH,
     STUB_HELD_DROPOFF_ID,
-    STUB_PREV_HASH,
     sample_dropoff_detail,
 )
 from phero.presentation.api.v1.shops import map_shop_response
@@ -52,19 +49,25 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 @router.get("/overview", response_model=AdminOverviewResponse, responses=PROBLEM_RESPONSES)
 async def admin_overview(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
 ) -> AdminOverviewResponse:
-    """Return counts requiring admin attention and the latest ledger head (wired in BE-07)."""
+    """Return live counts requiring admin attention and the latest ledger head (BE-07)."""
+    view = await container.get_admin_overview_use_case().execute()
     return AdminOverviewResponse(
-        pending_shops=2,
-        held_reviews=1,
-        payout_failures=0,
-        verified_kg_today=Decimal("84.600"),
-        latest_ledger=LedgerRefItem(
-            seq=24881,
-            event=LedgerEventType.DROPOFF_ACCEPTED,
-            prev_hash=STUB_PREV_HASH,
-            hash=STUB_HASH,
+        pending_shops=view.pending_shops,
+        held_reviews=view.held_reviews,
+        payout_failures=view.payout_failures,
+        verified_kg_today=view.verified_kg_today,
+        latest_ledger=(
+            LedgerRefItem(
+                seq=view.latest_ledger.seq,
+                event=LedgerEventType(view.latest_ledger.event.value),
+                prev_hash=view.latest_ledger.prev_hash,
+                hash=view.latest_ledger.hash,
+            )
+            if view.latest_ledger is not None
+            else None
         ),
     )
 
