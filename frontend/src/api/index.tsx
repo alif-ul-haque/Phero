@@ -2,6 +2,7 @@
    screens through React context. Default: local, so the Vercel demo keeps working with no server. */
 import { createContext, useContext, useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createHttpApi } from "./http";
 import { createLocalApi } from "./local";
 import type { DataMode, PheroApi } from "./port";
 
@@ -13,8 +14,27 @@ export function dataMode(): DataMode {
   return mode;
 }
 
+/** Fired when the backend refuses the stored token; AuthProvider then signs the user out. */
+export const UNAUTHORIZED_EVENT = "phero:unauthorized";
+
+/** The bearer token of the signed-in user (api mode), if it has not expired. */
+function storedToken(): string | undefined {
+  try {
+    const s = JSON.parse(localStorage.getItem("phero.session") ?? "null") as { token?: string; expiresAt?: number } | null;
+    if (s?.token && (!s.expiresAt || s.expiresAt > Date.now())) return s.token;
+  } catch {
+    /* no session */
+  }
+  return undefined;
+}
+
 export function createApi(mode: DataMode = dataMode()): PheroApi {
-  if (mode === "api") throw new Error("VITE_DATA_MODE=api needs the HTTP adapter, which arrives with FE-02. Use local for now.");
+  if (mode === "api")
+    return createHttpApi({
+      baseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:8000",
+      getToken: storedToken,
+      onUnauthorized: () => window.dispatchEvent(new Event(UNAUTHORIZED_EVENT)),
+    });
   return createLocalApi();
 }
 

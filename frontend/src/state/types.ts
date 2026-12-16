@@ -3,9 +3,11 @@ import type { CheckState } from "@/components/Checks";
 export type Role = "shopkeeper" | "brand" | "admin";
 export type Reward = "bkash" | "discount";
 
-export type ShopStatus = "pending" | "approved" | "rejected";
+export type ShopStatus = "pending" | "approved" | "rejected" | "suspended"; // suspended: api mode only
 export interface ShopRec {
   id: string;
+  /** Short code shown to people, e.g. S-014 (api mode; in local mode the id is the code) */
+  code?: string;
   name: string;
   owner: string;
   phone: string;
@@ -76,6 +78,9 @@ export interface ShareLink {
 
 export interface Session {
   role: Role;
-  id: string; // shop id, brand id or admin id
+  id: string; // shop id, brand id or admin id (a UUID in api mode)
   name: string;
+  /** api mode only: the bearer token from /auth/otp/verify or /auth/login, and when it expires */
+  token?: string;
+  expiresAt?: number;
 }

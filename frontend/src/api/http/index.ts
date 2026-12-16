@@ -1,0 +1,174 @@
+/* HttpApi: the PheroApi port over the FastAPI backend (VITE_DATA_MODE=api). It maps the wire
+   types in dto.ts to the records the screens already use (state/types.ts). Parts whose screens
+   have not moved to the API yet throw NOT_IMPLEMENTED naming the task that brings them, and parts
+   the backend does not offer yet name the backend task. */
+import { normPhone, randomToken } from "@/lib/hash";
+import type { BrandAccount, Collector, Session, ShopRec } from "@/state/types";
+import { ApiError, type PheroApi } from "../port";
+import { createHttpClient, type HttpClientOptions } from "./client";
+import type {
+  BrandUserResponse,
+  CollectorListResponse,
+  CollectorResponse,
+  CompanyResponse,
+  OtpRequestResponse,
+  ShopListResponse,
+  ShopResponse,
+  TokenResponse,
+} from "./dto";
+
+const notYet = (what: string, task: string) => () => Promise.reject(new ApiError("NOT_IMPLEMENTED", `${what} in API mode arrives with ${task}.`, 501));
+
+export const toShop = (r: ShopResponse): ShopRec => ({
+  id: r.id,
+  code: r.code,
+  name: r.name,
+  owner: r.owner_name,
+  phone: r.phone,
+  thana: r.thana,
+  address: r.address,
+  status: r.status,
+  appliedAt: r.applied_at,
+  lat: r.lat,
+  lng: r.lng,
+  binFill: Math.round(Number(r.bin_fill_pct)),
+  pickupBooked: false, // pickups come from /admin/pickups (BE-16)
+});
+
+export const toCollector = (r: CollectorResponse): Collector => ({
+  phone: r.phone,
+  name: r.name,
+  bkash: r.payout_msisdn,
+  reward: r.reward_pref,
+  shopId: r.registered_shop_id,
+  since: r.created_at,
+});
+
+export function createHttpApi(opts: HttpClientOptions): PheroApi {
+  const http = createHttpClient(opts);
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((l) => l());
+
+  const session = (t: TokenResponse, id: string, name: string): Session => ({
+    role: t.user.role,
+    id,
+    name,
+    token: t.access_token,
+    expiresAt: Date.now() + t.expires_in_s * 1000,
+  });
+
+  return {
+    mode: "api",
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+
+    auth: {
+      async requestOtp(phone) {
+        const r = await http.post<OtpRequestResponse>("/auth/otp/request", { json: { phone: normPhone(phone) } });
+        return { challengeId: r.challenge_id, expiresInS: r.expires_in_s, simulatedCode: r.simulated_code ?? undefined };
+      },
+      async verifyOtp(phone, code) {
+        const t = await http.post<TokenResponse>("/auth/otp/verify", { json: { phone: normPhone(phone), code: code.trim() } });
+        // The session carries the shop (its id and name), as in local mode
+        const shop = await http.get<ShopResponse>("/shops/me", { token: t.access_token });
+        return session(t, shop.id, shop.name);
+      },
+      async login(email, password) {
+        const t = await http.post<TokenResponse>("/auth/login", { json: { email: email.trim().toLowerCase(), password } });
+        const id = t.user.role === "brand" ? (t.user.company_id ?? t.user.id) : t.user.id;
+        return session(t, id, t.user.display_name);
+      },
+    },
+
+    shops: {
+      async register(input) {
+        const r = await http.post<ShopResponse>("/shops", {
+          json: { name: input.name, owner_name: input.owner, phone: normPhone(input.phone), thana: input.thana, address: input.address, lat: input.lat, lng: input.lng },
+        });
+        changed();
+        return toShop(r);
+      },
+      async get(id) {
+        // A shopkeeper may read only their own shop; an admin reads the list
+        try {
+          const mine = toShop(await http.get<ShopResponse>("/shops/me"));
+          if (mine.id === id) return mine;
+        } catch (e) {
+          if (!(e instanceof ApiError) || (e.status !== 403 && e.status !== 401)) throw e;
+        }
+        const all = await http.get<ShopListResponse>("/admin/shops");
+        return all.items.map(toShop).find((s) => s.id === id);
+      },
+      // No public lookup by phone: the backend answers sign-in and sign-up attempts itself
+      findByPhone: async () => undefined,
+      async list() {
+        const r = await http.get<ShopListResponse>("/admin/shops");
+        return r.items.map(toShop);
+      },
+      async decide(id, decision) {
+        await http.post(`/admin/shops/${id}/decision`, { json: { decision, note: "" } });
+        changed();
+      },
+    },
+
+    collectors: {
+      async list() {
+        const r = await http.get<CollectorListResponse>("/collectors");
+        return r.items.map(toCollector);
+      },
+      async findByPhone(phone) {
+        const r = await http.get<CollectorListResponse>("/collectors", { query: { phone: normPhone(phone) } });
+        const c = r.items.find((x) => normPhone(x.phone) === normPhone(phone));
+        return c && toCollector(c);
+      },
+      async register(input) {
+        const r = await http.post<CollectorResponse>("/collectors", {
+          json: { phone: normPhone(input.phone), name: input.name, payout_msisdn: normPhone(input.bkash || input.phone), reward_pref: input.reward, consent_granted: true },
+        });
+        changed();
+        return toCollector(r);
+      },
+    },
+
+    dropoffs: {
+      list: notYet("The drop-off list", "FE-03"),
+      get: notYet("A drop-off", "FE-03"),
+      submit: notYet("Recording a drop-off", "FE-03"),
+    },
+
+    reviews: {
+      queue: notYet("The review queue", "FE-05"),
+      decide: notYet("Review decisions", "FE-05"),
+    },
+
+    brands: {
+      // The backend has no endpoint that lists brand accounts yet
+      list: async () => [],
+      async create(input): Promise<BrandAccount> {
+        const company = await http.post<CompanyResponse>("/admin/companies", { json: { name: input.company.trim(), kind: "pro" } });
+        const password = randomToken(12); // shown once to the admin, as in Round 1
+        const user = await http.post<BrandUserResponse>("/admin/brand-users", {
+          json: { company_id: company.id, email: input.email.trim().toLowerCase(), display_name: input.contact.trim(), password },
+        });
+        changed();
+        return { id: company.id, company: company.name, contact: user.display_name, email: user.email, password, createdAt: user.created_at };
+      },
+    },
+
+    shareLinks: {
+      list: notYet("Audit links", "FE-06"),
+      get: notYet("Audit links", "FE-06"),
+      create: notYet("Audit links", "FE-06"),
+      revoke: notYet("Audit links", "FE-06"),
+    },
+
+    pickups: {
+      book: notYet("Pickups", "FE-08 (needs BE-16)"),
+      complete: notYet("Pickups", "FE-08 (needs BE-16)"),
+    },
+
+    resetDemoData: () => Promise.reject(new ApiError("FORBIDDEN", "Resetting data works only in local mode.", 403)),
+  };
+}
