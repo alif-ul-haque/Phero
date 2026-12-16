@@ -54,6 +54,8 @@ class DropoffState(DropoffInput, total=False):
     shares: tuple[BrandShareRecord, ...]
     expected_kg: Decimal
     anomaly_score: float | None
+    photo_hash: int | None
+    gps_distance_m: float | None
     # Steps add to these lists; a step never replaces what an earlier one found.
     checks: Annotated[list[CheckResult], operator.add]
     steps: Annotated[list[StepLog], operator.add]

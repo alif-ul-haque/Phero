@@ -304,6 +304,7 @@ class SqlAlchemyDropoffRepository:
         *,
         expected_kg: Decimal | None,
         anomaly_score: float | None,
+        gps_distance_m: float | None = None,
         model_versions: dict[str, str],
     ) -> None:
         row = await self._session.get(DropoffOrm, dropoff_id)
@@ -311,6 +312,7 @@ class SqlAlchemyDropoffRepository:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
         row.expected_kg = expected_kg
         row.anomaly_score = anomaly_score
+        row.gps_distance_m = gps_distance_m
         row.model_versions = dict(model_versions)
         await self._session.flush()
 
@@ -385,7 +387,6 @@ class SqlAlchemyDropoffRepository:
         )
         row.retakes += 1
         row.status = DropoffStatus.PROCESSING.value
-        if exif_taken_at is not None:
-            row.exif_taken_at = exif_taken_at
+        row.exif_taken_at = exif_taken_at
         await self._session.flush()
         return _to_record(row)

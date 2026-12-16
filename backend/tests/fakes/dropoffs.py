@@ -129,10 +129,13 @@ class FakeDropoffRepository:
         *,
         expected_kg: Decimal | None,
         anomaly_score: float | None,
+        gps_distance_m: float | None = None,
         model_versions: dict[str, str],
     ) -> None:
         self._dropoffs[dropoff_id] = replace(
-            self._dropoffs[dropoff_id], model_versions=dict(model_versions)
+            self._dropoffs[dropoff_id],
+            gps_distance_m=gps_distance_m,
+            model_versions=dict(model_versions),
         )
         self._analysis[dropoff_id] = {"expected_kg": expected_kg, "anomaly_score": anomaly_score}
 
@@ -232,7 +235,7 @@ class FakeDropoffRepository:
             record,
             retakes=record.retakes + 1,
             status=DropoffStatus.PROCESSING,
-            exif_taken_at=exif_taken_at if exif_taken_at is not None else record.exif_taken_at,
+            exif_taken_at=exif_taken_at,
         )
         self._dropoffs[dropoff_id] = updated
         return updated

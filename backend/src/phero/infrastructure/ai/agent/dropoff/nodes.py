@@ -128,6 +128,7 @@ class DropoffNodes:
                 "codes": _values(quality.codes),
                 "sharpness": quality.sharpness,
                 "brightness": quality.brightness,
+                "mat_found": quality.mat_found,
             },
             ok=ReasonCode.MODEL_ERROR not in quality.codes,
         )
@@ -155,12 +156,13 @@ class DropoffNodes:
             }
         )
         image = payload["mat_image"]
+        taken_at = payload.get("exif_taken_at")
         update: dict[str, Any] = {
             "mat_image": ImageRef(storage_key=image["storage_key"], sha256=image["sha256"]),
+            # Never keep the time of the old photo: the new one would look too old.
+            "exif_taken_at": datetime.fromisoformat(taken_at) if taken_at else None,
             "retakes": state["retakes"] + 1,
         }
-        if payload.get("exif_taken_at"):
-            update["exif_taken_at"] = datetime.fromisoformat(payload["exif_taken_at"])
         return NodeOutput(update=update, summary={"retake": update["retakes"]})
 
     # ------------------------------------------------------------------ what is on the mat
@@ -300,7 +302,12 @@ class DropoffNodes:
                 ok=False,
             )
         return NodeOutput(
-            update={"checks": list(report.checks), "anomaly_score": report.anomaly_score},
+            update={
+                "checks": list(report.checks),
+                "anomaly_score": report.anomaly_score,
+                "photo_hash": report.photo_hash,
+                "gps_distance_m": report.gps_distance_m,
+            },
             summary={
                 "checks": len(report.checks),
                 "raised": [c.code.value for c in report.checks if c.is_raised],
@@ -391,6 +398,7 @@ class DropoffNodes:
             await uow.ledger.append(
                 _ledger_event(state, LedgerEventType.DROPOFF_ACCEPTED, with_shares=True)
             )
+            await uow.dropoffs.add_shop_bin_kg(state["shop_id"], state["typed_kg"])
 
         await self._in_transaction(work)
         return NodeOutput(summary={"typed_kg": str(state["typed_kg"])})
@@ -504,6 +512,7 @@ class DropoffNodes:
                         "attempt": 1,
                         "retry_after_s": _PAYOUT_RETRY_AFTER_S,
                     },
+                    delay_s=_PAYOUT_RETRY_AFTER_S,
                 )
 
         await self._in_transaction(work)
@@ -547,12 +556,18 @@ async def _save_evidence(uow: UnitOfWork, state: DropoffState) -> None:
         dropoff_id,
         expected_kg=state.get("expected_kg"),
         anomaly_score=state.get("anomaly_score"),
+        gps_distance_m=state.get("gps_distance_m"),
         model_versions=state.get("model_versions", {}),
     )
-    detections = state.get("detections", ())
     images = await uow.dropoffs.list_images(dropoff_id)
     image = next((i for i in images if i.storage_key == state["mat_image"].storage_key), None)
-    if image is None or not detections:
+    if image is None:
+        return
+    photo_hash = state.get("photo_hash")
+    if photo_hash is not None:
+        await uow.dropoffs.update_image_phash(image.id, photo_hash)
+    detections = state.get("detections", ())
+    if not detections:
         return
     version = state["model_versions"]["detector"]
     await uow.dropoffs.save_detections(
@@ -575,7 +590,11 @@ async def _save_evidence(uow: UnitOfWork, state: DropoffState) -> None:
 def _check_records(state: DropoffState) -> list[IntegrityCheckRecord]:
     return [
         IntegrityCheckRecord(
-            code=c.code.value, result=c.outcome.value, value=c.value, threshold=c.threshold
+            code=c.code.value,
+            result=c.outcome.value,
+            value=c.value,
+            threshold=c.threshold,
+            detail={"matches": c.matches} if c.matches else None,
         )
         for c in state.get("checks", [])
     ]

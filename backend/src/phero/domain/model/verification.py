@@ -76,6 +76,7 @@ class CheckResult:
     outcome: CheckOutcome
     value: str | None = None
     threshold: str | None = None
+    matches: str | None = None  # Code of the earlier drop-off, for the duplicate checks.
 
     def __post_init__(self) -> None:
         allowed = (CheckOutcome.PASS, _RAISED_OUTCOME[severity_of(self.code)])
@@ -90,9 +91,15 @@ class CheckResult:
 
     @classmethod
     def raised(
-        cls, code: ReasonCode, *, value: object = None, threshold: object = None
+        cls,
+        code: ReasonCode,
+        *,
+        value: object = None,
+        threshold: object = None,
+        matches: str | None = None,
     ) -> CheckResult:
-        return cls(code, _RAISED_OUTCOME[severity_of(code)], _text(value), _text(threshold))
+        outcome = _RAISED_OUTCOME[severity_of(code)]
+        return cls(code, outcome, _text(value), _text(threshold), matches)
 
     @property
     def is_raised(self) -> bool:

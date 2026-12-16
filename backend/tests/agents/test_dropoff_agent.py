@@ -184,6 +184,7 @@ async def test_payout_failure_is_queued_for_retry_without_sms_at08() -> None:
     world = World(provider=FakePayoutProvider(fail_next_n=1))
     await world.submit()
     assert await world.status() is DropoffStatus.PAYOUT_FAILED
+    assert await world.outbox.claim_batch() == []  # Not at once: the provider needs time.
     assert await world.outbox_topics() == [OutboxTopic.PAYOUT_RETRY]
     assert await world.events() == ["DROPOFF_ACCEPTED"]
 
@@ -196,6 +197,7 @@ async def test_payout_crash_is_also_queued_for_retry() -> None:
     world = World(provider=CrashingProvider())
     await world.submit()
     assert await world.status() is DropoffStatus.PAYOUT_FAILED
+    assert await world.outbox.claim_batch() == []  # Not at once: the provider needs time.
     assert await world.outbox_topics() == [OutboxTopic.PAYOUT_RETRY]
 
 
