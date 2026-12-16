@@ -1,5 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Copy, KeyRound, Plus } from "lucide-react";
+import { useApi } from "@/api";
+import { errorText } from "@/api/messages";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -7,7 +11,6 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dateTimeOf } from "@/lib/dropoff";
-import { useStore } from "@/state/store";
 import type { BrandAccount } from "@/state/types";
 
 const th = "border-b px-2 py-1.5 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase";
@@ -15,19 +18,33 @@ const td = "border-b px-2 py-2 align-top";
 
 /** Brand and PRO accounts are created here; brands cannot sign up themselves. */
 export default function Brands() {
-  const store = useStore();
+  const { t } = useTranslation();
+  const api = useApi();
+  const listed = useSuspenseQuery({ queryKey: ["brands"], queryFn: () => api.brands.list() }).data;
   const [f, setF] = useState({ company: "", contact: "", email: "" });
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<BrandAccount | null>(null);
+  // api mode: the server has no list endpoint yet, so keep what this page created
+  const [made, setMade] = useState<BrandAccount[]>([]);
+  const brands = api.mode === "local" ? listed : [...made, ...listed];
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     const email = f.email.trim().toLowerCase();
     if (!f.company.trim() || !f.contact.trim() || !/^\S+@\S+\.\S+$/.test(email)) return setError("Fill in the company, a contact name and a valid email.");
-    if (store.brands.some((b) => b.email.toLowerCase() === email)) return setError("An account with this email already exists.");
     setError("");
-    setCreated(store.createBrand({ company: f.company.trim(), contact: f.contact.trim(), email }));
-    setF({ company: "", contact: "", email: "" });
+    setBusy(true);
+    try {
+      const account = await api.brands.create({ company: f.company.trim(), contact: f.contact.trim(), email });
+      setCreated(account);
+      setMade((m) => [account, ...m]);
+      setF({ company: "", contact: "", email: "" });
+    } catch (err) {
+      setError(errorText(t, err, { CONFLICT: "adm.brandExists" }));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -37,6 +54,7 @@ export default function Brands() {
       <div className="grid items-start gap-3.5 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardTitle className="mb-2">Accounts</CardTitle>
+          {api.mode !== "local" && <p className="mb-2 text-sm text-muted-foreground">{t("adm.brandsNoList")}</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -48,7 +66,7 @@ export default function Brands() {
                 </tr>
               </thead>
               <tbody>
-                {store.brands.map((b) => (
+                {brands.map((b) => (
                   <tr key={b.id}>
                     <td className={td}>
                       <b>{b.company}</b>
@@ -82,7 +100,7 @@ export default function Brands() {
               <Input id="bemail" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className="h-10 text-base" />
             </div>
             {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full" disabled={busy}>
               <Plus /> Create account
             </Button>
           </form>

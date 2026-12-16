@@ -359,5 +359,7 @@
   "adm.noLedger": "Not in the ledger yet: entries are written when the drop-off is accepted.",
   "adm.verifyOk": "Chain intact: {{n}} entries recomputed, up to seq {{seq}}.",
   "adm.verifyBroken": "Chain broken at seq {{seq}}: the stored hash does not match. Entries from here on cannot be trusted.",
-  "adm.verifyRunning": "Recomputing every hash from seq 1…"
+  "adm.verifyRunning": "Recomputing every hash from seq 1…",
+  "adm.brandExists": "An account with this email already exists.",
+  "adm.brandsNoList": "The server cannot list accounts yet. Accounts you create now are shown here until you leave this page."
 }

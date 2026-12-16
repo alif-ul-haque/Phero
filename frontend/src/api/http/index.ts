@@ -25,6 +25,8 @@ import type {
   TokenResponse,
 } from "./dto";
 
+const SHOP_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;
+
 const notYet = (what: string, task: string) => () => Promise.reject(new ApiError("NOT_IMPLEMENTED", `${what} in API mode arrives with ${task}.`, 501));
 
 export const toShop = (r: ShopResponse): ShopRec => ({
@@ -64,6 +66,12 @@ export function createHttpApi(opts: HttpClientOptions): PheroApi {
     token: t.access_token,
     expiresAt: Date.now() + t.expires_in_s * 1000,
   });
+
+  // GET /admin/shops answers one status at a time (pending when none is given), at most 100 each
+  async function allShops(): Promise<ShopRec[]> {
+    const pages = await Promise.all(SHOP_STATUSES.map((st) => http.get<ShopListResponse>(`/admin/shops?status=${st}&limit=100`)));
+    return pages.flatMap((p) => p.items.map(toShop));
+  }
 
   return {
     mode: "api",
@@ -106,14 +114,12 @@ export function createHttpApi(opts: HttpClientOptions): PheroApi {
         } catch (e) {
           if (!(e instanceof ApiError) || (e.status !== 403 && e.status !== 401)) throw e;
         }
-        const all = await http.get<ShopListResponse>("/admin/shops");
-        return all.items.map(toShop).find((s) => s.id === id);
+        return (await allShops()).find((s) => s.id === id);
       },
       // No public lookup by phone: the backend answers sign-in and sign-up attempts itself
       findByPhone: async () => undefined,
       async list() {
-        const r = await http.get<ShopListResponse>("/admin/shops");
-        return r.items.map(toShop);
+        return allShops();
       },
       async decide(id, decision) {
         await http.post(`/admin/shops/${id}/decision`, { json: { decision, note: "" } });
