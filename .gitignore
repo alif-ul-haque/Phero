@@ -11,6 +11,7 @@ desktop.ini
 
 # Data stays out of git: only manifests are committed (see docs/)
 data/raw/
+data/processed/
 *.zip
 
 # Private planning notes

@@ -1,0 +1,40 @@
+# Public datasets for the plastic detector (ML-01). All are CC BY 4.0: free to use with credit.
+# Images never go into git. `python -m phero_ml.download` puts them in data/raw/<key>/.
+#
+# sha256 comes from Mendeley Data. UGV-NBWASTE has none, because the site packs its loose files
+# into one zip on request; there we check the checksums inside the zip and count the files.
+version: 1
+datasets:
+  # The data.yaml inside this zip says "license: Private". That is the setting of the authors'
+  # Roboflow project. They published the files themselves under CC BY 4.0 on Mendeley Data.
+  plasticvision_bd:
+    title: "PlasticVision-BD: A Benchmark Dataset for Plastic Waste Detection"
+    page: https://data.mendeley.com/datasets/wsxmhf8sgv/3
+    doi: 10.17632/wsxmhf8sgv.3
+    licence: CC BY 4.0
+    url: https://data.mendeley.com/public-files/datasets/wsxmhf8sgv/files/388088be-d544-4940-8365-a37691f4ad9f/file_downloaded
+    size: 1428479053
+    sha256: b33755c3be013b016f6496ea0080cd3b403f4cdb0a9c979571447cc31eb5c9c0
+  coxpwd:
+    title: "DSLR and Smartphone Camera-Based Plastic Waste Detection Dataset from Cox's Bazar Sea Beach, Bangladesh (CoxPWD 2025)"
+    page: https://data.mendeley.com/datasets/bdzg4tjy63/3
+    doi: 10.17632/bdzg4tjy63.3
+    licence: CC BY 4.0
+    url: https://data.mendeley.com/public-files/datasets/bdzg4tjy63/files/4967ad1f-8844-4a50-a19f-7da25fa1528a/file_downloaded
+    size: 381965526
+    sha256: 777c04c6792fcb17ef5da62e9ffced4b0154269a66813818e3e1857bb384ba93
+  ugv_nbwaste:
+    title: "UGV-NBWASTE: An Oriented Non-Biodegradable Waste Dataset in Bangladesh"
+    page: https://data.mendeley.com/datasets/fv28xxn4f3/3
+    doi: 10.17632/fv28xxn4f3.3
+    licence: CC BY 4.0
+    url: https://data.mendeley.com/public-api/zip/fv28xxn4f3/download/3
+    files: 7202
+  bwisd:
+    title: "Bangladesh Waste Instance Segmentation Dataset (BWISD)"
+    page: https://data.mendeley.com/datasets/9s7tbyg9h2/1
+    doi: 10.17632/9s7tbyg9h2.1
+    licence: CC BY 4.0
+    url: https://data.mendeley.com/public-files/datasets/9s7tbyg9h2/files/261b54b0-e3b9-4eec-932d-04f7eff33031/file_downloaded
+    size: 696820419
+    sha256: 4d445be6fec8f26251108b4b793dca155003f348011a41f897dbc170693a66f6
