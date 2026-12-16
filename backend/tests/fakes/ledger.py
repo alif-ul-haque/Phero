@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 from phero.domain.model.ledger import LedgerEntry, LedgerEvent, VerifyResult
 from phero.domain.services.ledger_chain import (
@@ -13,6 +14,7 @@ from phero.domain.services.ledger_chain import (
     compute_payload_sha256,
     verify_chain,
 )
+from phero.domain.values import LedgerEventType
 
 
 class FakeLedgerRepository:
@@ -52,6 +54,9 @@ class FakeLedgerRepository:
         )
         self._entries.append(entry)
         return entry
+
+    async def has_event(self, entity_id: UUID, event_type: LedgerEventType) -> bool:
+        return any(e.entity_id == entity_id and e.event_type == event_type for e in self._entries)
 
     async def list_entries(self, *, from_seq: int = 1, limit: int = 50) -> list[LedgerEntry]:
         filtered = [entry for entry in self._entries if entry.seq >= from_seq]

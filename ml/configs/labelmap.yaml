@@ -1,0 +1,16 @@
+# Unified detector label map: 6 classes (buildplan 5.1, SRS Appendix B).
+# The order is the class index used in training and in the ONNX model. Never reorder it.
+#
+# fallback_unit_weight_g: used only when no SKU of that class exists in the weighing table.
+# PROVISIONAL: copied from the Round-1 mockup sample, not weighed. Replace with real numbers
+# when data/brands/skus.csv arrives (DATA-01).
+#
+# Source dataset labels (PlasticVision-BD, CoxPWD, ...) are mapped here in ML-01.
+version: 1
+classes:
+  - { id: 0, name: sachet_packet, epr_category: flexible, fallback_unit_weight_g: "3.0" }
+  - { id: 1, name: polythene_film, epr_category: flexible, fallback_unit_weight_g: "5.0" }
+  - { id: 2, name: pet_bottle, epr_category: rigid, fallback_unit_weight_g: "18.0" }
+  - { id: 3, name: cup_container, epr_category: rigid, fallback_unit_weight_g: "6.0" }
+  - { id: 4, name: straw_cutlery, epr_category: single_use, fallback_unit_weight_g: "0.5" }
+  - { id: 5, name: other_hard, epr_category: rigid, fallback_unit_weight_g: "6.0" }

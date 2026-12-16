@@ -88,6 +88,10 @@ async def test_postgres_seed_uow_ledger_trigger_concurrency_and_outbox() -> None
         async with uow:
             verify_res = await uow.ledger.verify()
             assert verify_res.ok is True
+            recorded_id = (await uow.ledger.list_entries(from_seq=seq_a, limit=1))[0].entity_id
+            assert await uow.ledger.has_event(recorded_id, LedgerEventType.DROPOFF_ACCEPTED)
+            assert not await uow.ledger.has_event(recorded_id, LedgerEventType.PAYOUT_SENT)
+            assert not await uow.ledger.has_event(uuid4(), LedgerEventType.DROPOFF_ACCEPTED)
 
         # 4. Verify append-only trigger blocks UPDATE and DELETE on ledger_entries.
         async with session_factory() as session:
