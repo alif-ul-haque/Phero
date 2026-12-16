@@ -11,12 +11,15 @@ it step by step, and ends in **pay**, **hold for a person**, **block** or **ask 
 | `agent/dropoff/nodes.py` | One method per step | Done |
 | `agent/dropoff/routing.py` | Which step comes next | Done |
 | `agent/dropoff/agent.py` | Connects the steps into a LangGraph graph | Done |
-| `agent/memory.py` | Saves a paused run so it can continue later | In memory; PostgreSQL in AG-03 |
-| `agent/executor.py` | Starts and resumes the agent for the API | AG-03 |
-| `tools/` | Photo quality, weights and fraud checks | AG-02, ML-06 |
+| `agent/memory.py` | Saves a paused run in PostgreSQL, so it survives a restart | Done |
+| `agent/executor.py` | Starts, resumes and recovers runs for the API | Done |
+| `tools/quality.py` | Rejects dark and blurred photos | Done; finding the mat in ML-06 |
+| `tools/weights.py` | Loads the weight of each product from the database | Done |
+| `tools/` (fraud checks) | Duplicates, GPS, daily cap | ML-06 |
+| `models/not_ready.py` | Stand-ins that raise, so a person decides | Until ML-03, ML-04, ML-06 |
 | `models/` | Detector and brand models, LLM and embedding clients | ML-03, ML-04, AG-05 |
 | `prompts/` | Prompts for the EPR assistant | AG-06 |
-| `utils/telemetry.py` | Records the name, time and result of each step | Done; database rows in AG-02 |
+| `utils/telemetry.py` | Measures the time and result of each step | Done |
 
 Parts that live elsewhere, because the whole backend shares them:
 
@@ -56,10 +59,34 @@ The step names are sent to the shop app as live progress, so renaming one breaks
 5. **A new class in the state must be added to `CHECKPOINT_TYPES`** in `agent/memory.py`, or a paused
    run cannot be restored. A test fails if you forget.
 
-## Run the tests
+6. **One process per drop-off.** The executor takes a PostgreSQL lock first, so a double click, a
+   second server or the sweeper cannot run the same drop-off at the same time.
+
+## What happens after a crash
+
+Every step is saved before the next one starts. Once a minute the API looks for drop-offs that should
+be working but are not, and continues them after their last saved step. An admin decision or a new
+photo that was stored but never reached the agent is picked up the same way. After 3 failures the
+sweeper leaves a drop-off alone until the next restart; look for `agent_run_failed` in the log.
+
+## Until the models are ready
+
+The photo check is real. The detector, brand model and fraud checks raise `NotReadyError`, so every
+good photo ends as `held` with `MODEL_ERROR` and `CHECK_ERROR`, and is paid only after an admin
+approves it. To add a real model, replace its stand-in in `container.py`.
+
+## Run it
 
 From `backend/`:
 
 ```
 pytest tests/agents tests/unit
+```
+
+The tests in `tests/integration` need a migrated PostgreSQL in `PHERO_TEST_DATABASE_URL`.
+
+On Windows without Docker, the agent's memory needs a different event loop:
+
+```
+uvicorn phero.presentation.main:app --loop asyncio:SelectorEventLoop
 ```
