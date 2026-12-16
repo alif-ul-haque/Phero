@@ -59,6 +59,17 @@ All commands work from the repository root or from inside `frontend/`.
 
 Stop the server with **Ctrl + C** in the terminal.
 
+### Data mode: local or API
+
+Every screen reads and writes data through one interface, `PheroApi` (`src/api/port.ts`). `VITE_DATA_MODE` picks which adapter is behind it when the app starts:
+
+| `VITE_DATA_MODE` | Adapter | Data |
+|---|---|---|
+| `local` (default) | `LocalApi` (`src/api/local/`) | The Round-1 pilot data in this browser's localStorage. No server and no internet needed. This is the Demo Day fallback. |
+| `api` | `HttpApi` (`src/api/http/`, arrives with task FE-02) | The FastAPI backend at `VITE_API_URL` |
+
+To change it, copy `.env.example` to `.env.local` in `frontend/`, edit the values and restart `npm run dev`.
+
 ### Open it on your phone (same Wi-Fi)
 
 The shop app is designed for a phone. To try the camera:

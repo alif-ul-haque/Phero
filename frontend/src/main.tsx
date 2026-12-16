@@ -12,11 +12,16 @@ import "@fontsource/hind-siliguri/700.css";
 import "./i18n";
 import "./index.css";
 import App from "./App";
+import { ApiProvider, createApi } from "./api";
+
+const api = createApi(); // VITE_DATA_MODE: local (default) or api
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <ApiProvider api={api}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </ApiProvider>
   </StrictMode>,
 );
