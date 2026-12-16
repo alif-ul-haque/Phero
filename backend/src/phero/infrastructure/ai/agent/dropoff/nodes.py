@@ -20,7 +20,11 @@ from uuid import UUID
 import structlog
 from langgraph.types import interrupt
 
-from phero.application.ports.dropoffs import BrandShareRecord, IntegrityCheckRecord
+from phero.application.ports.dropoffs import (
+    BrandShareRecord,
+    DetectionRecord,
+    IntegrityCheckRecord,
+)
 from phero.application.ports.ml import (
     BrandPrediction,
     BrandRecognizer,
@@ -119,7 +123,12 @@ class DropoffNodes:
             quality = QualityResult(ok=False, codes=(ReasonCode.MODEL_ERROR,))
         return NodeOutput(
             update={"quality": quality},
-            summary={"photo_ok": quality.ok, "codes": _values(quality.codes)},
+            summary={
+                "photo_ok": quality.ok,
+                "codes": _values(quality.codes),
+                "sharpness": quality.sharpness,
+                "brightness": quality.brightness,
+            },
             ok=ReasonCode.MODEL_ERROR not in quality.codes,
         )
 
@@ -330,7 +339,7 @@ class DropoffNodes:
             if await uow.ledger.has_event(dropoff_id, LedgerEventType.DROPOFF_HELD):
                 return
             await uow.dropoffs.save_shares(dropoff_id, _shares(state))
-            await uow.dropoffs.save_checks(dropoff_id, _check_records(state))
+            await _save_evidence(uow, state)
             await uow.dropoffs.update_decision(
                 dropoff_id,
                 status=DropoffStatus.HELD,
@@ -369,7 +378,7 @@ class DropoffNodes:
                 return
             if review is None:
                 await uow.dropoffs.save_shares(dropoff_id, _shares(state))
-                await uow.dropoffs.save_checks(dropoff_id, _check_records(state))
+                await _save_evidence(uow, state)
                 await uow.dropoffs.update_decision(
                     dropoff_id,
                     status=DropoffStatus.APPROVED,
@@ -411,7 +420,7 @@ class DropoffNodes:
             dropoff_id = state["dropoff_id"]
             if await uow.ledger.has_event(dropoff_id, LedgerEventType.DROPOFF_BLOCKED):
                 return
-            await uow.dropoffs.save_checks(dropoff_id, _check_records(state))
+            await _save_evidence(uow, state)
             await uow.dropoffs.update_decision(
                 dropoff_id,
                 status=DropoffStatus.BLOCKED,
@@ -528,6 +537,39 @@ def _shares(state: DropoffState) -> list[BrandShareRecord]:
     """Shares found so far; without any, the whole weight stays unattributed, never lost."""
     found = state.get("shares")
     return list(found or _share_records(split_weight(state["typed_kg"], [])))
+
+
+async def _save_evidence(uow: UnitOfWork, state: DropoffState) -> None:
+    """Store what the agent saw, so an admin can check every decision (FR-DEC-03)."""
+    dropoff_id = state["dropoff_id"]
+    await uow.dropoffs.save_checks(dropoff_id, _check_records(state))
+    await uow.dropoffs.save_analysis(
+        dropoff_id,
+        expected_kg=state.get("expected_kg"),
+        anomaly_score=state.get("anomaly_score"),
+        model_versions=state.get("model_versions", {}),
+    )
+    detections = state.get("detections", ())
+    images = await uow.dropoffs.list_images(dropoff_id)
+    image = next((i for i in images if i.storage_key == state["mat_image"].storage_key), None)
+    if image is None or not detections:
+        return
+    version = state["model_versions"]["detector"]
+    await uow.dropoffs.save_detections(
+        image.id,
+        [
+            DetectionRecord(
+                cls=d.cls.value,
+                conf=d.conf,
+                box=(d.box.x1, d.box.y1, d.box.x2, d.box.y2),
+                brand_id=p.brand_id,
+                brand_conf=p.conf,
+                brand_source=p.source.value,
+                model_version=version,
+            )
+            for d, p in zip(detections, state["brand_predictions"], strict=True)
+        ],
+    )
 
 
 def _check_records(state: DropoffState) -> list[IntegrityCheckRecord]:
