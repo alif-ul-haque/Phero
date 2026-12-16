@@ -1,5 +1,7 @@
 import { Link, Navigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useApi } from "@/api";
 import { Page } from "@/components/layout/Page";
 import { MatPhoto, ScalePhoto } from "@/components/art/MatPhoto";
 import { Checks } from "@/components/Checks";
@@ -11,6 +13,7 @@ import { DATA, type ClassKey } from "@/data/sample";
 import { timeOf } from "@/lib/dropoff";
 import { toBanglaDigits, useFormat } from "@/lib/format";
 import type { DropoffRec } from "@/state/types";
+import { ApiResult } from "./ApiResult";
 import { useAllDropoffs, useMyShop } from "./common";
 
 const D = DATA.dropoff;
@@ -263,10 +266,19 @@ function Rejected({ rec }: { rec: DropoffRec }) {
 }
 
 export default function DropoffView() {
-  const { id } = useParams();
-  const { dropoffs } = useMyShop();
-  const rec = dropoffs.find((d) => d.id === id);
+  const { id = "" } = useParams();
+  const api = useApi();
+  const rec = useSuspenseQuery({ queryKey: ["dropoff", id], queryFn: async () => (await api.dropoffs.get(id)) ?? null }).data;
   if (!rec) return <Navigate to="/shop" replace />;
+
+  // api mode: the server's agent recorded what it found
+  if (rec.evidence)
+    return (
+      <Page phone className="space-y-3.5">
+        <ApiResult rec={rec} ev={rec.evidence} />
+        <Actions rec={rec} />
+      </Page>
+    );
 
   return (
     <Page phone className="space-y-3.5">

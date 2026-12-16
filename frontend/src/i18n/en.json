@@ -326,5 +326,13 @@
   "shop.tooLarge": "A photo is too large. Take it again.",
   "shop.gpsWait": "Finding your location…",
   "shop.gpsOn": "Location found (within {{m}} m)",
-  "shop.gpsOff": "No location found. You can still send; the drop-off will be checked."
+  "shop.gpsOff": "No location found. You can still send; the drop-off will be checked.",
+  "res.paying": "Payment on its way to {{name}}",
+  "res.payFailed": "Payment failed. The Phero team will send it again.",
+  "res.retakeTitle": "Take a new photo of the mat",
+  "res.retakeSub": "The photo was not clear enough for the agents.",
+  "res.checksPassed": "{{n}} checks passed",
+  "res.simulated": "Simulated payment",
+  "res.noPhoto": "Photo not available",
+  "res.found": "{{n}} items found on the mat"
 }
