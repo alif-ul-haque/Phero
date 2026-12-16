@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -19,14 +21,22 @@ from phero.application.ports.network import (
     CompanyRepository,
     ShopRepository,
 )
+from phero.application.ports.pipeline import (
+    AgentTelemetryRepository,
+    DropoffPipeline,
+    ImageSanitizer,
+)
 from phero.application.ports.readiness import CheckStatus, ReadinessCheck
 from phero.application.ports.sms import SmsSender
+from phero.application.ports.storage import ObjectStorage
+from phero.application.ports.uow import UnitOfWork
 from phero.application.use_cases.auth import (
     GetCurrentProfile,
     LoginWithPassword,
     RequestOtp,
     VerifyOtp,
 )
+from phero.application.use_cases.dropoffs import AuthorizeDropoffAccess, SubmitDropoff
 from phero.application.use_cases.network import (
     ApplyShop,
     CreateBrandUser,
@@ -45,9 +55,14 @@ from phero.infrastructure.db.repositories.network import (
     SqlAlchemyCompanyRepository,
     SqlAlchemyShopRepository,
 )
+from phero.infrastructure.db.repositories.telemetry import SqlAlchemyAgentTelemetryRepository
 from phero.infrastructure.db.session import create_engine, create_session_factory
+from phero.infrastructure.db.uow import SqlAlchemyUnitOfWork
 from phero.infrastructure.logging import configure_logging
+from phero.infrastructure.pipeline_stub import NoopDropoffPipeline
 from phero.infrastructure.sms.console import ConsoleSmsSender
+from phero.infrastructure.storage.image_sanitizer import PillowImageSanitizer
+from phero.infrastructure.storage.local import LocalDiskStorage
 
 
 def _utc_now() -> datetime:
@@ -63,12 +78,19 @@ class Container:
     shop_repo: ShopRepository
     collector_repo: CollectorRepository
     company_repo: CompanyRepository
+    uow_factory: Callable[[], UnitOfWork]
+    telemetry_repo: AgentTelemetryRepository
+    storage: ObjectStorage
+    image_sanitizer: ImageSanitizer
+    pipeline: DropoffPipeline
     password_hasher: PasswordHasher
     otp_hasher: OtpHasher
     token_service: TokenService
     sms_sender: SmsSender
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
     clock: Callable[[], datetime] = _utc_now
+    sse_poll_interval_s: float = 0.25
+    sse_max_polls: int = 120
     _engine: AsyncEngine | None = None
     is_started: bool = False
 
@@ -82,11 +104,18 @@ class Container:
         shop_repo: ShopRepository | None = None,
         collector_repo: CollectorRepository | None = None,
         company_repo: CompanyRepository | None = None,
+        uow_factory: Callable[[], UnitOfWork] | None = None,
+        telemetry_repo: AgentTelemetryRepository | None = None,
+        storage: ObjectStorage | None = None,
+        image_sanitizer: ImageSanitizer | None = None,
+        pipeline: DropoffPipeline | None = None,
         password_hasher: PasswordHasher | None = None,
         otp_hasher: OtpHasher | None = None,
         token_service: TokenService | None = None,
         sms_sender: SmsSender | None = None,
         clock: Callable[[], datetime] = _utc_now,
+        sse_poll_interval_s: float = 0.25,
+        sse_max_polls: int = 120,
     ) -> Container:
         """Build the application container from Settings with optional port overrides."""
         engine: AsyncEngine | None = None
@@ -105,6 +134,23 @@ class Container:
             _get_session_factory()
         )
         resolved_company_repo = company_repo or SqlAlchemyCompanyRepository(_get_session_factory())
+        resolved_telemetry_repo = telemetry_repo or SqlAlchemyAgentTelemetryRepository(
+            _get_session_factory()
+        )
+
+        if uow_factory is not None:
+            resolved_uow_factory = uow_factory
+        else:
+            sf = _get_session_factory()
+
+            def _make_uow() -> UnitOfWork:
+                return SqlAlchemyUnitOfWork(sf)
+
+            resolved_uow_factory = _make_uow
+
+        resolved_storage = storage or LocalDiskStorage(
+            root_dir=Path(tempfile.gettempdir()) / "phero-photos"
+        )
 
         return cls(
             settings=settings,
@@ -112,6 +158,11 @@ class Container:
             shop_repo=resolved_shop_repo,
             collector_repo=resolved_collector_repo,
             company_repo=resolved_company_repo,
+            uow_factory=resolved_uow_factory,
+            telemetry_repo=resolved_telemetry_repo,
+            storage=resolved_storage,
+            image_sanitizer=image_sanitizer or PillowImageSanitizer(),
+            pipeline=pipeline or NoopDropoffPipeline(),
             password_hasher=password_hasher or Argon2PasswordHasher(),
             otp_hasher=otp_hasher or HmacOtpHasher(secret=settings.jwt_secret),
             token_service=token_service
@@ -119,6 +170,8 @@ class Container:
             sms_sender=sms_sender or ConsoleSmsSender(),
             readiness_checks=dict(readiness_checks) if readiness_checks is not None else {},
             clock=clock,
+            sse_poll_interval_s=sse_poll_interval_s,
+            sse_max_polls=sse_max_polls,
             _engine=engine,
         )
 
@@ -218,3 +271,17 @@ class Container:
             auth_repo=self.auth_repo,
             password_hasher=self.password_hasher,
         )
+
+    # Drop-off use cases (BE-05)
+    def submit_dropoff_use_case(self) -> SubmitDropoff:
+        return SubmitDropoff(
+            uow_factory=self.uow_factory,
+            shop_repo=self.shop_repo,
+            collector_repo=self.collector_repo,
+            storage=self.storage,
+            image_sanitizer=self.image_sanitizer,
+            clock=self.clock,
+        )
+
+    def authorize_dropoff_use_case(self) -> AuthorizeDropoffAccess:
+        return AuthorizeDropoffAccess(uow_factory=self.uow_factory)

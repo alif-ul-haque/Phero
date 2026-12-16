@@ -5,18 +5,24 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from phero.application.ports.dropoffs import (
     BrandShareRecord,
+    DropoffImageRecord,
     DropoffRecord,
     IntegrityCheckRecord,
 )
 from phero.domain.errors import ConflictError, NotFoundError
 from phero.domain.values import DropoffStatus, Kg, RewardType, Taka
-from phero.infrastructure.db.orm import DropoffOrm, DropoffShareOrm, IntegrityCheckOrm
+from phero.infrastructure.db.orm import (
+    DropoffImageOrm,
+    DropoffOrm,
+    DropoffShareOrm,
+    IntegrityCheckOrm,
+)
 
 
 def _to_record(row: DropoffOrm) -> DropoffRecord:
@@ -36,6 +42,12 @@ def _to_record(row: DropoffOrm) -> DropoffRecord:
         payout_bdt=Taka(row.payout_bdt) if row.payout_bdt is not None else None,
         commission_bdt=Taka(row.commission_bdt) if row.commission_bdt is not None else None,
         retakes=row.retakes,
+        gps_lat=row.gps_lat,
+        gps_lng=row.gps_lng,
+        gps_distance_m=row.gps_distance_m,
+        exif_taken_at=row.exif_taken_at,
+        captured_at=row.captured_at,
+        agent_thread_id=row.agent_thread_id,
         model_versions=dict(row.model_versions),
     )
 
@@ -64,7 +76,13 @@ class SqlAlchemyDropoffRepository:
                 dropoff.commission_bdt.value if dropoff.commission_bdt is not None else None
             ),
             retakes=dropoff.retakes,
+            gps_lat=dropoff.gps_lat,
+            gps_lng=dropoff.gps_lng,
+            gps_distance_m=dropoff.gps_distance_m,
+            exif_taken_at=dropoff.exif_taken_at,
+            captured_at=dropoff.captured_at,
             idempotency_key=dropoff.idempotency_key,
+            agent_thread_id=dropoff.agent_thread_id,
             model_versions=dict(dropoff.model_versions),
         )
         self._session.add(row)
@@ -79,6 +97,29 @@ class SqlAlchemyDropoffRepository:
                 ) from exc
             raise
         return _to_record(row)
+
+    async def add_images(
+        self,
+        dropoff_id: UUID,
+        images: list[DropoffImageRecord],
+    ) -> None:
+        row = await self._session.get(DropoffOrm, dropoff_id)
+        if row is None:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        for img in images:
+            self._session.add(
+                DropoffImageOrm(
+                    id=img.id,
+                    dropoff_id=dropoff_id,
+                    kind=img.kind,
+                    attempt=img.attempt,
+                    storage_key=img.storage_key,
+                    sha256=img.sha256,
+                    width=img.width,
+                    height=img.height,
+                )
+            )
+        await self._session.flush()
 
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
         row = await self._session.get(DropoffOrm, dropoff_id)
@@ -95,6 +136,10 @@ class SqlAlchemyDropoffRepository:
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
         return _to_record(row) if row is not None else None
+
+    async def next_code(self) -> str:
+        count = (await self._session.execute(select(func.count(DropoffOrm.id)))).scalar_one()
+        return f"D-{count + 1044:04d}"
 
     async def update_decision(
         self,

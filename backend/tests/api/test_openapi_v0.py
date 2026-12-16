@@ -2,15 +2,28 @@
 
 from __future__ import annotations
 
+import io
 from uuid import uuid4
 
 from httpx import ASGITransport, AsyncClient
+from PIL import Image
 
 from phero.config import Settings
 from phero.container import Container
 from phero.presentation.main import create_app
 from tests.fakes.auth import FakeAuthRepository, FakePasswordHasher
+from tests.fakes.dropoffs import FakeDropoffRepository
+from tests.fakes.ledger import FakeLedgerRepository
+from tests.fakes.network import (
+    FakeCollectorRepository,
+    FakeCompanyRepository,
+    FakeShopRepository,
+)
+from tests.fakes.outbox import FakeOutboxRepository
+from tests.fakes.pipeline import FakeAgentTelemetryRepository, FakeDropoffPipeline
 from tests.fakes.sms import FakeSmsSender
+from tests.fakes.storage import FakeObjectStorage
+from tests.fakes.uow import FakeUnitOfWork
 
 EXPECTED_P0_OPERATIONS: set[tuple[str, str]] = {
     ("get", "/healthz"),
@@ -77,13 +90,39 @@ async def test_openapi_v0_exposes_all_p0_paths_and_decimal_string_schemas() -> N
 
 async def test_stub_auth_and_dropoff_flow() -> None:
     settings = Settings(app_env="test", sms_provider="console")
+    dropoffs_repo = FakeDropoffRepository()
+    ledger_repo = FakeLedgerRepository()
+    outbox_repo = FakeOutboxRepository()
+    telemetry = FakeAgentTelemetryRepository()
+
+    def _uow_factory() -> FakeUnitOfWork:
+        return FakeUnitOfWork(dropoffs=dropoffs_repo, ledger=ledger_repo, outbox=outbox_repo)
+
+    pipeline = FakeDropoffPipeline(
+        uow_factory=_uow_factory,
+        telemetry_repo=telemetry,
+        auto_complete=True,
+    )
     container = Container.from_settings(
         settings,
         auth_repo=FakeAuthRepository.with_demo_users(),
+        shop_repo=FakeShopRepository.with_demo_shop(),
+        collector_repo=FakeCollectorRepository.with_demo_collector(),
+        company_repo=FakeCompanyRepository.with_demo_company(),
+        uow_factory=_uow_factory,
+        telemetry_repo=telemetry,
+        storage=FakeObjectStorage(),
+        pipeline=pipeline,
         password_hasher=FakePasswordHasher(),
         sms_sender=FakeSmsSender(),
+        sse_poll_interval_s=0.01,
+        sse_max_polls=10,
     )
     app = create_app(settings=settings, container=container)
+    img_buf = io.BytesIO()
+    Image.new("RGB", (32, 32), color=(40, 140, 90)).save(img_buf, format="JPEG")
+    valid_jpeg = img_buf.getvalue()
+
     async with app.router.lifespan_context(app):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -113,8 +152,8 @@ async def test_stub_auth_and_dropoff_flow() -> None:
                     "idempotency_key": str(uuid4()),
                 },
                 files={
-                    "mat_photo": ("mat.jpg", b"fake-jpeg-bytes", "image/jpeg"),
-                    "scale_photo": ("scale.jpg", b"fake-jpeg-bytes", "image/jpeg"),
+                    "mat_photo": ("mat.jpg", valid_jpeg, "image/jpeg"),
+                    "scale_photo": ("scale.jpg", valid_jpeg, "image/jpeg"),
                 },
             )
             assert submit_resp.status_code == 202

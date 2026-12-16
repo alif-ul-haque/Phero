@@ -70,6 +70,14 @@ class ConflictError(DomainError):
     default_title = "State conflict"
 
 
+class PayloadTooLargeError(DomainError):
+    """Raised when an uploaded file exceeds the configured maximum size."""
+
+    default_status_code = 413
+    default_code = "PAYLOAD_TOO_LARGE"
+    default_title = "Payload too large"
+
+
 class ServiceUnavailableError(DomainError):
     """Raised when a required service or dependency is not ready."""
 

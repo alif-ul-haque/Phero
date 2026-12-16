@@ -12,6 +12,20 @@ from phero.domain.values import DropoffStatus, EprCategory, Kg, RewardType, Taka
 
 
 @dataclass(frozen=True, slots=True)
+class DropoffImageRecord:
+    """Stored mat or scale photo metadata linked to a drop-off."""
+
+    id: UUID
+    dropoff_id: UUID
+    kind: str
+    attempt: int
+    storage_key: str
+    sha256: str
+    width: int | None = None
+    height: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class BrandShareRecord:
     """Attributed (or unattributed when brand_id is None) kg share for a drop-off."""
 
@@ -53,6 +67,12 @@ class DropoffRecord:
     payout_bdt: Taka | None = None
     commission_bdt: Taka | None = None
     retakes: int = 0
+    gps_lat: float | None = None
+    gps_lng: float | None = None
+    gps_distance_m: float | None = None
+    exif_taken_at: datetime | None = None
+    captured_at: datetime | None = None
+    agent_thread_id: str | None = None
     model_versions: dict[str, str] = field(default_factory=dict)
 
 
@@ -61,6 +81,12 @@ class DropoffRepository(Protocol):
 
     async def add(self, dropoff: DropoffRecord) -> DropoffRecord: ...
 
+    async def add_images(
+        self,
+        dropoff_id: UUID,
+        images: list[DropoffImageRecord],
+    ) -> None: ...
+
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None: ...
 
     async def get_by_idempotency_key(
@@ -68,6 +94,8 @@ class DropoffRepository(Protocol):
         shop_id: UUID,
         idempotency_key: str,
     ) -> DropoffRecord | None: ...
+
+    async def next_code(self) -> str: ...
 
     async def update_decision(
         self,
