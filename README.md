@@ -262,7 +262,17 @@ Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles
 | [OpenCV](https://opencv.org) (`opencv-python-headless`) | Finds dark and blurred photos and the mat; compares piles to catch a photo used twice | Apache-2.0 |
 | [NumPy](https://numpy.org) | Image arrays | BSD-3-Clause |
 | [Hypothesis](https://hypothesis.works) | Property tests for the weight split (tests only) | MPL-2.0 |
-| [PyYAML](https://pyyaml.org), types-PyYAML | Reads the detector class list (tests only for now) | MIT, Apache-2.0 |
+| [PyYAML](https://pyyaml.org), types-PyYAML | Reads the detector class list and the training settings | MIT, Apache-2.0 |
+
+### Tools used to train the models
+
+Only the scripts in `ml/` use these. They are installed separately and are not part of the app.
+
+| Name | Use | Licence |
+|---|---|---|
+| [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/), with its weights trained on [COCO](https://cocodataset.org) | Plastic detector | AGPL-3.0 |
+| [PyTorch](https://pytorch.org), torchvision | Training | BSD-3-Clause |
+| [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) | Free graphics cards for the training | Service |
 
 We drew the mockup illustrations (the mat photo, the scale display and the logo) as SVG by hand. None of them is a photo or an AI-generated image.
 
@@ -275,7 +285,7 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 | Claude Code (Anthropic) | Helped write the React mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
-**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`).
+**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), and the dataset and training scripts (`ml/`).
 
 ## License
 
