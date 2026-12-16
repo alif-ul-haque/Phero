@@ -175,7 +175,26 @@ async def test_stub_auth_and_dropoff_flow() -> None:
 
 
 async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
-    app = create_app(settings=Settings(app_env="test"))
+    settings = Settings(app_env="test")
+    dropoffs_repo = FakeDropoffRepository()
+    ledger_repo = FakeLedgerRepository()
+    outbox_repo = FakeOutboxRepository()
+
+    def _uow_factory() -> FakeUnitOfWork:
+        return FakeUnitOfWork(dropoffs=dropoffs_repo, ledger=ledger_repo, outbox=outbox_repo)
+
+    container = Container.from_settings(
+        settings,
+        auth_repo=FakeAuthRepository.with_demo_users(),
+        shop_repo=FakeShopRepository.with_demo_shop(),
+        collector_repo=FakeCollectorRepository.with_demo_collector(),
+        company_repo=FakeCompanyRepository.with_demo_company(),
+        uow_factory=_uow_factory,
+        storage=FakeObjectStorage(),
+        password_hasher=FakePasswordHasher(),
+        sms_sender=FakeSmsSender(),
+    )
+    app = create_app(settings=settings, container=container)
     async with app.router.lifespan_context(app):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
