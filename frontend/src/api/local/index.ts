@@ -8,6 +8,7 @@ import { ApiError, type PheroApi } from "../port";
 import * as db from "./db";
 
 export function createLocalApi(): PheroApi {
+  db.getState(); // load (and on a first visit save) the pilot data at startup, as Round 1 did
   return {
     mode: "local",
     subscribe: db.subscribe,

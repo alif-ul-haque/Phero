@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/state/auth";
-import { useStore } from "@/state/store";
-import { useOtp } from "./Login";
+import { useApi } from "@/api";
+import { errorText } from "@/api/messages";
+import { OTP_ERRORS, useOtp } from "./Login";
 
 export const THANAS = [
   { en: "Mohammadpur", bn: "মোহাম্মদপুর", lat: 23.7662, lng: 90.3571 },
@@ -25,8 +26,10 @@ export default function Signup() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { signIn } = useAuth();
-  const { shopByPhone, registerShop } = useStore();
+  const api = useApi();
   const otp = useOtp();
+  const [registered, setRegistered] = useState(false);
+  const [busy, setBusy] = useState(false);
   const bn = i18n.language === "bn";
 
   const [f, setF] = useState({ name: "", owner: "", phone: "", thana: "Mohammadpur", address: "", bin: false, terms: false });
@@ -53,35 +56,53 @@ export default function Signup() {
     );
   }
 
+  async function run(step: () => Promise<void>) {
+    setBusy(true);
+    try {
+      setError("");
+      await step();
+    } catch (err) {
+      setError(errorText(t, err, { ...OTP_ERRORS, CONFLICT: "su.exists" }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Apply (the shop starts as pending, FR-SHOP-01), then sign in with a one-time code.
+      Same order as the backend: POST /shops is public, the code proves the phone. */
   function send(e: React.FormEvent) {
     e.preventDefault();
     if (!f.name.trim() || !f.owner.trim() || f.phone.replace(/\D/g, "").length < 11 || !f.address.trim() || !f.bin || !f.terms)
       return setError(t("su.error"));
-    if (shopByPhone(f.phone)) return setError(t("su.exists"));
-    setError("");
-    otp.send((c) => t("sms.code", { code: c }));
+    void run(async () => {
+      if (!registered) {
+        const thana = THANAS.find((x) => x.en === f.thana)!;
+        await api.shops.register({
+          name: f.name.trim(),
+          owner: f.owner.trim(),
+          phone: f.phone.trim(),
+          thana: f.thana,
+          address: f.address.trim(),
+          lat: gps?.lat ?? thana.lat,
+          lng: gps?.lng ?? thana.lng,
+        });
+        setRegistered(true);
+      }
+      await otp.send(f.phone);
+    });
   }
 
   function verify(e: React.FormEvent) {
     e.preventDefault();
-    if (code.trim() !== otp.sent) return setError(t("login.badOtp"));
-    const thana = THANAS.find((x) => x.en === f.thana)!;
-    const shop = registerShop({
-      name: f.name.trim(),
-      owner: f.owner.trim(),
-      phone: f.phone.trim(),
-      thana: f.thana,
-      address: f.address.trim(),
-      lat: gps?.lat ?? thana.lat,
-      lng: gps?.lng ?? thana.lng,
+    void run(async () => {
+      signIn(await otp.verify(f.phone, code));
+      navigate("/shop", { replace: true });
     });
-    signIn({ role: "shopkeeper", id: shop.id, name: shop.name });
-    navigate("/shop", { replace: true });
   }
 
   return (
     <AuthSplit wide title={t("auth.signupTitle")} points={[t("auth.s1"), t("auth.s2"), t("auth.s3"), t("auth.s4")]}>
-      {otp.sms && <SmsToast text={otp.sms} onTap={() => setCode(otp.sent ?? "")} onClose={otp.closeSms} />}
+      {otp.sms && <SmsToast text={otp.sms} onTap={() => setCode(otp.shown)} onClose={otp.closeSms} />}
       <h1 className="mb-1 text-2xl font-bold">{t("su.title")}</h1>
       <p className="mb-5 text-muted-foreground">{t("su.sub")}</p>
 
@@ -144,7 +165,7 @@ export default function Signup() {
             </label>
 
             {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full" disabled={busy}>
               {t("su.submit")}
             </Button>
           </form>
@@ -163,7 +184,7 @@ export default function Signup() {
               autoFocus
             />
             {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full" disabled={busy}>
               {t("su.finish")}
             </Button>
           </form>

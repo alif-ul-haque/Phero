@@ -9,12 +9,12 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { useApi, type OtpChallenge } from "@/api";
+import { errorText } from "@/api/messages";
 import { ADMIN } from "@/data/seed";
-import { otpCode } from "@/lib/hash";
 import { cn } from "@/lib/utils";
 import { HOME, useAuth } from "@/state/auth";
-import { useStore } from "@/state/store";
-import type { Role } from "@/state/types";
+import type { Role, Session } from "@/state/types";
 
 const TABS: { role: Role; key: string; Icon: typeof Store }[] = [
   { role: "shopkeeper", key: "login.shop", Icon: Store },
@@ -22,57 +22,80 @@ const TABS: { role: Role; key: string; Icon: typeof Store }[] = [
   { role: "admin", key: "login.admin", Icon: ShieldCheck },
 ];
 
-/** Phone + one-time code. Used by login and by shop sign-up. */
+/** Phone + one-time code through the PheroApi port. Used by login and by shop sign-up.
+    When no real SMS goes out (local mode, or the backend's console SMS), the code is shown in an
+    on-screen SMS that fills the field when tapped (FR-AUTH-05). */
 export function useOtp() {
-  const [sent, setSent] = useState<string | null>(null); // the code we "sent"
+  const api = useApi();
+  const { t } = useTranslation();
+  const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [sms, setSms] = useState<string | null>(null);
   return {
-    sent,
+    sent: challenge !== null,
+    /** The code shown in the on-screen SMS, if any */
+    shown: challenge?.simulatedCode ?? "",
     sms,
-    send(message: (code: string) => string) {
-      const code = otpCode();
-      setSent(code);
-      setSms(message(code));
-      return code;
+    async send(phone: string) {
+      const ch = await api.auth.requestOtp(phone);
+      setChallenge(ch);
+      setSms(ch.simulatedCode ? t("sms.code", { code: ch.simulatedCode }) : null);
     },
+    verify: (phone: string, code: string) => api.auth.verifyOtp(phone, code, challenge!),
     closeSms: () => setSms(null),
     reset: () => {
-      setSent(null);
+      setChallenge(null);
       setSms(null);
     },
   };
 }
 
+/** Messages for the sign-in error codes of both adapters */
+export const OTP_ERRORS: Record<string, string> = {
+  SHOP_NOT_FOUND: "login.noShop",
+  INVALID_CREDENTIALS: "login.noShop", // the backend's answer for an unknown shopkeeper phone
+  SHOP_REJECTED: "login.rejectedShop",
+  OTP_INVALID: "login.badOtp",
+  OTP_CONSUMED: "login.otpExpired",
+  OTP_EXPIRED: "login.otpExpired",
+  OTP_MAX_ATTEMPTS: "login.otpTooMany",
+};
+
 /** Filled in when a pilot test account is chosen. */
 type Prefill = { phone?: string; email?: string; password?: string };
 
-function ShopLogin({ onDone, prefill }: { onDone: (id: string, name: string) => void; prefill?: Prefill }) {
+function ShopLogin({ onDone, prefill }: { onDone: (s: Session) => void; prefill?: Prefill }) {
   const { t } = useTranslation();
-  const { shopByPhone } = useStore();
   const otp = useOtp();
   const [phone, setPhone] = useState(prefill?.phone ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function run(step: () => Promise<void>) {
+    setBusy(true);
+    try {
+      setError("");
+      await step();
+    } catch (err) {
+      setError(errorText(t, err, OTP_ERRORS));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function send(e: React.FormEvent) {
     e.preventDefault();
-    const shop = shopByPhone(phone);
-    if (!shop) return setError(t("login.noShop"));
-    if (shop.status === "rejected") return setError(t("login.rejectedShop"));
-    setError("");
-    otp.send((c) => t("sms.code", { code: c }));
+    void run(() => otp.send(phone));
   }
 
   function verify(e: React.FormEvent) {
     e.preventDefault();
-    if (code.trim() !== otp.sent) return setError(t("login.badOtp"));
-    const shop = shopByPhone(phone)!;
-    onDone(shop.id, shop.name);
+    void run(async () => onDone(await otp.verify(phone, code)));
   }
 
   return (
     <>
-      {otp.sms && <SmsToast text={otp.sms} onTap={() => setCode(otp.sent ?? "")} onClose={otp.closeSms} />}
+      {otp.sms && <SmsToast text={otp.sms} onTap={() => setCode(otp.shown)} onClose={otp.closeSms} />}
       {!otp.sent ? (
         <form onSubmit={send} className="space-y-4" noValidate>
           <div>
@@ -80,7 +103,7 @@ function ShopLogin({ onDone, prefill }: { onDone: (id: string, name: string) => 
             <PhoneInput id="phone" value={phone} onValueChange={setPhone} autoFocus={!prefill} />
           </div>
           {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-          <Button type="submit" className="w-full" autoFocus={!!prefill}>
+          <Button type="submit" className="w-full" autoFocus={!!prefill} disabled={busy}>
             {t("login.sendOtp")}
           </Button>
         </form>
@@ -101,7 +124,7 @@ function ShopLogin({ onDone, prefill }: { onDone: (id: string, name: string) => 
             />
           </div>
           {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="w-full" disabled={busy}>
             {t("login.verify")}
           </Button>
           <button
@@ -121,23 +144,28 @@ function ShopLogin({ onDone, prefill }: { onDone: (id: string, name: string) => 
   );
 }
 
-function EmailLogin({ role, onDone, prefill }: { role: "brand" | "admin"; onDone: (id: string, name: string) => void; prefill?: Prefill }) {
+function EmailLogin({ role, onDone, prefill }: { role: "brand" | "admin"; onDone: (s: Session) => void; prefill?: Prefill }) {
   const { t } = useTranslation();
-  const { brands } = useStore();
+  const api = useApi();
   const [email, setEmail] = useState(prefill?.email ?? "");
   const [password, setPassword] = useState(prefill?.password ?? "");
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const em = email.trim().toLowerCase();
-    if (role === "admin") {
-      if (em === ADMIN.email && password === ADMIN.password) return onDone(ADMIN.id, ADMIN.name);
-    } else {
-      const b = brands.find((x) => x.email.toLowerCase() === em && x.password === password);
-      if (b) return onDone(b.id, b.company);
+    setBusy(true);
+    try {
+      const s = await api.auth.login(email, password);
+      // Each tab accepts only its own role, as in Round 1
+      if (s.role !== role) return setError(t("login.badCreds"));
+      setError("");
+      onDone(s);
+    } catch (err) {
+      setError(errorText(t, err, { INVALID_CREDENTIALS: "login.badCreds" }));
+    } finally {
+      setBusy(false);
     }
-    setError(true);
   }
 
   return (
@@ -150,8 +178,8 @@ function EmailLogin({ role, onDone, prefill }: { role: "brand" | "admin"; onDone
         <Label htmlFor="password">{t("login.password")}</Label>
         <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
-      {error && <p className="text-sm font-semibold text-danger">{t("login.badCreds")}</p>}
-      <Button type="submit" className="w-full" autoFocus={!!prefill}>
+      {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+      <Button type="submit" className="w-full" autoFocus={!!prefill} disabled={busy}>
         {t("login.submit")}
       </Button>
       <p className="flex gap-1.5 text-[13px] text-muted-foreground">
@@ -172,9 +200,9 @@ export default function Login() {
   const [pick, setPick] = useState<{ role: Role; fill: Prefill; n: number } | null>(null);
   const prefill = pick?.role === role ? pick.fill : undefined;
 
-  const done = (r: Role) => (id: string, name: string) => {
-    signIn({ role: r, id, name });
-    navigate(next && next.startsWith(HOME[r]) ? next : HOME[r], { replace: true });
+  const done = (s: Session) => {
+    signIn(s);
+    navigate(next && next.startsWith(HOME[s.role]) ? next : HOME[s.role], { replace: true });
   };
 
   return (
@@ -202,9 +230,9 @@ export default function Login() {
 
       <Card>
         {role === "shopkeeper" ? (
-          <ShopLogin key={`shop-${pick?.n ?? 0}`} prefill={prefill} onDone={done("shopkeeper")} />
+          <ShopLogin key={`shop-${pick?.n ?? 0}`} prefill={prefill} onDone={done} />
         ) : (
-          <EmailLogin key={`${role}-${pick?.n ?? 0}`} role={role} prefill={prefill} onDone={done(role)} />
+          <EmailLogin key={`${role}-${pick?.n ?? 0}`} role={role} prefill={prefill} onDone={done} />
         )}
       </Card>
 
