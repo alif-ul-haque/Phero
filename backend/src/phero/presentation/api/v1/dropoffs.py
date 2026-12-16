@@ -59,7 +59,6 @@ _SSE_TERMINAL_OR_PAUSED: frozenset[DomainDropoffStatus] = frozenset(
         DomainDropoffStatus.RETAKE_REQUESTED,
         DomainDropoffStatus.HELD,
         DomainDropoffStatus.BLOCKED,
-        DomainDropoffStatus.APPROVED,
         DomainDropoffStatus.PAID,
         DomainDropoffStatus.PAYOUT_FAILED,
         DomainDropoffStatus.REJECTED,
@@ -269,6 +268,7 @@ async def stream_dropoff_events(
 
     async def _event_stream() -> AsyncIterator[str]:
         last_step_id = 0
+        settled = False
         for _ in range(container.sse_max_polls):
             steps = await container.telemetry_repo.list_steps_for_dropoff(
                 dropoff_id,
@@ -288,6 +288,11 @@ async def stream_dropoff_events(
                 current = await uow.dropoffs.get(dropoff_id)
 
             if current is not None and current.status in _SSE_TERMINAL_OR_PAUSED:
+                if steps or not settled:
+                    # The status is saved before the last steps are: read until nothing is new.
+                    settled = True
+                    await asyncio.sleep(container.sse_poll_interval_s)
+                    continue
                 decision_payload = {
                     "status": current.status.value,
                     "reasons": list(current.reasons),

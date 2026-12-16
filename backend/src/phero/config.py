@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     plausibility_max: Decimal = Decimal("1.8")
     full_batch_max_kg: Decimal = Decimal("1.5")
     unknown_share_warn: Decimal = Decimal("0.60")
+    # PROVISIONAL: set on generated images, not on real shop photos yet
+    quality_sharpness_min: float = Field(default=60.0, ge=0)
+    quality_brightness_min: float = Field(default=45.0, ge=0, le=255)
     phash_block_max: int = Field(default=6, ge=0)
     phash_hold_max: int = Field(default=12, ge=0)
     anomaly_hold: Decimal = Decimal("0.70")

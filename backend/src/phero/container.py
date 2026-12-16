@@ -64,6 +64,17 @@ from phero.application.use_cases.reviews import (
     SubmitRetake,
 )
 from phero.config import Settings
+from phero.domain.services.plausibility import PlausibilityLimits
+from phero.infrastructure.ai.agent.dropoff import DropoffNodes, DropoffRules
+from phero.infrastructure.ai.agent.executor import DropoffAgentExecutor
+from phero.infrastructure.ai.agent.memory import postgres_checkpointer
+from phero.infrastructure.ai.models.not_ready import (
+    BrandRecognizerNotReady,
+    DetectorNotReady,
+    IntegrityCheckerNotReady,
+)
+from phero.infrastructure.ai.tools.quality import OpenCvQualityGate
+from phero.infrastructure.ai.tools.weights import SqlWeightTableSource
 from phero.infrastructure.auth import Argon2PasswordHasher, HmacOtpHasher, PyJwtTokenService
 from phero.infrastructure.db.repositories.auth import SqlAlchemyAuthRepository
 from phero.infrastructure.db.repositories.dropoff_queries import (
@@ -78,6 +89,7 @@ from phero.infrastructure.db.repositories.network import (
     SqlAlchemyShopRepository,
 )
 from phero.infrastructure.db.repositories.telemetry import SqlAlchemyAgentTelemetryRepository
+from phero.infrastructure.db.run_lock import PostgresRunLock
 from phero.infrastructure.db.session import create_engine, create_session_factory
 from phero.infrastructure.db.uow import SqlAlchemyUnitOfWork
 from phero.infrastructure.logging import configure_logging
@@ -125,6 +137,7 @@ class Container:
     sse_poll_interval_s: float = 0.25
     sse_max_polls: int = 120
     _engine: AsyncEngine | None = None
+    _agent: DropoffAgentExecutor | None = None
     is_started: bool = False
 
     @classmethod
@@ -234,7 +247,7 @@ class Container:
         else:
             resolved_sms = ConsoleSmsSender()
 
-        return cls(
+        container = cls(
             settings=settings,
             auth_repo=resolved_auth_repo,
             shop_repo=resolved_shop_repo,
@@ -259,6 +272,53 @@ class Container:
             sse_max_polls=sse_max_polls,
             _engine=engine,
         )
+        # The agent saves its memory in PostgreSQL, so containers built on fakes keep the stub.
+        if pipeline is None and uow_factory is None and settings.app_env != "test":
+            container._use_dropoff_agent(_get_session_factory())
+        return container
+
+    def _use_dropoff_agent(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        """Replace the pipeline stub with the LangGraph agent (AG-03)."""
+        assert self._engine is not None
+        settings = self.settings
+        nodes = DropoffNodes(
+            quality_gate=OpenCvQualityGate(
+                self.storage,
+                sharpness_min=settings.quality_sharpness_min,
+                brightness_min=settings.quality_brightness_min,
+            ),
+            detector=DetectorNotReady(),
+            brand_recognizer=BrandRecognizerNotReady(),
+            weight_tables=SqlWeightTableSource(session_factory),
+            integrity_checker=IntegrityCheckerNotReady(),
+            uow_factory=self.uow_factory,
+            execute_payout=self.execute_payout_use_case(),
+            rules=DropoffRules(
+                max_retakes=settings.max_retakes,
+                plausibility=PlausibilityLimits(
+                    min_ratio=settings.plausibility_min,
+                    max_ratio=settings.plausibility_max,
+                    full_batch_max_kg=settings.full_batch_max_kg,
+                ),
+                unknown_share_warn=settings.unknown_share_warn,
+            ),
+            clock=self.clock,
+        )
+        self._agent = DropoffAgentExecutor(
+            nodes=nodes,
+            open_memory=lambda: postgres_checkpointer(settings.database_url),
+            uow_factory=self.uow_factory,
+            shop_repo=self.shop_repo,
+            collector_repo=self.collector_repo,
+            recorder=SqlAlchemyAgentTelemetryRepository(session_factory),
+            lock=PostgresRunLock(self._engine),
+        )
+        self.pipeline = self._agent
+
+    def start_agent_recovery(self) -> None:
+        """Continue drop-offs that a restart cut off. Called by the API, not by the worker."""
+        if self._agent is not None:
+            self._agent.start_sweeper()
 
     async def startup(self) -> None:
         """Initialize long-lived resources."""
@@ -268,6 +328,8 @@ class Container:
     async def shutdown(self) -> None:
         """Release long-lived resources cleanly."""
         self.is_started = False
+        if self._agent is not None:
+            await self._agent.close()
         if self._engine is not None:
             await self._engine.dispose()
 

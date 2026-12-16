@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
@@ -131,30 +132,21 @@ class SqlAlchemyDropoffRepository:
         stmt = (
             select(DropoffImageOrm)
             .where(DropoffImageOrm.dropoff_id == dropoff_id)
-            .order_by(DropoffImageOrm.attempt.asc(), DropoffImageOrm.created_at.asc())
+            .order_by(DropoffImageOrm.kind, DropoffImageOrm.attempt)
         )
-        rows = (await self._session.execute(stmt)).scalars().all()
         return [
             DropoffImageRecord(
-                id=img.id,
-                dropoff_id=img.dropoff_id,
-                kind=img.kind,
-                attempt=img.attempt,
-                storage_key=img.storage_key,
-                sha256=img.sha256,
-                width=img.width,
-                height=img.height,
-                phash_masked=img.phash_masked,
+                id=row.id,
+                dropoff_id=row.dropoff_id,
+                kind=row.kind,
+                attempt=row.attempt,
+                storage_key=row.storage_key,
+                sha256=row.sha256,
+                width=row.width,
+                height=row.height,
             )
-            for img in rows
+            for row in (await self._session.execute(stmt)).scalars()
         ]
-
-    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
-        img = await self._session.get(DropoffImageOrm, image_id)
-        if img is None:
-            raise NotFoundError(f"Dropoff image not found: {image_id}")
-        img.phash_masked = phash_masked
-        await self._session.flush()
 
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
         row = await self._session.get(DropoffOrm, dropoff_id)
@@ -171,6 +163,34 @@ class SqlAlchemyDropoffRepository:
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
         return _to_record(row) if row is not None else None
+
+    async def list_unfinished(self, *, limit: int = 20) -> list[UUID]:
+        stmt = (
+            select(DropoffOrm.id)
+            .where(
+                DropoffOrm.status.in_(
+                    [
+                        DropoffStatus.RECEIVED.value,
+                        DropoffStatus.PROCESSING.value,
+                        DropoffStatus.APPROVED.value,
+                    ]
+                ),
+                DropoffOrm.seed.is_(False),
+            )
+            .order_by(DropoffOrm.received_at)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars())
+
+    async def mark_processing(self, dropoff_id: UUID) -> None:
+        await self._session.execute(
+            update(DropoffOrm)
+            .where(
+                DropoffOrm.id == dropoff_id,
+                DropoffOrm.status == DropoffStatus.RECEIVED.value,
+            )
+            .values(status=DropoffStatus.PROCESSING.value)
+        )
 
     async def next_code(self) -> str:
         count = (await self._session.execute(select(func.count(DropoffOrm.id)))).scalar_one()
@@ -247,59 +267,58 @@ class SqlAlchemyDropoffRepository:
 
     async def save_detections(
         self,
-        dropoff_id: UUID,
+        image_id: UUID,
         detections: list[DetectionRecord],
     ) -> None:
-        row = await self._session.get(DropoffOrm, dropoff_id)
-        if row is None:
-            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
-        for det in detections:
+        await self._session.execute(delete(DetectionOrm).where(DetectionOrm.image_id == image_id))
+        for item in detections:
+            x1, y1, x2, y2 = item.box
             self._session.add(
                 DetectionOrm(
-                    id=det.id,
-                    image_id=det.image_id,
-                    cls=det.cls,
-                    conf=det.conf,
-                    x1=det.x1,
-                    y1=det.y1,
-                    x2=det.x2,
-                    y2=det.y2,
-                    brand_id=det.brand_id,
-                    sku_id=det.sku_id,
-                    brand_conf=det.brand_conf,
-                    brand_source=det.brand_source,
-                    model_version=det.model_version,
+                    image_id=image_id,
+                    cls=item.cls,
+                    conf=item.conf,
+                    x1=x1,
+                    y1=y1,
+                    x2=x2,
+                    y2=y2,
+                    brand_id=item.brand_id,
+                    brand_conf=item.brand_conf,
+                    brand_source=item.brand_source,
+                    model_version=item.model_version,
                 )
             )
         await self._session.flush()
 
-    async def mark_processing(
+    async def save_analysis(
         self,
         dropoff_id: UUID,
         *,
-        agent_thread_id: str | None = None,
-    ) -> DropoffRecord:
+        expected_kg: Decimal | None,
+        anomaly_score: float | None,
+        model_versions: dict[str, str],
+    ) -> None:
         row = await self._session.get(DropoffOrm, dropoff_id)
         if row is None:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
-        row.status = DropoffStatus.PROCESSING.value
-        if agent_thread_id is not None:
-            row.agent_thread_id = agent_thread_id
+        row.expected_kg = expected_kg
+        row.anomaly_score = anomaly_score
+        row.model_versions = dict(model_versions)
         await self._session.flush()
-        return _to_record(row)
 
-    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
-        stmt = (
-            update(ShopOrm)
-            .where(ShopOrm.id == shop_id)
-            .values(bin_current_kg=ShopOrm.bin_current_kg + delta_kg.value)
-            .returning(ShopOrm.bin_current_kg)
+    async def find_review(self, dropoff_id: UUID) -> ReviewRecord | None:
+        stmt = select(ReviewOrm).where(ReviewOrm.dropoff_id == dropoff_id)
+        row = (await self._session.execute(stmt)).scalar_one_or_none()
+        if row is None:
+            return None
+        return ReviewRecord(
+            id=row.id,
+            dropoff_id=row.dropoff_id,
+            reviewer_id=row.reviewer_id,
+            decision=row.decision,
+            note=row.note,
+            decided_at=row.decided_at,
         )
-        new_kg = (await self._session.execute(stmt)).scalar_one_or_none()
-        if new_kg is None:
-            raise NotFoundError(f"Shop not found: {shop_id}")
-        await self._session.flush()
-        return Kg(new_kg)
 
     async def save_review(self, review: ReviewRecord) -> ReviewRecord:
         row = ReviewOrm(

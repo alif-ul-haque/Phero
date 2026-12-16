@@ -1,8 +1,11 @@
-"""In-memory fakes for AgentTelemetryRepository and DropoffPipeline."""
+"""In-memory fakes for agent telemetry, the run lock and DropoffPipeline."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -14,15 +17,62 @@ from phero.domain.errors import NotFoundError
 from phero.domain.values import DropoffStatus, Taka
 
 
+@dataclass
+class FakeAgentRun:
+    """One row of agent_runs."""
+
+    entity_id: UUID
+    status: str = "running"
+    outcome: str | None = None
+    error: str | None = None
+
+
 class FakeAgentTelemetryRepository:
-    """In-memory agent_runs and agent_steps store conforming to AgentTelemetryRepository."""
+    """In-memory agent_runs and agent_steps; implements both telemetry ports."""
 
     def __init__(self) -> None:
-        self._runs: dict[UUID, dict[str, Any]] = {}
-        self._steps_by_run: dict[UUID, list[AgentStepRecord]] = {}
+        self.runs: dict[UUID, FakeAgentRun] = {}
+        self._steps: dict[UUID, list[AgentStepRecord]] = {}
         self._next_id = 0
 
-    async def start_run(
+    async def start_run(self, *, graph: str, thread_id: str, entity_id: UUID) -> UUID:
+        for run in self.runs.values():
+            if run.entity_id == entity_id and run.status == "running":
+                run.status = "interrupted"
+        run_id = uuid4()
+        self.runs[run_id] = FakeAgentRun(entity_id=entity_id)
+        return run_id
+
+    async def add_step(
+        self,
+        run_id: UUID,
+        *,
+        node: str,
+        started_at: datetime,
+        duration_ms: int,
+        ok: bool,
+        summary: dict[str, Any],
+    ) -> None:
+        self.record_step(
+            self.runs[run_id].entity_id,
+            node=node,
+            duration_ms=duration_ms,
+            ok=ok,
+            summary=summary,
+        )
+
+    async def finish_run(
+        self,
+        run_id: UUID,
+        *,
+        status: str,
+        outcome: str | None = None,
+        error: str | None = None,
+    ) -> None:
+        run = self.runs[run_id]
+        run.status, run.outcome, run.error = status, outcome, error
+
+    def record_step(
         self,
         *,
         graph: str,
@@ -103,6 +153,27 @@ class FakeAgentTelemetryRepository:
     def get_run(self, run_id: UUID) -> dict[str, Any] | None:
         run = self._runs.get(run_id)
         return dict(run) if run is not None else None
+
+
+class FakeRunLock:
+    """One lock per drop-off inside this process."""
+
+    def __init__(self) -> None:
+        self.held: set[UUID] = set()
+
+    @asynccontextmanager
+    async def hold(self, entity_id: UUID, *, wait_s: float) -> AsyncIterator[bool]:
+        deadline = asyncio.get_running_loop().time() + wait_s
+        while entity_id in self.held:
+            if asyncio.get_running_loop().time() >= deadline:
+                yield False
+                return
+            await asyncio.sleep(0.005)
+        self.held.add(entity_id)
+        try:
+            yield True
+        finally:
+            self.held.discard(entity_id)
 
 
 class FakeDropoffPipeline:

@@ -6,6 +6,7 @@ import copy
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from phero.application.ports.dropoffs import (
@@ -28,8 +29,8 @@ _DropoffSnapshot = tuple[
     dict[UUID, list[IntegrityCheckRecord]],
     dict[UUID, list[DetectionRecord]],
     dict[UUID, ReviewRecord],
-    dict[UUID, Kg],
-    dict[UUID, ShopRecord] | None,
+    dict[UUID, list[DetectionRecord]],
+    dict[UUID, dict[str, Any]],
 ]
 
 
@@ -44,7 +45,8 @@ class FakeDropoffRepository:
         self._checks: dict[UUID, list[IntegrityCheckRecord]] = {}
         self._detections: dict[UUID, list[DetectionRecord]] = {}
         self._reviews: dict[UUID, ReviewRecord] = {}
-        self._shop_bins: dict[UUID, Kg] = {}
+        self._detections: dict[UUID, list[DetectionRecord]] = {}
+        self._analysis: dict[UUID, dict[str, Any]] = {}
         self._code_counter = 1043
 
     def snapshot(self) -> _DropoffSnapshot:
@@ -56,8 +58,8 @@ class FakeDropoffRepository:
             copy.deepcopy(self._checks),
             copy.deepcopy(self._detections),
             copy.deepcopy(self._reviews),
-            copy.deepcopy(self._shop_bins),
-            shops_snap,
+            copy.deepcopy(self._detections),
+            copy.deepcopy(self._analysis),
         )
 
     def restore(self, snapshot: _DropoffSnapshot) -> None:
@@ -66,13 +68,10 @@ class FakeDropoffRepository:
             self._images,
             self._shares,
             self._checks,
-            self._detections,
             self._reviews,
-            self._shop_bins,
-            shops_snap,
+            self._detections,
+            self._analysis,
         ) = snapshot
-        if self._shops is not None and shops_snap is not None:
-            self._shops._shops = shops_snap
 
     async def add(self, dropoff: DropoffRecord) -> DropoffRecord:
         existing = await self.get_by_idempotency_key(dropoff.shop_id, dropoff.idempotency_key)
@@ -94,18 +93,36 @@ class FakeDropoffRepository:
         self._images.setdefault(dropoff_id, []).extend(images)
 
     async def list_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
-        imgs = list(self._images.get(dropoff_id, []))
-        imgs.sort(key=lambda i: i.attempt)
-        return imgs
+        return sorted(self.get_images(dropoff_id), key=lambda i: (i.kind, i.attempt))
 
-    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
-        for dropoff_id, imgs in self._images.items():
-            for idx, img in enumerate(imgs):
-                if img.id == image_id:
-                    imgs[idx] = replace(img, phash_masked=phash_masked)
-                    self._images[dropoff_id] = imgs
-                    return
-        raise NotFoundError(f"Dropoff image not found: {image_id}")
+    async def list_unfinished(self, *, limit: int = 20) -> list[UUID]:
+        working = (DropoffStatus.RECEIVED, DropoffStatus.PROCESSING, DropoffStatus.APPROVED)
+        rows = [d for d in self._dropoffs.values() if d.status in working]
+        return [d.id for d in sorted(rows, key=lambda d: d.received_at)][:limit]
+
+    async def mark_processing(self, dropoff_id: UUID) -> None:
+        record = self._dropoffs.get(dropoff_id)
+        if record is not None and record.status is DropoffStatus.RECEIVED:
+            self._dropoffs[dropoff_id] = replace(record, status=DropoffStatus.PROCESSING)
+
+    async def save_detections(self, image_id: UUID, detections: list[DetectionRecord]) -> None:
+        self._detections[image_id] = list(detections)
+
+    async def save_analysis(
+        self,
+        dropoff_id: UUID,
+        *,
+        expected_kg: Decimal | None,
+        anomaly_score: float | None,
+        model_versions: dict[str, str],
+    ) -> None:
+        self._dropoffs[dropoff_id] = replace(
+            self._dropoffs[dropoff_id], model_versions=dict(model_versions)
+        )
+        self._analysis[dropoff_id] = {"expected_kg": expected_kg, "anomaly_score": anomaly_score}
+
+    async def find_review(self, dropoff_id: UUID) -> ReviewRecord | None:
+        return self._reviews.get(dropoff_id)
 
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
         return self._dropoffs.get(dropoff_id)
@@ -235,6 +252,14 @@ class FakeDropoffRepository:
 
     def get_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
         return list(self._images.get(dropoff_id, []))
+
+    def get_detections(self, dropoff_id: UUID) -> list[DetectionRecord]:
+        return [
+            d for image in self.get_images(dropoff_id) for d in self._detections.get(image.id, [])
+        ]
+
+    def get_analysis(self, dropoff_id: UUID) -> dict[str, Any]:
+        return dict(self._analysis.get(dropoff_id, {}))
 
     def get_shares(self, dropoff_id: UUID) -> list[BrandShareRecord]:
         return list(self._shares.get(dropoff_id, []))

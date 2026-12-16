@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
@@ -43,6 +44,42 @@ class AgentStepRecord:
     duration_ms: int
     ok: bool
     summary: dict[str, Any]
+
+
+class AgentRunRecorder(Protocol):
+    """Writes `agent_runs` and `agent_steps` while an agent works (FR-OPS-02)."""
+
+    async def start_run(self, *, graph: str, thread_id: str, entity_id: UUID) -> UUID:
+        """Open a run. A run of the same thread still marked running was cut off: close it."""
+        ...
+
+    async def add_step(
+        self,
+        run_id: UUID,
+        *,
+        node: str,
+        started_at: datetime,
+        duration_ms: int,
+        ok: bool,
+        summary: dict[str, Any],
+    ) -> None: ...
+
+    async def finish_run(
+        self,
+        run_id: UUID,
+        *,
+        status: str,
+        outcome: str | None = None,
+        error: str | None = None,
+    ) -> None: ...
+
+
+class RunLock(Protocol):
+    """Lets only one process work on a drop-off at a time."""
+
+    def hold(self, entity_id: UUID, *, wait_s: float) -> AbstractAsyncContextManager[bool]:
+        """Enter with True when the lock is ours, or False if it stayed busy for `wait_s`."""
+        ...
 
 
 class AgentTelemetryRepository(Protocol):
