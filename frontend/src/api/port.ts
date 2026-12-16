@@ -47,7 +47,8 @@ export type ApiErrorCode =
   | "SHOP_NOT_APPROVED"
   | "SHOP_NOT_FOUND"
   | "SHOP_REJECTED"
-  | "NETWORK_ERROR";
+  | "NETWORK_ERROR"
+  | "NOT_IMPLEMENTED";
 
 export class ApiError extends Error {
   constructor(
