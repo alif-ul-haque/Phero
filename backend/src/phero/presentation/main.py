@@ -31,6 +31,7 @@ def create_app(
         app.state.settings = resolved_settings
         app.state.container = resolved_container
         await resolved_container.startup()
+        resolved_container.start_agent_recovery()
         try:
             yield
         finally:
