@@ -22,6 +22,7 @@ from phero.application.ports.network import (
     CompanyRepository,
     ShopRepository,
 )
+from phero.application.ports.payout import PayoutProvider
 from phero.application.ports.pipeline import (
     AgentTelemetryRepository,
     DropoffPipeline,
@@ -54,6 +55,12 @@ from phero.application.use_cases.network import (
     ListAdminShops,
     RegisterCollector,
 )
+from phero.application.use_cases.payouts import ExecutePayout
+from phero.application.use_cases.reviews import (
+    ListHeldReviews,
+    ReviewDropoff,
+    SubmitRetake,
+)
 from phero.config import Settings
 from phero.infrastructure.auth import Argon2PasswordHasher, HmacOtpHasher, PyJwtTokenService
 from phero.infrastructure.db.repositories.auth import SqlAlchemyAuthRepository
@@ -69,6 +76,12 @@ from phero.infrastructure.db.repositories.telemetry import SqlAlchemyAgentTeleme
 from phero.infrastructure.db.session import create_engine, create_session_factory
 from phero.infrastructure.db.uow import SqlAlchemyUnitOfWork
 from phero.infrastructure.logging import configure_logging
+from phero.infrastructure.payout import (
+    BkashSandboxPayoutProvider,
+    CompositePayoutProvider,
+    SimulatedPayoutProvider,
+    VoucherPayoutProvider,
+)
 from phero.infrastructure.pipeline_stub import NoopDropoffPipeline
 from phero.infrastructure.sms.console import ConsoleSmsSender
 from phero.infrastructure.storage.image_sanitizer import PillowImageSanitizer
@@ -99,6 +112,7 @@ class Container:
     otp_hasher: OtpHasher
     token_service: TokenService
     sms_sender: SmsSender
+    payout_provider: PayoutProvider
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
     clock: Callable[[], datetime] = _utc_now
     sse_poll_interval_s: float = 0.25
@@ -126,6 +140,7 @@ class Container:
         otp_hasher: OtpHasher | None = None,
         token_service: TokenService | None = None,
         sms_sender: SmsSender | None = None,
+        payout_provider: PayoutProvider | None = None,
         clock: Callable[[], datetime] = _utc_now,
         sse_poll_interval_s: float = 0.25,
         sse_max_polls: int = 120,
@@ -178,6 +193,25 @@ class Container:
                 secret_key=settings.s3_secret_key,
             )
 
+        if payout_provider is not None:
+            resolved_payout: PayoutProvider = payout_provider
+        else:
+            mobile_provider: PayoutProvider = (
+                BkashSandboxPayoutProvider(
+                    base_url=settings.bkash_base_url,
+                    app_key=settings.bkash_app_key,
+                    app_secret=settings.bkash_app_secret,
+                    username=settings.bkash_username,
+                    password=settings.bkash_password,
+                )
+                if settings.payout_provider == "bkash_sandbox"
+                else SimulatedPayoutProvider()
+            )
+            resolved_payout = CompositePayoutProvider(
+                mobile_money_provider=mobile_provider,
+                voucher_provider=VoucherPayoutProvider(),
+            )
+
         return cls(
             settings=settings,
             auth_repo=resolved_auth_repo,
@@ -195,6 +229,7 @@ class Container:
             token_service=token_service
             or PyJwtTokenService(secret=settings.jwt_secret, clock=clock),
             sms_sender=sms_sender or ConsoleSmsSender(),
+            payout_provider=resolved_payout,
             readiness_checks=dict(readiness_checks) if readiness_checks is not None else {},
             clock=clock,
             sse_poll_interval_s=sse_poll_interval_s,
@@ -329,3 +364,29 @@ class Container:
 
     def get_admin_overview_use_case(self) -> GetAdminOverview:
         return GetAdminOverview(query_repo=self.dropoff_query_repo, clock=self.clock)
+
+    # Human review & retake use cases (BE-08)
+    def list_held_reviews_use_case(self) -> ListHeldReviews:
+        return ListHeldReviews(query_repo=self.dropoff_query_repo, storage=self.storage)
+
+    def review_dropoff_use_case(self) -> ReviewDropoff:
+        return ReviewDropoff(uow_factory=self.uow_factory, clock=self.clock)
+
+    def submit_retake_use_case(self) -> SubmitRetake:
+        return SubmitRetake(
+            uow_factory=self.uow_factory,
+            storage=self.storage,
+            image_sanitizer=self.image_sanitizer,
+            max_retakes=self.settings.max_retakes,
+        )
+
+    # Payout use case (BE-09)
+    def execute_payout_use_case(self) -> ExecutePayout:
+        return ExecutePayout(
+            uow_factory=self.uow_factory,
+            collector_repo=self.collector_repo,
+            payout_provider=self.payout_provider,
+            payout_tk_per_kg=self.settings.payout_tk_per_kg,
+            commission_tk_per_kg=self.settings.commission_tk_per_kg,
+            clock=self.clock,
+        )

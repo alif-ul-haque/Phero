@@ -49,6 +49,18 @@ class IntegrityCheckRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class ReviewRecord:
+    """Human-in-the-loop admin review decision on a held drop-off (FR-DEC-03)."""
+
+    id: UUID
+    dropoff_id: UUID
+    reviewer_id: UUID
+    decision: str
+    note: str
+    decided_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class DropoffRecord:
     """Application-layer snapshot of a persisted drop-off."""
 
@@ -119,3 +131,13 @@ class DropoffRepository(Protocol):
         dropoff_id: UUID,
         checks: list[IntegrityCheckRecord],
     ) -> None: ...
+
+    async def save_review(self, review: ReviewRecord) -> ReviewRecord: ...
+
+    async def record_retake(
+        self,
+        dropoff_id: UUID,
+        *,
+        image: DropoffImageRecord,
+        exif_taken_at: datetime | None = None,
+    ) -> DropoffRecord: ...

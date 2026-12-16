@@ -21,7 +21,7 @@ from phero.container import Container
 from phero.domain.values import DropoffStatus as DomainDropoffStatus
 from phero.domain.values import RewardType as DomainRewardType
 from phero.domain.values import UserRole
-from phero.presentation.deps import get_container, optional_bearer_token, require_roles
+from phero.presentation.deps import get_container, require_roles
 from phero.presentation.schemas.common import (
     PROBLEM_RESPONSES,
     BrandSource,
@@ -368,15 +368,24 @@ async def list_dropoffs(
 )
 async def submit_retake(
     dropoff_id: UUID,
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.SHOPKEEPER))],
+    container: Annotated[Container, Depends(get_container)],
+    background_tasks: BackgroundTasks,
     mat_photo: Annotated[UploadFile, File(description="Replacement mat photo (<= 8 MB)")],
     exif_taken_at: Annotated[datetime | None, Form()] = None,
 ) -> DropoffAcceptedResponse:
-    """Upload a replacement mat photo and resume the paused pipeline (wired in BE-08)."""
-    _ = (mat_photo, exif_taken_at)
+    """Upload a replacement mat photo and resume the paused pipeline (BE-08, FR-DROP-07)."""
+    mat_bytes = await mat_photo.read(MAX_IMAGE_BYTES + 1)
+    outcome = await container.submit_retake_use_case().execute(
+        principal=principal,
+        dropoff_id=dropoff_id,
+        mat_photo_bytes=mat_bytes,
+        exif_taken_at=exif_taken_at,
+    )
+    background_tasks.add_task(container.pipeline.resume, dropoff_id, outcome.resume_payload)
     return DropoffAcceptedResponse(
-        id=dropoff_id,
-        code="D-1043",
-        status=DropoffStatus.PROCESSING,
-        events_url=f"/api/v1/dropoffs/{dropoff_id}/events",
+        id=outcome.dropoff.id,
+        code=outcome.dropoff.code,
+        status=DropoffStatus(outcome.dropoff.status.value),
+        events_url=f"/api/v1/dropoffs/{outcome.dropoff.id}/events",
     )

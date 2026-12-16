@@ -1,4 +1,4 @@
-"""Admin endpoints: shop approvals & accounts wired (BE-04); overview/reviews stubbed."""
+"""Admin endpoints: overview, shop approvals, review queue/decisions, and accounts."""
 
 from __future__ import annotations
 
@@ -6,19 +6,16 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 
 from phero.application.ports.auth import Principal
 from phero.container import Container
 from phero.domain.values import CompanyKind as DomainCompanyKind
 from phero.domain.values import ShopStatus as DomainShopStatus
 from phero.domain.values import UserRole
-from phero.presentation.api.v1._stubs import (
-    STUB_HELD_DROPOFF_ID,
-    sample_dropoff_detail,
-)
+from phero.presentation.api.v1.dropoffs import map_dropoff_detail_response
 from phero.presentation.api.v1.shops import map_shop_response
-from phero.presentation.deps import get_container, optional_bearer_token, require_roles
+from phero.presentation.deps import get_container, require_roles
 from phero.presentation.schemas.common import (
     PROBLEM_RESPONSES,
     CompanyKind,
@@ -120,15 +117,16 @@ async def decide_shop(
 
 @router.get("/reviews", response_model=ReviewQueueResponse, responses=PROBLEM_RESPONSES)
 async def list_reviews(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     cursor: Annotated[str | None, Query()] = None,
 ) -> ReviewQueueResponse:
-    """List held drop-offs awaiting human-in-the-loop admin review (wired in BE-08)."""
-    _ = (limit, cursor)
+    """List held drop-offs with full evidence and presigned photo URLs (BE-08, FR-DEC-03)."""
+    page = await container.list_held_reviews_use_case().execute(limit=limit, cursor=cursor)
     return ReviewQueueResponse(
-        items=[sample_dropoff_detail(STUB_HELD_DROPOFF_ID, held=True)],
-        next_cursor=None,
+        items=[map_dropoff_detail_response(item) for item in page.items],
+        next_cursor=page.next_cursor,
     )
 
 
@@ -140,16 +138,19 @@ async def list_reviews(
 async def decide_review(
     dropoff_id: UUID,
     body: ReviewDecisionRequest,
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    background_tasks: BackgroundTasks,
 ) -> ReviewDecisionResponse:
-    """Approve or reject a held drop-off and resume the paused agent graph (wired in BE-08)."""
-    _ = dropoff_id
-    new_status = (
-        DropoffStatus.APPROVED
-        if body.decision == ReviewDecision.APPROVE
-        else DropoffStatus.REJECTED
+    """Approve or reject a held drop-off and resume the paused agent graph (BE-08)."""
+    outcome = await container.review_dropoff_use_case().execute(
+        dropoff_id=dropoff_id,
+        reviewer_id=principal.user_id,
+        decision=body.decision.value,
+        note=body.note,
     )
-    return ReviewDecisionResponse(status=new_status)
+    background_tasks.add_task(container.pipeline.resume, dropoff_id, outcome.resume_payload)
+    return ReviewDecisionResponse(status=DropoffStatus(outcome.dropoff.status.value))
 
 
 @router.post(

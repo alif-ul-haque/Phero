@@ -8,6 +8,7 @@ from typing import Protocol
 from phero.application.ports.dropoffs import DropoffRepository
 from phero.application.ports.ledger import LedgerRepository
 from phero.application.ports.outbox import OutboxRepository
+from phero.application.ports.payout import PayoutRepository
 
 
 class UnitOfWork(Protocol):
@@ -21,6 +22,9 @@ class UnitOfWork(Protocol):
 
     @property
     def outbox(self) -> OutboxRepository: ...
+
+    @property
+    def payouts(self) -> PayoutRepository: ...
 
     async def __aenter__(self) -> UnitOfWork: ...
 

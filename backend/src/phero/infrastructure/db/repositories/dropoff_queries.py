@@ -276,6 +276,29 @@ class SqlAlchemyDropoffQueryRepository:
             ]
             return items, has_more
 
+    async def list_held_details(
+        self,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[DropoffDetailView], bool]:
+        async with self._session_factory() as session:
+            stmt = (
+                select(DropoffOrm.id)
+                .where(DropoffOrm.status == DropoffStatus.HELD.value)
+                .order_by(DropoffOrm.received_at.asc())
+                .offset(offset)
+                .limit(limit + 1)
+            )
+            ids = list((await session.execute(stmt)).scalars().all())
+        has_more = len(ids) > limit
+        details: list[DropoffDetailView] = []
+        for dropoff_id in ids[:limit]:
+            detail = await self.get_detail(dropoff_id)
+            if detail is not None:
+                details.append(detail)
+        return details, has_more
+
     async def get_admin_overview(self, *, today_start_utc: datetime) -> AdminOverviewView:
         async with self._session_factory() as session:
             pending_shops = (

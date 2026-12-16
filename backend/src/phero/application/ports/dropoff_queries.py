@@ -148,4 +148,11 @@ class DropoffQueryRepository(Protocol):
         offset: int,
     ) -> tuple[list[DropoffSummaryView], bool]: ...
 
+    async def list_held_details(
+        self,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[DropoffDetailView], bool]: ...
+
     async def get_admin_overview(self, *, today_start_utc: datetime) -> AdminOverviewView: ...
