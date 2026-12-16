@@ -5,10 +5,13 @@ from __future__ import annotations
 import copy
 from dataclasses import replace
 from datetime import datetime
+from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from phero.application.ports.dropoffs import (
     BrandShareRecord,
+    DetectionRecord,
     DropoffImageRecord,
     DropoffRecord,
     IntegrityCheckRecord,
@@ -23,6 +26,8 @@ _DropoffSnapshot = tuple[
     dict[UUID, list[BrandShareRecord]],
     dict[UUID, list[IntegrityCheckRecord]],
     dict[UUID, ReviewRecord],
+    dict[UUID, list[DetectionRecord]],
+    dict[UUID, dict[str, Any]],
 ]
 
 
@@ -35,6 +40,8 @@ class FakeDropoffRepository:
         self._shares: dict[UUID, list[BrandShareRecord]] = {}
         self._checks: dict[UUID, list[IntegrityCheckRecord]] = {}
         self._reviews: dict[UUID, ReviewRecord] = {}
+        self._detections: dict[UUID, list[DetectionRecord]] = {}
+        self._analysis: dict[UUID, dict[str, Any]] = {}
         self._code_counter = 1043
 
     def snapshot(self) -> _DropoffSnapshot:
@@ -44,10 +51,20 @@ class FakeDropoffRepository:
             copy.deepcopy(self._shares),
             copy.deepcopy(self._checks),
             copy.deepcopy(self._reviews),
+            copy.deepcopy(self._detections),
+            copy.deepcopy(self._analysis),
         )
 
     def restore(self, snapshot: _DropoffSnapshot) -> None:
-        self._dropoffs, self._images, self._shares, self._checks, self._reviews = snapshot
+        (
+            self._dropoffs,
+            self._images,
+            self._shares,
+            self._checks,
+            self._reviews,
+            self._detections,
+            self._analysis,
+        ) = snapshot
 
     async def add(self, dropoff: DropoffRecord) -> DropoffRecord:
         existing = await self.get_by_idempotency_key(dropoff.shop_id, dropoff.idempotency_key)
@@ -67,6 +84,38 @@ class FakeDropoffRepository:
         if dropoff_id not in self._dropoffs:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
         self._images.setdefault(dropoff_id, []).extend(images)
+
+    async def list_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
+        return sorted(self.get_images(dropoff_id), key=lambda i: (i.kind, i.attempt))
+
+    async def list_unfinished(self, *, limit: int = 20) -> list[UUID]:
+        working = (DropoffStatus.RECEIVED, DropoffStatus.PROCESSING, DropoffStatus.APPROVED)
+        rows = [d for d in self._dropoffs.values() if d.status in working]
+        return [d.id for d in sorted(rows, key=lambda d: d.received_at)][:limit]
+
+    async def mark_processing(self, dropoff_id: UUID) -> None:
+        record = self._dropoffs.get(dropoff_id)
+        if record is not None and record.status is DropoffStatus.RECEIVED:
+            self._dropoffs[dropoff_id] = replace(record, status=DropoffStatus.PROCESSING)
+
+    async def save_detections(self, image_id: UUID, detections: list[DetectionRecord]) -> None:
+        self._detections[image_id] = list(detections)
+
+    async def save_analysis(
+        self,
+        dropoff_id: UUID,
+        *,
+        expected_kg: Decimal | None,
+        anomaly_score: float | None,
+        model_versions: dict[str, str],
+    ) -> None:
+        self._dropoffs[dropoff_id] = replace(
+            self._dropoffs[dropoff_id], model_versions=dict(model_versions)
+        )
+        self._analysis[dropoff_id] = {"expected_kg": expected_kg, "anomaly_score": anomaly_score}
+
+    async def find_review(self, dropoff_id: UUID) -> ReviewRecord | None:
+        return self._reviews.get(dropoff_id)
 
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
         return self._dropoffs.get(dropoff_id)
@@ -155,6 +204,14 @@ class FakeDropoffRepository:
 
     def get_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
         return list(self._images.get(dropoff_id, []))
+
+    def get_detections(self, dropoff_id: UUID) -> list[DetectionRecord]:
+        return [
+            d for image in self.get_images(dropoff_id) for d in self._detections.get(image.id, [])
+        ]
+
+    def get_analysis(self, dropoff_id: UUID) -> dict[str, Any]:
+        return dict(self._analysis.get(dropoff_id, {}))
 
     def get_shares(self, dropoff_id: UUID) -> list[BrandShareRecord]:
         return list(self._shares.get(dropoff_id, []))

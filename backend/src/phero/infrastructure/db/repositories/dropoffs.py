@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from phero.application.ports.dropoffs import (
     BrandShareRecord,
+    DetectionRecord,
     DropoffImageRecord,
     DropoffRecord,
     IntegrityCheckRecord,
@@ -19,6 +21,7 @@ from phero.application.ports.dropoffs import (
 from phero.domain.errors import ConflictError, NotFoundError
 from phero.domain.values import DropoffStatus, Kg, RewardType, Taka
 from phero.infrastructure.db.orm import (
+    DetectionOrm,
     DropoffImageOrm,
     DropoffOrm,
     DropoffShareOrm,
@@ -123,6 +126,26 @@ class SqlAlchemyDropoffRepository:
             )
         await self._session.flush()
 
+    async def list_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
+        stmt = (
+            select(DropoffImageOrm)
+            .where(DropoffImageOrm.dropoff_id == dropoff_id)
+            .order_by(DropoffImageOrm.kind, DropoffImageOrm.attempt)
+        )
+        return [
+            DropoffImageRecord(
+                id=row.id,
+                dropoff_id=row.dropoff_id,
+                kind=row.kind,
+                attempt=row.attempt,
+                storage_key=row.storage_key,
+                sha256=row.sha256,
+                width=row.width,
+                height=row.height,
+            )
+            for row in (await self._session.execute(stmt)).scalars()
+        ]
+
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
         row = await self._session.get(DropoffOrm, dropoff_id)
         return _to_record(row) if row is not None else None
@@ -138,6 +161,34 @@ class SqlAlchemyDropoffRepository:
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
         return _to_record(row) if row is not None else None
+
+    async def list_unfinished(self, *, limit: int = 20) -> list[UUID]:
+        stmt = (
+            select(DropoffOrm.id)
+            .where(
+                DropoffOrm.status.in_(
+                    [
+                        DropoffStatus.RECEIVED.value,
+                        DropoffStatus.PROCESSING.value,
+                        DropoffStatus.APPROVED.value,
+                    ]
+                ),
+                DropoffOrm.seed.is_(False),
+            )
+            .order_by(DropoffOrm.received_at)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars())
+
+    async def mark_processing(self, dropoff_id: UUID) -> None:
+        await self._session.execute(
+            update(DropoffOrm)
+            .where(
+                DropoffOrm.id == dropoff_id,
+                DropoffOrm.status == DropoffStatus.RECEIVED.value,
+            )
+            .values(status=DropoffStatus.PROCESSING.value)
+        )
 
     async def next_code(self) -> str:
         count = (await self._session.execute(select(func.count(DropoffOrm.id)))).scalar_one()
@@ -211,6 +262,61 @@ class SqlAlchemyDropoffRepository:
                 )
             )
         await self._session.flush()
+
+    async def save_detections(
+        self,
+        image_id: UUID,
+        detections: list[DetectionRecord],
+    ) -> None:
+        await self._session.execute(delete(DetectionOrm).where(DetectionOrm.image_id == image_id))
+        for item in detections:
+            x1, y1, x2, y2 = item.box
+            self._session.add(
+                DetectionOrm(
+                    image_id=image_id,
+                    cls=item.cls,
+                    conf=item.conf,
+                    x1=x1,
+                    y1=y1,
+                    x2=x2,
+                    y2=y2,
+                    brand_id=item.brand_id,
+                    brand_conf=item.brand_conf,
+                    brand_source=item.brand_source,
+                    model_version=item.model_version,
+                )
+            )
+        await self._session.flush()
+
+    async def save_analysis(
+        self,
+        dropoff_id: UUID,
+        *,
+        expected_kg: Decimal | None,
+        anomaly_score: float | None,
+        model_versions: dict[str, str],
+    ) -> None:
+        row = await self._session.get(DropoffOrm, dropoff_id)
+        if row is None:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        row.expected_kg = expected_kg
+        row.anomaly_score = anomaly_score
+        row.model_versions = dict(model_versions)
+        await self._session.flush()
+
+    async def find_review(self, dropoff_id: UUID) -> ReviewRecord | None:
+        stmt = select(ReviewOrm).where(ReviewOrm.dropoff_id == dropoff_id)
+        row = (await self._session.execute(stmt)).scalar_one_or_none()
+        if row is None:
+            return None
+        return ReviewRecord(
+            id=row.id,
+            dropoff_id=row.dropoff_id,
+            reviewer_id=row.reviewer_id,
+            decision=row.decision,
+            note=row.note,
+            decided_at=row.decided_at,
+        )
 
     async def save_review(self, review: ReviewRecord) -> ReviewRecord:
         row = ReviewOrm(
