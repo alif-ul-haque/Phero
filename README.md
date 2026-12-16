@@ -242,6 +242,7 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 | [Tailwind CSS](https://tailwindcss.com) | Styling | MIT |
 | [shadcn/ui](https://ui.shadcn.com) patterns, [class-variance-authority](https://cva.style), [clsx](https://github.com/lukeed/clsx), [tailwind-merge](https://github.com/dcastil/tailwind-merge) | Component style and variants (we wrote the components ourselves following shadcn/ui) | MIT, Apache-2.0 (cva) |
 | [React Router](https://reactrouter.com) | Routing | MIT |
+| [TanStack Query](https://tanstack.com/query) | Loads and caches data from the API; refreshes screens after a change | MIT |
 | [i18next](https://www.i18next.com), [react-i18next](https://react.i18next.com) | English and Bangla | MIT |
 | [Recharts](https://recharts.org) | Charts | MIT |
 | [Leaflet](https://leafletjs.com) | Partner-shop map | BSD-2-Clause |

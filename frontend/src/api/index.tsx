@@ -1,6 +1,7 @@
 /* Picks the PheroApi adapter once at startup from VITE_DATA_MODE (D-010) and hands it to the
    screens through React context. Default: local, so the Vercel demo keeps working with no server. */
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createLocalApi } from "./local";
 import type { DataMode, PheroApi } from "./port";
 
@@ -19,8 +20,23 @@ export function createApi(mode: DataMode = dataMode()): PheroApi {
 
 const Ctx = createContext<PheroApi | null>(null);
 
+/** Gives the screens the adapter (useApi) and a TanStack Query cache. Any change the adapter
+    reports (a save, or another tab in local mode) marks every cached answer as stale. */
 export function ApiProvider({ api, children }: { api: PheroApi; children: React.ReactNode }) {
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: api.mode === "api" ? 1 : false, refetchOnWindowFocus: api.mode === "api", staleTime: 5_000 },
+        },
+      }),
+  );
+  useEffect(() => api.subscribe(() => void client.invalidateQueries()), [api, client]);
+  return (
+    <Ctx.Provider value={api}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </Ctx.Provider>
+  );
 }
 
 /** The data adapter for this run: LocalApi or HttpApi, behind the same PheroApi port. */
