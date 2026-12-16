@@ -10,6 +10,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+train = ["torch>=2.6", "ultralytics==8.4.243"]
 dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8", "types-PyYAML>=6.0"]
 
 [build-system]
@@ -36,3 +37,8 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 mypy_path = "src"
 strict = true
+
+[[tool.mypy.overrides]]
+module = ["torch.*", "ultralytics.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
