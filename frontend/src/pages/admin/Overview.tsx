@@ -1,30 +1,43 @@
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
+import { useSuspenseQueries } from "@tanstack/react-query";
 import { ArrowRight, Building2, ClipboardCheck, Store, Truck } from "lucide-react";
+import { useApi } from "@/api";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { STATUS_VARIANT } from "@/components/Ledger";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { reasonKey } from "@/lib/agent";
 import { dateTimeOf, isToday } from "@/lib/dropoff";
 import { fmt } from "@/lib/format";
-import { useStore } from "@/state/store";
 
 export const needsPickup = (s: { status: string; binFill: number; pickupBooked: boolean }) =>
   s.status === "approved" && (s.binFill > 85 || s.pickupBooked);
 
 export default function Overview() {
-  const store = useStore();
-  const pending = store.shops.filter((s) => s.status === "pending");
-  const held = store.dropoffs.filter((d) => d.status === "held");
-  const bins = store.shops.filter(needsPickup);
-  const today = store.dropoffs.filter((d) => isToday(d.at));
+  const { t } = useTranslation();
+  const api = useApi();
+  const local = api.mode === "local";
+  const [{ data: shops }, { data: held }, { data: dropoffs }, { data: brands }] = useSuspenseQueries({
+    queries: [
+      { queryKey: ["shops"], queryFn: () => api.shops.list() },
+      { queryKey: ["reviews"], queryFn: () => api.reviews.queue() },
+      { queryKey: ["dropoffs"], queryFn: () => api.dropoffs.list() },
+      { queryKey: ["brands"], queryFn: () => api.brands.list() },
+    ],
+  });
+  const pending = shops.filter((s) => s.status === "pending");
+  const bins = shops.filter(needsPickup);
+  const today = dropoffs.filter((d) => isToday(d.at));
   const todayKg = today.filter((d) => d.status === "paid").reduce((s, d) => s + d.kg, 0);
 
   const tiles = [
     { to: "/admin/shops", label: "Shops waiting for approval", value: pending.length, Icon: Store, urgent: pending.length > 0 },
     { to: "/admin/review", label: "Held drop-offs to review", value: held.length, Icon: ClipboardCheck, urgent: held.length > 0 },
     { to: "/admin/pickups", label: "Bins due for pickup", value: bins.length, Icon: Truck, urgent: bins.length > 0 },
-    { to: "/admin/brands", label: "Brand / PRO accounts", value: store.brands.length, Icon: Building2, urgent: false },
+    // the API cannot list brand accounts yet, so api mode shows no count
+    { to: "/admin/brands", label: "Brand / PRO accounts", value: local ? brands.length : "—", Icon: Building2, urgent: false },
   ];
 
   return (
@@ -32,7 +45,7 @@ export default function Overview() {
       <PageHeader
         eyebrow="Admin"
         title="Operations"
-        sub={`Today: ${today.length} drop-offs · ${fmt(todayKg, 2)} kg paid · ${store.shops.filter((s) => s.status === "approved").length} active shops`}
+        sub={`Today: ${today.length} drop-offs · ${fmt(todayKg, 2)} kg paid · ${shops.filter((s) => s.status === "approved").length} active shops`}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -73,7 +86,8 @@ export default function Overview() {
                 <Link to={`/admin/review?id=${d.id}`} className="flex items-center gap-3 py-2.5 hover:text-primary">
                   <ClipboardCheck className="size-4 text-muted-foreground" />
                   <span className="flex-1">
-                    Held: <b>{d.id}</b> · {d.shopName} · {fmt(d.kg, 2)} kg typed, {fmt(d.ocr, 2)} kg on the scale
+                    Held: <b>{d.code ?? d.id}</b> · {d.shopName} ·{" "}
+                    {d.evidence ? (d.reasons?.[0] ? t(reasonKey(d.reasons[0])) : `${fmt(d.kg, 2)} kg typed`) : `${fmt(d.kg, 2)} kg typed, ${fmt(d.ocr, 2)} kg on the scale`}
                   </span>
                   <ArrowRight className="size-4" />
                 </Link>
@@ -90,11 +104,11 @@ export default function Overview() {
             </Link>
           </CardHeader>
           <ul className="divide-y text-sm">
-            {store.dropoffs.slice(0, 6).map((d) => (
+            {dropoffs.slice(0, 6).map((d) => (
               <li key={d.id} className="flex items-center gap-3 py-2">
-                <span className="w-16 font-mono text-xs text-muted-foreground">#{d.seq}</span>
+                {d.seq > 0 && <span className="w-16 font-mono text-xs text-muted-foreground">#{d.seq}</span>}
                 <span className="flex-1">
-                  <b>{d.id}</b> · {d.shopName} · {fmt(d.kg, 2)} kg
+                  <b>{d.code ?? d.id}</b> · {d.shopName} · {fmt(d.kg, 2)} kg
                   <small className="block text-muted-foreground">{dateTimeOf(d.at)}</small>
                 </span>
                 <Badge variant={STATUS_VARIANT[d.status]}>{d.status}</Badge>
@@ -104,15 +118,17 @@ export default function Overview() {
         </Card>
       </div>
 
+      {local && (
       <p className="mt-6 text-right text-xs text-muted-foreground">
         <button
           type="button"
           className="hover:text-danger hover:underline"
-          onClick={() => window.confirm("Reset all shops, collectors, drop-offs and accounts on this device to the pilot data?") && store.resetData()}
+          onClick={() => window.confirm("Reset all shops, collectors, drop-offs and accounts on this device to the pilot data?") && void api.resetDemoData()}
         >
           Reset pilot data on this device
         </button>
       </p>
+      )}
     </Page>
   );
 }
