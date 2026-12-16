@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from phero.application.ports.pipeline import AgentStepRecord
+from phero.domain.errors import NotFoundError
 from phero.infrastructure.db.orm import AgentRunOrm, AgentStepOrm
 
 

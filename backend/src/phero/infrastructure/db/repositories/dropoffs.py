@@ -27,6 +27,7 @@ from phero.infrastructure.db.orm import (
     DropoffShareOrm,
     IntegrityCheckOrm,
     ReviewOrm,
+    ShopOrm,
 )
 
 
@@ -120,6 +121,7 @@ class SqlAlchemyDropoffRepository:
                     attempt=img.attempt,
                     storage_key=img.storage_key,
                     sha256=img.sha256,
+                    phash_masked=img.phash_masked,
                     width=img.width,
                     height=img.height,
                 )
@@ -355,6 +357,7 @@ class SqlAlchemyDropoffRepository:
                 attempt=image.attempt,
                 storage_key=image.storage_key,
                 sha256=image.sha256,
+                phash_masked=image.phash_masked,
                 width=image.width,
                 height=image.height,
             )

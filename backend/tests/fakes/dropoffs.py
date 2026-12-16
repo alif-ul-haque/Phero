@@ -17,14 +17,17 @@ from phero.application.ports.dropoffs import (
     IntegrityCheckRecord,
     ReviewRecord,
 )
+from phero.application.ports.network import ShopRecord
 from phero.domain.errors import ConflictError, NotFoundError
-from phero.domain.values import DropoffStatus, Taka
+from phero.domain.values import DropoffStatus, Kg, Taka
+from tests.fakes.network import FakeShopRepository
 
 _DropoffSnapshot = tuple[
     dict[UUID, DropoffRecord],
     dict[UUID, list[DropoffImageRecord]],
     dict[UUID, list[BrandShareRecord]],
     dict[UUID, list[IntegrityCheckRecord]],
+    dict[UUID, list[DetectionRecord]],
     dict[UUID, ReviewRecord],
     dict[UUID, list[DetectionRecord]],
     dict[UUID, dict[str, Any]],
@@ -34,22 +37,26 @@ _DropoffSnapshot = tuple[
 class FakeDropoffRepository:
     """In-memory drop-off store enforcing unique (shop_id, idempotency_key)."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, shops: FakeShopRepository | None = None) -> None:
+        self._shops = shops
         self._dropoffs: dict[UUID, DropoffRecord] = {}
         self._images: dict[UUID, list[DropoffImageRecord]] = {}
         self._shares: dict[UUID, list[BrandShareRecord]] = {}
         self._checks: dict[UUID, list[IntegrityCheckRecord]] = {}
+        self._detections: dict[UUID, list[DetectionRecord]] = {}
         self._reviews: dict[UUID, ReviewRecord] = {}
         self._detections: dict[UUID, list[DetectionRecord]] = {}
         self._analysis: dict[UUID, dict[str, Any]] = {}
         self._code_counter = 1043
 
     def snapshot(self) -> _DropoffSnapshot:
+        shops_snap = copy.deepcopy(self._shops._shops) if self._shops is not None else None
         return (
             copy.deepcopy(self._dropoffs),
             copy.deepcopy(self._images),
             copy.deepcopy(self._shares),
             copy.deepcopy(self._checks),
+            copy.deepcopy(self._detections),
             copy.deepcopy(self._reviews),
             copy.deepcopy(self._detections),
             copy.deepcopy(self._analysis),
@@ -176,6 +183,47 @@ class FakeDropoffRepository:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
         self._checks[dropoff_id] = list(checks)
 
+    async def save_detections(
+        self,
+        dropoff_id: UUID,
+        detections: list[DetectionRecord],
+    ) -> None:
+        if dropoff_id not in self._dropoffs:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        self._detections.setdefault(dropoff_id, []).extend(detections)
+
+    async def mark_processing(
+        self,
+        dropoff_id: UUID,
+        *,
+        agent_thread_id: str | None = None,
+    ) -> DropoffRecord:
+        record = self._dropoffs.get(dropoff_id)
+        if record is None:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        updated = replace(
+            record,
+            status=DropoffStatus.PROCESSING,
+            agent_thread_id=(
+                agent_thread_id if agent_thread_id is not None else record.agent_thread_id
+            ),
+        )
+        self._dropoffs[dropoff_id] = updated
+        return updated
+
+    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
+        if self._shops is not None:
+            shop = self._shops._shops.get(shop_id)
+            if shop is None:
+                raise NotFoundError(f"Shop not found: {shop_id}")
+            new_kg = Kg(shop.bin_current_kg.value + delta_kg.value)
+            self._shops._shops[shop_id] = replace(shop, bin_current_kg=new_kg)
+            return new_kg
+        current = self._shop_bins.get(shop_id, Kg(Decimal("0.000")))
+        new_kg = Kg(current.value + delta_kg.value)
+        self._shop_bins[shop_id] = new_kg
+        return new_kg
+
     async def save_review(self, review: ReviewRecord) -> ReviewRecord:
         if review.dropoff_id in self._reviews:
             raise ConflictError("This drop-off has already been reviewed.", code="DROPOFF_NOT_HELD")
@@ -219,8 +267,18 @@ class FakeDropoffRepository:
     def get_checks(self, dropoff_id: UUID) -> list[IntegrityCheckRecord]:
         return list(self._checks.get(dropoff_id, []))
 
+    def get_detections(self, dropoff_id: UUID) -> list[DetectionRecord]:
+        return list(self._detections.get(dropoff_id, []))
+
     def get_review(self, dropoff_id: UUID) -> ReviewRecord | None:
         return self._reviews.get(dropoff_id)
+
+    def get_shop_bin_kg(self, shop_id: UUID) -> Kg:
+        if self._shops is not None:
+            shop = self._shops._shops.get(shop_id)
+            if shop is not None:
+                return shop.bin_current_kg
+        return self._shop_bins.get(shop_id, Kg(Decimal("0.000")))
 
     def list_all(self) -> list[DropoffRecord]:
         return list(self._dropoffs.values())
