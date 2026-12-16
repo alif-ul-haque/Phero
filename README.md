@@ -257,7 +257,7 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 | [LangGraph](https://github.com/langchain-ai/langgraph) | Runs the agent's steps; pauses and resumes a held drop-off | MIT |
 | [langgraph-checkpoint-postgres](https://github.com/langchain-ai/langgraph) | Saves the agent's memory in PostgreSQL | MIT |
 | [Psycopg 3](https://www.psycopg.org/psycopg3/) | PostgreSQL driver for the agent's memory | LGPL-3.0 |
-| [OpenCV](https://opencv.org) (`opencv-python-headless`) | Finds dark and blurred photos | Apache-2.0 |
+| [OpenCV](https://opencv.org) (`opencv-python-headless`) | Finds dark and blurred photos and the mat; compares piles to catch a photo used twice | Apache-2.0 |
 | [NumPy](https://numpy.org) | Image arrays | BSD-3-Clause |
 | [Hypothesis](https://hypothesis.works) | Property tests for the weight split (tests only) | MPL-2.0 |
 | [PyYAML](https://pyyaml.org), types-PyYAML | Reads the detector class list (tests only for now) | MIT, Apache-2.0 |
