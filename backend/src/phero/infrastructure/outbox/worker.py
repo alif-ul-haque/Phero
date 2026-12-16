@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import signal
 
 import structlog
@@ -26,19 +27,21 @@ async def run_worker_loop(
     logger.info("outbox_worker_started", poll_interval_s=poll_interval_s, batch_size=batch_size)
 
     while not stop.is_set():
-        result = await processor.execute(limit=batch_size)
-        if result.claimed > 0:
-            logger.info(
-                "outbox_batch_processed",
-                claimed=result.claimed,
-                succeeded=result.succeeded,
-                retried=result.retried,
-                failed=result.failed,
-            )
         try:
+            result = await processor.execute(limit=batch_size)
+            if result.claimed > 0:
+                logger.info(
+                    "outbox_batch_processed",
+                    claimed=result.claimed,
+                    succeeded=result.succeeded,
+                    retried=result.retried,
+                    failed=result.failed,
+                )
+        except Exception:
+            logger.exception("outbox_batch_failed")
+
+        with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=poll_interval_s)
-        except TimeoutError:
-            continue
 
     logger.info("outbox_worker_stopped")
 
@@ -51,10 +54,8 @@ async def _main() -> None:
 
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
-        try:
+        with contextlib.suppress(NotImplementedError):
             loop.add_signal_handler(sig, stop_event.set)
-        except NotImplementedError:  # pragma: no cover - Windows ProactorEventLoop
-            pass
 
     try:
         await run_worker_loop(container, stop_event=stop_event)

@@ -61,12 +61,15 @@ class ProcessOutboxBatch:
         failed = 0
 
         for msg in messages:
-            if msg.topic == OutboxTopic.SMS_SEND:
-                outcome = await self._handle_sms(msg)
-            elif msg.topic == OutboxTopic.PAYOUT_RETRY:
-                outcome = await self._handle_payout_retry(msg)
-            else:  # pragma: no cover - exhaustive over OutboxTopic
-                outcome = "done"
+            try:
+                if msg.topic == OutboxTopic.SMS_SEND:
+                    outcome = await self._handle_sms(msg)
+                elif msg.topic == OutboxTopic.PAYOUT_RETRY:
+                    outcome = await self._handle_payout_retry(msg)
+                else:  # pragma: no cover - exhaustive over OutboxTopic
+                    outcome = "done"
+            except Exception:
+                outcome = "retry"
 
             async with self._uow_factory() as uow:
                 if outcome == "done":
@@ -133,4 +136,7 @@ class ProcessOutboxBatch:
         except (ConflictError, NotFoundError):
             # Already paid, non-payable, or attempts exhausted — retire this retry job.
             return "done"
+        except Exception:
+            # Transient network/provider failure (e.g. ConnectionError) -> retry with backoff.
+            return "retry"
         return "done"

@@ -17,6 +17,7 @@ from phero.application.ports.auth import (
     TokenService,
 )
 from phero.application.ports.dropoff_queries import DropoffQueryRepository
+from phero.application.ports.integrity_queries import IntegrityQueryRepository
 from phero.application.ports.network import (
     CollectorRepository,
     CompanyRepository,
@@ -68,6 +69,9 @@ from phero.infrastructure.db.repositories.auth import SqlAlchemyAuthRepository
 from phero.infrastructure.db.repositories.dropoff_queries import (
     SqlAlchemyDropoffQueryRepository,
 )
+from phero.infrastructure.db.repositories.integrity_queries import (
+    SqlAlchemyIntegrityQueryRepository,
+)
 from phero.infrastructure.db.repositories.network import (
     SqlAlchemyCollectorRepository,
     SqlAlchemyCompanyRepository,
@@ -105,6 +109,7 @@ class Container:
     collector_repo: CollectorRepository
     company_repo: CompanyRepository
     dropoff_query_repo: DropoffQueryRepository
+    integrity_query_repo: IntegrityQueryRepository
     uow_factory: Callable[[], UnitOfWork]
     telemetry_repo: AgentTelemetryRepository
     storage: ObjectStorage
@@ -133,6 +138,7 @@ class Container:
         collector_repo: CollectorRepository | None = None,
         company_repo: CompanyRepository | None = None,
         dropoff_query_repo: DropoffQueryRepository | None = None,
+        integrity_query_repo: IntegrityQueryRepository | None = None,
         uow_factory: Callable[[], UnitOfWork] | None = None,
         telemetry_repo: AgentTelemetryRepository | None = None,
         storage: ObjectStorage | None = None,
@@ -165,6 +171,9 @@ class Container:
         )
         resolved_company_repo = company_repo or SqlAlchemyCompanyRepository(_get_session_factory())
         resolved_dropoff_query_repo = dropoff_query_repo or SqlAlchemyDropoffQueryRepository(
+            _get_session_factory()
+        )
+        resolved_integrity_query_repo = integrity_query_repo or SqlAlchemyIntegrityQueryRepository(
             _get_session_factory()
         )
         resolved_telemetry_repo = telemetry_repo or SqlAlchemyAgentTelemetryRepository(
@@ -232,6 +241,7 @@ class Container:
             collector_repo=resolved_collector_repo,
             company_repo=resolved_company_repo,
             dropoff_query_repo=resolved_dropoff_query_repo,
+            integrity_query_repo=resolved_integrity_query_repo,
             uow_factory=resolved_uow_factory,
             telemetry_repo=resolved_telemetry_repo,
             storage=resolved_storage,

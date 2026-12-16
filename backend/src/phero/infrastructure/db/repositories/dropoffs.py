@@ -5,12 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from phero.application.ports.dropoffs import (
     BrandShareRecord,
+    DetectionRecord,
     DropoffImageRecord,
     DropoffRecord,
     IntegrityCheckRecord,
@@ -19,11 +20,13 @@ from phero.application.ports.dropoffs import (
 from phero.domain.errors import ConflictError, NotFoundError
 from phero.domain.values import DropoffStatus, Kg, RewardType, Taka
 from phero.infrastructure.db.orm import (
+    DetectionOrm,
     DropoffImageOrm,
     DropoffOrm,
     DropoffShareOrm,
     IntegrityCheckOrm,
     ReviewOrm,
+    ShopOrm,
 )
 
 
@@ -117,10 +120,40 @@ class SqlAlchemyDropoffRepository:
                     attempt=img.attempt,
                     storage_key=img.storage_key,
                     sha256=img.sha256,
+                    phash_masked=img.phash_masked,
                     width=img.width,
                     height=img.height,
                 )
             )
+        await self._session.flush()
+
+    async def list_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
+        stmt = (
+            select(DropoffImageOrm)
+            .where(DropoffImageOrm.dropoff_id == dropoff_id)
+            .order_by(DropoffImageOrm.attempt.asc(), DropoffImageOrm.created_at.asc())
+        )
+        rows = (await self._session.execute(stmt)).scalars().all()
+        return [
+            DropoffImageRecord(
+                id=img.id,
+                dropoff_id=img.dropoff_id,
+                kind=img.kind,
+                attempt=img.attempt,
+                storage_key=img.storage_key,
+                sha256=img.sha256,
+                width=img.width,
+                height=img.height,
+                phash_masked=img.phash_masked,
+            )
+            for img in rows
+        ]
+
+    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
+        img = await self._session.get(DropoffImageOrm, image_id)
+        if img is None:
+            raise NotFoundError(f"Dropoff image not found: {image_id}")
+        img.phash_masked = phash_masked
         await self._session.flush()
 
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
@@ -212,6 +245,62 @@ class SqlAlchemyDropoffRepository:
             )
         await self._session.flush()
 
+    async def save_detections(
+        self,
+        dropoff_id: UUID,
+        detections: list[DetectionRecord],
+    ) -> None:
+        row = await self._session.get(DropoffOrm, dropoff_id)
+        if row is None:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        for det in detections:
+            self._session.add(
+                DetectionOrm(
+                    id=det.id,
+                    image_id=det.image_id,
+                    cls=det.cls,
+                    conf=det.conf,
+                    x1=det.x1,
+                    y1=det.y1,
+                    x2=det.x2,
+                    y2=det.y2,
+                    brand_id=det.brand_id,
+                    sku_id=det.sku_id,
+                    brand_conf=det.brand_conf,
+                    brand_source=det.brand_source,
+                    model_version=det.model_version,
+                )
+            )
+        await self._session.flush()
+
+    async def mark_processing(
+        self,
+        dropoff_id: UUID,
+        *,
+        agent_thread_id: str | None = None,
+    ) -> DropoffRecord:
+        row = await self._session.get(DropoffOrm, dropoff_id)
+        if row is None:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        row.status = DropoffStatus.PROCESSING.value
+        if agent_thread_id is not None:
+            row.agent_thread_id = agent_thread_id
+        await self._session.flush()
+        return _to_record(row)
+
+    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
+        stmt = (
+            update(ShopOrm)
+            .where(ShopOrm.id == shop_id)
+            .values(bin_current_kg=ShopOrm.bin_current_kg + delta_kg.value)
+            .returning(ShopOrm.bin_current_kg)
+        )
+        new_kg = (await self._session.execute(stmt)).scalar_one_or_none()
+        if new_kg is None:
+            raise NotFoundError(f"Shop not found: {shop_id}")
+        await self._session.flush()
+        return Kg(new_kg)
+
     async def save_review(self, review: ReviewRecord) -> ReviewRecord:
         row = ReviewOrm(
             id=review.id,
@@ -249,6 +338,7 @@ class SqlAlchemyDropoffRepository:
                 attempt=image.attempt,
                 storage_key=image.storage_key,
                 sha256=image.sha256,
+                phash_masked=image.phash_masked,
                 width=image.width,
                 height=image.height,
             )

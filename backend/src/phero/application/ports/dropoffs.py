@@ -23,6 +23,26 @@ class DropoffImageRecord:
     sha256: str
     width: int | None = None
     height: int | None = None
+    phash_masked: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DetectionRecord:
+    """Single detected plastic item and optional brand classification on a mat image."""
+
+    id: UUID
+    image_id: UUID
+    cls: str
+    conf: float
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    model_version: str
+    brand_id: UUID | None = None
+    sku_id: UUID | None = None
+    brand_conf: float | None = None
+    brand_source: str = "unknown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +119,10 @@ class DropoffRepository(Protocol):
         images: list[DropoffImageRecord],
     ) -> None: ...
 
+    async def list_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]: ...
+
+    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None: ...
+
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None: ...
 
     async def get_by_idempotency_key(
@@ -131,6 +155,21 @@ class DropoffRepository(Protocol):
         dropoff_id: UUID,
         checks: list[IntegrityCheckRecord],
     ) -> None: ...
+
+    async def save_detections(
+        self,
+        dropoff_id: UUID,
+        detections: list[DetectionRecord],
+    ) -> None: ...
+
+    async def mark_processing(
+        self,
+        dropoff_id: UUID,
+        *,
+        agent_thread_id: str | None = None,
+    ) -> DropoffRecord: ...
+
+    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg: ...
 
     async def save_review(self, review: ReviewRecord) -> ReviewRecord: ...
 

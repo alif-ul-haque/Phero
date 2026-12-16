@@ -41,6 +41,7 @@ class ExecutePayout:
         payout_provider: PayoutProvider,
         payout_tk_per_kg: Decimal,
         commission_tk_per_kg: Decimal,
+        retry_backoff_base_s: int = 30,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._uow_factory = uow_factory
@@ -48,6 +49,7 @@ class ExecutePayout:
         self._payout_provider = payout_provider
         self._payout_tk_per_kg = payout_tk_per_kg
         self._commission_tk_per_kg = commission_tk_per_kg
+        self._retry_backoff_base_s = retry_backoff_base_s
         self._clock = clock
 
     async def execute(self, dropoff_id: UUID) -> PayoutRecord:
@@ -171,7 +173,7 @@ class ExecutePayout:
                     decided_at=dropoff.decided_at or now,
                 )
                 if attempt_num < MAX_PAYOUT_ATTEMPTS:
-                    backoff_s = 30 * (2 ** (attempt_num - 1))
+                    backoff_s = self._retry_backoff_base_s * (2 ** (attempt_num - 1))
                     await uow.outbox.enqueue(
                         OutboxTopic.PAYOUT_RETRY,
                         {
@@ -179,6 +181,7 @@ class ExecutePayout:
                             "attempt": attempt_num,
                             "retry_after_s": backoff_s,
                         },
+                        delay_s=backoff_s,
                     )
             await uow.commit()
             return saved

@@ -9,6 +9,8 @@ from uuid import UUID
 
 from phero.domain.values import OutboxStatus, OutboxTopic
 
+DEFAULT_STALE_PROCESSING_AFTER_S = 300
+
 
 @dataclass(frozen=True, slots=True)
 class OutboxMessage:
@@ -26,9 +28,20 @@ class OutboxMessage:
 class OutboxRepository(Protocol):
     """Port for transactional outbox persistence."""
 
-    async def enqueue(self, topic: OutboxTopic, payload: dict[str, Any]) -> OutboxMessage: ...
+    async def enqueue(
+        self,
+        topic: OutboxTopic,
+        payload: dict[str, Any],
+        *,
+        delay_s: int = 0,
+    ) -> OutboxMessage: ...
 
-    async def claim_batch(self, limit: int = 10) -> list[OutboxMessage]: ...
+    async def claim_batch(
+        self,
+        limit: int = 10,
+        *,
+        stale_processing_after_s: int = DEFAULT_STALE_PROCESSING_AFTER_S,
+    ) -> list[OutboxMessage]: ...
 
     async def mark_done(self, message_id: UUID) -> None: ...
 

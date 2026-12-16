@@ -85,6 +85,7 @@ def _make_harness(
         payout_provider=provider,
         payout_tk_per_kg=Decimal("12"),
         commission_tk_per_kg=Decimal("3"),
+        retry_backoff_base_s=0,
     )
     return uc, dropoffs, ledger, outbox, payouts
 

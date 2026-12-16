@@ -72,6 +72,8 @@ class Settings(BaseSettings):
     scale_tolerance: Decimal = Decimal("0.05")
     plausibility_min: Decimal = Decimal("0.6")
     plausibility_max: Decimal = Decimal("1.8")
+    full_batch_max_kg: Decimal = Decimal("1.5")
+    unknown_share_warn: Decimal = Decimal("0.60")
     phash_block_max: int = Field(default=6, ge=0)
     phash_hold_max: int = Field(default=12, ge=0)
     anomaly_hold: Decimal = Decimal("0.70")

@@ -134,6 +134,7 @@ async def test_outbox_worker_drains_payout_retries_and_sends_one_bangla_sms_at08
         payout_provider=payout_provider,
         payout_tk_per_kg=Decimal("12"),
         commission_tk_per_kg=Decimal("3"),
+        retry_backoff_base_s=0,
     )
     processor = ProcessOutboxBatch(
         uow_factory=_uow_factory,
