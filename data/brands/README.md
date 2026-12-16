@@ -32,3 +32,21 @@ Detector class and EPR category go together as in SRS Appendix B: `sachet_packet
 4. Weighing many packs together makes a kitchen scale (1 g steps) accurate enough for packs of 2–3 g.
 
 A row with an empty or zero `unit_weight_g` is not allowed: leave the product out until it is weighed.
+
+## `lexicon.csv`: one row per brand
+
+| Column | What to write | Example |
+|---|---|---|
+| `brand_key` | Same key as in `skus.csv` | `radhuni` |
+| `name_en` | Brand name in English, as printed | `Radhuni` |
+| `name_bn` | Brand name in Bangla, as printed on the pack | `রাঁধুনী` |
+| `other_spellings` | Other ways the name appears on packs (old logos, short forms), separated by `\|`; may be empty | `Radhuni Masala` |
+
+Copy the names from the packs themselves, letter by letter. The OCR step matches the text it reads against these names, so a spelling that is not on any pack only adds false matches.
+
+## Checklist before sending to Tamim
+
+- [ ] Every `brand_key` in `skus.csv` has a row in `lexicon.csv`.
+- [ ] No empty or zero `unit_weight_g`; every row has `packs_weighed` and `weighed_on`.
+- [ ] Values in `detector_class`, `epr_category` and `pack_type` are from the lists above.
+- [ ] Saved as UTF-8 (Bangla letters must survive; in Excel use *CSV UTF-8*).
