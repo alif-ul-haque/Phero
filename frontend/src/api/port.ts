@@ -1,0 +1,131 @@
+/* PheroApi: the one door the screens use for data (CLAUDE.md rule 11, build plan §8.1, D-010).
+   Two adapters implement it, picked once at startup by VITE_DATA_MODE:
+     local  LocalApi (src/api/local): the Round-1 store in this browser's localStorage. No server,
+            works offline; it is the Demo Day fallback if the API fails.
+     api    HttpApi (src/api/http, from FE-02): the FastAPI backend.
+   Every method returns a Promise so both adapters fit the same shape, even though the local one
+   answers at once. Errors are thrown as ApiError with the backend's RFC 9457 `code`. */
+import type { BrandAccount, Collector, DropoffRec, Session, ShareLink, ShopRec } from "@/state/types";
+
+export type DataMode = "local" | "api";
+
+/** What a shopkeeper types to open a shop (FR-SHOP-01). */
+export type NewShop = Pick<ShopRec, "name" | "owner" | "phone" | "thana" | "address" | "lat" | "lng">;
+
+/** A waste picker or household, registered by the shop (they never sign in). */
+export type NewCollector = Omit<Collector, "since">;
+
+/** A recorded drop-off before the ledger gives it an id, a sequence number and a hash. */
+export type NewDropoff = Omit<DropoffRec, "id" | "seq" | "prev" | "hash" | "custody">;
+
+export type NewBrandAccount = Pick<BrandAccount, "company" | "contact" | "email">;
+
+/** The answer to "send me a code". `simulatedCode` is set when no real SMS is sent (FR-AUTH-05):
+    the screen then shows the code in an on-screen SMS, as the backend does with SMS_PROVIDER=console. */
+export interface OtpChallenge {
+  challengeId: string;
+  expiresInS: number;
+  simulatedCode?: string;
+}
+
+/** Error codes the backend sends in problem+json (backend/src/phero/domain/errors.py and use cases),
+    plus SHOP_NOT_FOUND and SHOP_REJECTED for the local shop check. */
+export type ApiErrorCode =
+  | "VALIDATION_ERROR"
+  | "UNAUTHORIZED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "PAYLOAD_TOO_LARGE"
+  | "SERVICE_NOT_READY"
+  | "INVALID_PHONE"
+  | "INVALID_CREDENTIALS"
+  | "OTP_INVALID"
+  | "OTP_CONSUMED"
+  | "OTP_EXPIRED"
+  | "OTP_MAX_ATTEMPTS"
+  | "SHOP_NOT_APPROVED"
+  | "SHOP_NOT_FOUND"
+  | "SHOP_REJECTED"
+  | "NETWORK_ERROR";
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: ApiErrorCode | (string & {}),
+    message?: string,
+    readonly status = 0,
+  ) {
+    super(message ?? code);
+    this.name = "ApiError";
+  }
+}
+
+export interface PheroApi {
+  readonly mode: DataMode;
+
+  /** Calls `listener` after any change to the data (also from another tab in local mode),
+      so screens can read again. Returns the function that stops listening. */
+  subscribe(listener: () => void): () => void;
+
+  auth: {
+    /** Shopkeeper sign-in, step 1 (FR-AUTH-01). */
+    requestOtp(phone: string): Promise<OtpChallenge>;
+    /** Shopkeeper sign-in, step 2. */
+    verifyOtp(phone: string, code: string, challenge: OtpChallenge): Promise<Session>;
+    /** Brand and admin sign-in with email and password (FR-AUTH-02). */
+    login(email: string, password: string): Promise<Session>;
+  };
+
+  shops: {
+    /** Apply to become a collection point; the shop starts as pending (FR-SHOP-01). */
+    register(input: NewShop): Promise<ShopRec>;
+    get(id: string): Promise<ShopRec | undefined>;
+    findByPhone(phone: string): Promise<ShopRec | undefined>;
+    /** Admin: every shop. */
+    list(): Promise<ShopRec[]>;
+    /** Admin: approve or reject a pending shop (FR-SHOP-02). */
+    decide(id: string, decision: "approve" | "reject"): Promise<void>;
+  };
+
+  collectors: {
+    list(): Promise<Collector[]>;
+    findByPhone(phone: string): Promise<Collector | undefined>;
+    /** Add a collector, or update the one with the same phone number. */
+    register(input: NewCollector): Promise<Collector>;
+  };
+
+  dropoffs: {
+    /** Newest first. */
+    list(): Promise<DropoffRec[]>;
+    get(id: string): Promise<DropoffRec | undefined>;
+    /** Record a drop-off and append it to the hash-chained ledger. */
+    submit(input: NewDropoff): Promise<DropoffRec>;
+  };
+
+  reviews: {
+    /** Admin: held drop-offs waiting for a person (FR-DEC-03). */
+    queue(): Promise<DropoffRec[]>;
+    decide(id: string, decision: "approve" | "reject"): Promise<void>;
+  };
+
+  brands: {
+    /** Admin: brand and PRO accounts. */
+    list(): Promise<BrandAccount[]>;
+    create(input: NewBrandAccount): Promise<BrandAccount>;
+  };
+
+  shareLinks: {
+    list(brandId: string): Promise<ShareLink[]>;
+    get(token: string): Promise<ShareLink | undefined>;
+    create(brandId: string): Promise<ShareLink>;
+    revoke(token: string): Promise<void>;
+  };
+
+  pickups: {
+    book(shopId: string): Promise<void>;
+    complete(shopId: string): Promise<void>;
+  };
+
+  /** Put the pilot data back (local mode only; the API refuses). */
+  resetDemoData(): Promise<void>;
+}
