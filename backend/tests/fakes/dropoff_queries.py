@@ -205,6 +205,23 @@ class FakeDropoffQueryRepository:
             )
         return items, has_more
 
+    async def list_held_details(
+        self,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[DropoffDetailView], bool]:
+        held = [d for d in self._dropoffs.list_all() if d.status == DropoffStatus.HELD]
+        held.sort(key=lambda d: d.received_at)
+        window = held[offset : offset + limit + 1]
+        has_more = len(window) > limit
+        details: list[DropoffDetailView] = []
+        for dropoff in window[:limit]:
+            detail = await self.get_detail(dropoff.id)
+            if detail is not None:
+                details.append(detail)
+        return details, has_more
+
     async def get_admin_overview(self, *, today_start_utc: datetime) -> AdminOverviewView:
         pending_shops = len(await self._shops.list_by_status(status=ShopStatus.PENDING, limit=1000))
         all_dropoffs = self._dropoffs.list_all()

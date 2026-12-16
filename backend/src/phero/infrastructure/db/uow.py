@@ -9,10 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from phero.infrastructure.db.repositories.dropoffs import SqlAlchemyDropoffRepository
 from phero.infrastructure.db.repositories.ledger import SqlAlchemyLedgerRepository
 from phero.infrastructure.db.repositories.outbox import SqlAlchemyOutboxRepository
+from phero.infrastructure.db.repositories.payouts import SqlAlchemyPayoutRepository
 
 
 class SqlAlchemyUnitOfWork:
-    """Async Unit of Work committing dropoffs, ledger entries, and outbox atomically."""
+    """Async Unit of Work committing dropoffs, ledger, outbox, and payouts atomically."""
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = session_factory
@@ -20,6 +21,7 @@ class SqlAlchemyUnitOfWork:
         self._dropoffs: SqlAlchemyDropoffRepository | None = None
         self._ledger: SqlAlchemyLedgerRepository | None = None
         self._outbox: SqlAlchemyOutboxRepository | None = None
+        self._payouts: SqlAlchemyPayoutRepository | None = None
         self._committed = False
 
     @property
@@ -40,11 +42,18 @@ class SqlAlchemyUnitOfWork:
             raise RuntimeError("UnitOfWork must be entered via 'async with' before use")
         return self._outbox
 
+    @property
+    def payouts(self) -> SqlAlchemyPayoutRepository:
+        if self._payouts is None:
+            raise RuntimeError("UnitOfWork must be entered via 'async with' before use")
+        return self._payouts
+
     async def __aenter__(self) -> SqlAlchemyUnitOfWork:
         self._session = self._session_factory()
         self._dropoffs = SqlAlchemyDropoffRepository(self._session)
         self._ledger = SqlAlchemyLedgerRepository(self._session)
         self._outbox = SqlAlchemyOutboxRepository(self._session)
+        self._payouts = SqlAlchemyPayoutRepository(self._session)
         self._committed = False
         return self
 
@@ -65,6 +74,7 @@ class SqlAlchemyUnitOfWork:
             self._dropoffs = None
             self._ledger = None
             self._outbox = None
+            self._payouts = None
             self._committed = False
 
     async def commit(self) -> None:

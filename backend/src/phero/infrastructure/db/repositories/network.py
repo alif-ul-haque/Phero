@@ -174,6 +174,11 @@ class SqlAlchemyCollectorRepository:
                 ) from exc
             return _to_collector(row)
 
+    async def get(self, collector_id: UUID) -> CollectorRecord | None:
+        async with self._session_factory() as session:
+            row = await session.get(CollectorOrm, collector_id)
+            return _to_collector(row) if row is not None else None
+
     async def find_by_phone(self, phone: Phone) -> CollectorRecord | None:
         async with self._session_factory() as session:
             stmt = select(CollectorOrm).where(

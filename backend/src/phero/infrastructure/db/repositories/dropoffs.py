@@ -14,6 +14,7 @@ from phero.application.ports.dropoffs import (
     DropoffImageRecord,
     DropoffRecord,
     IntegrityCheckRecord,
+    ReviewRecord,
 )
 from phero.domain.errors import ConflictError, NotFoundError
 from phero.domain.values import DropoffStatus, Kg, RewardType, Taka
@@ -22,6 +23,7 @@ from phero.infrastructure.db.orm import (
     DropoffOrm,
     DropoffShareOrm,
     IntegrityCheckOrm,
+    ReviewOrm,
 )
 
 
@@ -209,3 +211,51 @@ class SqlAlchemyDropoffRepository:
                 )
             )
         await self._session.flush()
+
+    async def save_review(self, review: ReviewRecord) -> ReviewRecord:
+        row = ReviewOrm(
+            id=review.id,
+            dropoff_id=review.dropoff_id,
+            reviewer_id=review.reviewer_id,
+            decision=review.decision,
+            note=review.note,
+            decided_at=review.decided_at,
+        )
+        self._session.add(row)
+        try:
+            await self._session.flush()
+        except IntegrityError as exc:
+            raise ConflictError(
+                "This drop-off has already been reviewed.",
+                code="DROPOFF_NOT_HELD",
+            ) from exc
+        return review
+
+    async def record_retake(
+        self,
+        dropoff_id: UUID,
+        *,
+        image: DropoffImageRecord,
+        exif_taken_at: datetime | None = None,
+    ) -> DropoffRecord:
+        row = await self._session.get(DropoffOrm, dropoff_id)
+        if row is None:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        self._session.add(
+            DropoffImageOrm(
+                id=image.id,
+                dropoff_id=dropoff_id,
+                kind=image.kind,
+                attempt=image.attempt,
+                storage_key=image.storage_key,
+                sha256=image.sha256,
+                width=image.width,
+                height=image.height,
+            )
+        )
+        row.retakes += 1
+        row.status = DropoffStatus.PROCESSING.value
+        if exif_taken_at is not None:
+            row.exif_taken_at = exif_taken_at
+        await self._session.flush()
+        return _to_record(row)

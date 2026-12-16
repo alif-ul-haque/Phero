@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from phero.application.ports.payout import PayoutRequest, PayoutResult
+import copy
+from uuid import UUID
+
+from phero.application.ports.payout import PayoutRecord, PayoutRequest, PayoutResult
 from phero.domain.values import PayoutProviderKind, PayoutStatus, RewardType
 
 
@@ -53,3 +56,29 @@ class FakePayoutProvider:
         )
         self._sent_by_key[req.idempotency_key] = result
         return result
+
+
+class FakePayoutRepository:
+    """In-memory PayoutRepository supporting UoW snapshot and rollback."""
+
+    def __init__(self) -> None:
+        self._by_dropoff: dict[UUID, PayoutRecord] = {}
+
+    def snapshot(self) -> dict[UUID, PayoutRecord]:
+        return copy.deepcopy(self._by_dropoff)
+
+    def restore(self, snapshot: dict[UUID, PayoutRecord]) -> None:
+        self._by_dropoff = snapshot
+
+    async def get_by_dropoff_id(self, dropoff_id: UUID) -> PayoutRecord | None:
+        return self._by_dropoff.get(dropoff_id)
+
+    async def get_by_idempotency_key(self, idempotency_key: str) -> PayoutRecord | None:
+        for record in self._by_dropoff.values():
+            if record.idempotency_key == idempotency_key:
+                return record
+        return None
+
+    async def upsert(self, record: PayoutRecord) -> PayoutRecord:
+        self._by_dropoff[record.dropoff_id] = record
+        return record

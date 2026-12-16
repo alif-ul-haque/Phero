@@ -12,6 +12,7 @@ from phero.application.ports.dropoffs import (
     DropoffImageRecord,
     DropoffRecord,
     IntegrityCheckRecord,
+    ReviewRecord,
 )
 from phero.domain.errors import ConflictError, NotFoundError
 from phero.domain.values import DropoffStatus, Taka
@@ -21,6 +22,7 @@ _DropoffSnapshot = tuple[
     dict[UUID, list[DropoffImageRecord]],
     dict[UUID, list[BrandShareRecord]],
     dict[UUID, list[IntegrityCheckRecord]],
+    dict[UUID, ReviewRecord],
 ]
 
 
@@ -32,6 +34,7 @@ class FakeDropoffRepository:
         self._images: dict[UUID, list[DropoffImageRecord]] = {}
         self._shares: dict[UUID, list[BrandShareRecord]] = {}
         self._checks: dict[UUID, list[IntegrityCheckRecord]] = {}
+        self._reviews: dict[UUID, ReviewRecord] = {}
         self._code_counter = 1043
 
     def snapshot(self) -> _DropoffSnapshot:
@@ -40,10 +43,11 @@ class FakeDropoffRepository:
             copy.deepcopy(self._images),
             copy.deepcopy(self._shares),
             copy.deepcopy(self._checks),
+            copy.deepcopy(self._reviews),
         )
 
     def restore(self, snapshot: _DropoffSnapshot) -> None:
-        self._dropoffs, self._images, self._shares, self._checks = snapshot
+        self._dropoffs, self._images, self._shares, self._checks, self._reviews = snapshot
 
     async def add(self, dropoff: DropoffRecord) -> DropoffRecord:
         existing = await self.get_by_idempotency_key(dropoff.shop_id, dropoff.idempotency_key)
@@ -123,6 +127,32 @@ class FakeDropoffRepository:
             raise NotFoundError(f"Dropoff not found: {dropoff_id}")
         self._checks[dropoff_id] = list(checks)
 
+    async def save_review(self, review: ReviewRecord) -> ReviewRecord:
+        if review.dropoff_id in self._reviews:
+            raise ConflictError("This drop-off has already been reviewed.", code="DROPOFF_NOT_HELD")
+        self._reviews[review.dropoff_id] = review
+        return review
+
+    async def record_retake(
+        self,
+        dropoff_id: UUID,
+        *,
+        image: DropoffImageRecord,
+        exif_taken_at: datetime | None = None,
+    ) -> DropoffRecord:
+        record = self._dropoffs.get(dropoff_id)
+        if record is None:
+            raise NotFoundError(f"Dropoff not found: {dropoff_id}")
+        self._images.setdefault(dropoff_id, []).append(image)
+        updated = replace(
+            record,
+            retakes=record.retakes + 1,
+            status=DropoffStatus.PROCESSING,
+            exif_taken_at=exif_taken_at if exif_taken_at is not None else record.exif_taken_at,
+        )
+        self._dropoffs[dropoff_id] = updated
+        return updated
+
     def get_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
         return list(self._images.get(dropoff_id, []))
 
@@ -131,6 +161,9 @@ class FakeDropoffRepository:
 
     def get_checks(self, dropoff_id: UUID) -> list[IntegrityCheckRecord]:
         return list(self._checks.get(dropoff_id, []))
+
+    def get_review(self, dropoff_id: UUID) -> ReviewRecord | None:
+        return self._reviews.get(dropoff_id)
 
     def list_all(self) -> list[DropoffRecord]:
         return list(self._dropoffs.values())
