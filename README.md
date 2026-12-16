@@ -250,6 +250,14 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 | [lucide-react](https://lucide.dev) | Icons | ISC |
 | [Fontsource](https://fontsource.org): [Inter](https://fonts.google.com/specimen/Inter), [Hind Siliguri](https://fonts.google.com/specimen/Hind+Siliguri) | English and Bangla type, bundled | SIL Open Font License |
 
+### Libraries used by the drop-off agent
+
+| Name | Use | Licence |
+|---|---|---|
+| [LangGraph](https://github.com/langchain-ai/langgraph) | Runs the agent's steps; pauses and resumes a held drop-off | MIT |
+| [Hypothesis](https://hypothesis.works) | Property tests for the weight split (tests only) | MPL-2.0 |
+| [PyYAML](https://pyyaml.org), types-PyYAML | Reads the detector class list (tests only for now) | MIT, Apache-2.0 |
+
 We drew the mockup illustrations (the mat photo, the scale display and the logo) as SVG by hand. None of them is a photo or an AI-generated image.
 
 ## AI-use disclosure
@@ -260,6 +268,8 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 |---|---|
 | Claude Code (Anthropic) | Helped write the React mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
+
+**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`).
 
 ## License
 
