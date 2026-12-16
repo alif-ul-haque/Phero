@@ -26,6 +26,19 @@ class DropoffImageRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class DetectionRecord:
+    """One item found on a mat photo, with its box and recognised brand (FR-VER-04)."""
+
+    cls: str
+    conf: float
+    box: tuple[float, float, float, float]
+    brand_id: UUID | None
+    brand_conf: float | None
+    brand_source: str
+    model_version: str
+
+
+@dataclass(frozen=True, slots=True)
 class BrandShareRecord:
     """Attributed (or unattributed when brand_id is None) kg share for a drop-off."""
 
@@ -99,6 +112,8 @@ class DropoffRepository(Protocol):
         images: list[DropoffImageRecord],
     ) -> None: ...
 
+    async def list_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]: ...
+
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None: ...
 
     async def get_by_idempotency_key(
@@ -107,7 +122,15 @@ class DropoffRepository(Protocol):
         idempotency_key: str,
     ) -> DropoffRecord | None: ...
 
+    async def list_unfinished(self, *, limit: int = 20) -> list[UUID]:
+        """Oldest drop-offs whose agent run should be working now, not waiting for a person."""
+        ...
+
     async def next_code(self) -> str: ...
+
+    async def mark_processing(self, dropoff_id: UUID) -> None:
+        """Move a received drop-off to processing; any other status stays as it is."""
+        ...
 
     async def update_decision(
         self,
@@ -132,7 +155,26 @@ class DropoffRepository(Protocol):
         checks: list[IntegrityCheckRecord],
     ) -> None: ...
 
+    async def save_detections(
+        self,
+        image_id: UUID,
+        detections: list[DetectionRecord],
+    ) -> None:
+        """Replace the items stored for one photo."""
+        ...
+
+    async def save_analysis(
+        self,
+        dropoff_id: UUID,
+        *,
+        expected_kg: Decimal | None,
+        anomaly_score: float | None,
+        model_versions: dict[str, str],
+    ) -> None: ...
+
     async def save_review(self, review: ReviewRecord) -> ReviewRecord: ...
+
+    async def find_review(self, dropoff_id: UUID) -> ReviewRecord | None: ...
 
     async def record_retake(
         self,
