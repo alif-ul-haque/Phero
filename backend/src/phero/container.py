@@ -55,6 +55,7 @@ from phero.application.use_cases.network import (
     ListAdminShops,
     RegisterCollector,
 )
+from phero.application.use_cases.outbox_processor import ProcessOutboxBatch
 from phero.application.use_cases.payouts import ExecutePayout
 from phero.application.use_cases.reviews import (
     ListHeldReviews,
@@ -84,6 +85,7 @@ from phero.infrastructure.payout import (
 )
 from phero.infrastructure.pipeline_stub import NoopDropoffPipeline
 from phero.infrastructure.sms.console import ConsoleSmsSender
+from phero.infrastructure.sms.twilio import TwilioSmsSender
 from phero.infrastructure.storage.image_sanitizer import PillowImageSanitizer
 from phero.infrastructure.storage.local import LocalDiskStorage
 from phero.infrastructure.storage.s3 import S3ObjectStorage
@@ -212,6 +214,17 @@ class Container:
                 voucher_provider=VoucherPayoutProvider(),
             )
 
+        if sms_sender is not None:
+            resolved_sms: SmsSender = sms_sender
+        elif settings.sms_provider == "twilio":
+            resolved_sms = TwilioSmsSender(
+                account_sid=settings.twilio_account_sid,
+                auth_token=settings.twilio_auth_token,
+                from_number=settings.twilio_from,
+            )
+        else:
+            resolved_sms = ConsoleSmsSender()
+
         return cls(
             settings=settings,
             auth_repo=resolved_auth_repo,
@@ -228,7 +241,7 @@ class Container:
             otp_hasher=otp_hasher or HmacOtpHasher(secret=settings.jwt_secret),
             token_service=token_service
             or PyJwtTokenService(secret=settings.jwt_secret, clock=clock),
-            sms_sender=sms_sender or ConsoleSmsSender(),
+            sms_sender=resolved_sms,
             payout_provider=resolved_payout,
             readiness_checks=dict(readiness_checks) if readiness_checks is not None else {},
             clock=clock,
@@ -389,4 +402,13 @@ class Container:
             payout_tk_per_kg=self.settings.payout_tk_per_kg,
             commission_tk_per_kg=self.settings.commission_tk_per_kg,
             clock=self.clock,
+        )
+
+    # Outbox worker use case (BE-10)
+    def process_outbox_batch_use_case(self) -> ProcessOutboxBatch:
+        return ProcessOutboxBatch(
+            uow_factory=self.uow_factory,
+            collector_repo=self.collector_repo,
+            sms_sender=self.sms_sender,
+            execute_payout=self.execute_payout_use_case(),
         )
