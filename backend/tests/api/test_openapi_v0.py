@@ -12,6 +12,7 @@ from phero.config import Settings
 from phero.container import Container
 from phero.presentation.main import create_app
 from tests.fakes.auth import FakeAuthRepository, FakePasswordHasher
+from tests.fakes.brand_queries import FakeBrandQueryRepository
 from tests.fakes.dropoff_queries import FakeDropoffQueryRepository
 from tests.fakes.dropoffs import FakeDropoffRepository
 from tests.fakes.ledger import FakeLedgerRepository
@@ -189,6 +190,14 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
     dropoffs_repo = FakeDropoffRepository()
     ledger_repo = FakeLedgerRepository()
     outbox_repo = FakeOutboxRepository()
+    shops_repo = FakeShopRepository.with_demo_shop()
+    companies_repo = FakeCompanyRepository.with_demo_company()
+    brand_query_repo = FakeBrandQueryRepository.with_demo_catalog(
+        companies=companies_repo,
+        shops=shops_repo,
+        dropoffs=dropoffs_repo,
+        ledger=ledger_repo,
+    )
 
     def _uow_factory() -> FakeUnitOfWork:
         return FakeUnitOfWork(dropoffs=dropoffs_repo, ledger=ledger_repo, outbox=outbox_repo)
@@ -196,9 +205,10 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
     container = Container.from_settings(
         settings,
         auth_repo=FakeAuthRepository.with_demo_users(),
-        shop_repo=FakeShopRepository.with_demo_shop(),
+        shop_repo=shops_repo,
         collector_repo=FakeCollectorRepository.with_demo_collector(),
-        company_repo=FakeCompanyRepository.with_demo_company(),
+        company_repo=companies_repo,
+        brand_query_repo=brand_query_repo,
         uow_factory=_uow_factory,
         storage=FakeObjectStorage(),
         password_hasher=FakePasswordHasher(),
@@ -208,16 +218,32 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
     async with app.router.lifespan_context(app):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
-            progress_resp = await client.get("/api/v1/brand/progress?year=1")
+            login_resp = await client.post(
+                "/api/v1/auth/login",
+                json={"email": "brand@shonali.example", "password": "shonali2026"},
+            )
+            assert login_resp.status_code == 200
+            brand_headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+
+            progress_resp = await client.get(
+                "/api/v1/brand/progress?year=1",
+                headers=brand_headers,
+            )
             assert progress_resp.status_code == 200
             categories = {c["category"] for c in progress_resp.json()["categories"]}
             assert categories == {"rigid", "flexible", "eps", "single_use", "other"}
 
-            pdf_resp = await client.get("/api/v1/brand/report.pdf?year=1")
+            pdf_resp = await client.get(
+                "/api/v1/brand/report.pdf?year=1",
+                headers=brand_headers,
+            )
             assert pdf_resp.status_code == 200
             assert pdf_resp.headers["content-type"] == "application/pdf"
 
-            csv_resp = await client.get("/api/v1/brand/report.csv?year=1")
+            csv_resp = await client.get(
+                "/api/v1/brand/report.csv?year=1",
+                headers=brand_headers,
+            )
             assert csv_resp.status_code == 200
             assert csv_resp.headers["content-type"].startswith("text/csv")
 

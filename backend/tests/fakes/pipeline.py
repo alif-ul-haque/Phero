@@ -52,13 +52,17 @@ class FakeAgentTelemetryRepository:
         ok: bool,
         summary: dict[str, Any],
     ) -> None:
-        self.record_step(
-            self.runs[run_id].entity_id,
+        self._next_id += 1
+        entity_id = self.runs[run_id].entity_id
+        step = AgentStepRecord(
+            id=self._next_id,
             node=node,
+            started_at=started_at,
             duration_ms=duration_ms,
             ok=ok,
-            summary=summary,
+            summary=dict(summary),
         )
+        self._steps.setdefault(entity_id, []).append(step)
 
     async def finish_run(
         self,
@@ -70,27 +74,6 @@ class FakeAgentTelemetryRepository:
     ) -> None:
         run = self.runs[run_id]
         run.status, run.outcome, run.error = status, outcome, error
-
-    def record_step(
-        self,
-        dropoff_id: UUID,
-        *,
-        node: str,
-        duration_ms: int,
-        ok: bool = True,
-        summary: dict[str, Any] | None = None,
-    ) -> AgentStepRecord:
-        self._next_id += 1
-        step = AgentStepRecord(
-            id=self._next_id,
-            node=node,
-            started_at=datetime.now(UTC),
-            duration_ms=duration_ms,
-            ok=ok,
-            summary=summary or {},
-        )
-        self._steps.setdefault(dropoff_id, []).append(step)
-        return step
 
     async def list_steps_for_dropoff(
         self,
@@ -143,17 +126,32 @@ class FakeDropoffPipeline:
         if not self._auto_complete:
             return
         if self._telemetry_repo is not None:
-            self._telemetry_repo.record_step(
-                dropoff_id,
+            now = datetime.now(UTC)
+            run_id = await self._telemetry_repo.start_run(
+                graph="dropoff_agent",
+                thread_id=f"dropoff:{dropoff_id}",
+                entity_id=dropoff_id,
+            )
+            await self._telemetry_repo.add_step(
+                run_id,
                 node="quality_gate",
+                started_at=now,
                 duration_ms=48,
+                ok=True,
                 summary={"mat_found": True},
             )
-            self._telemetry_repo.record_step(
-                dropoff_id,
+            await self._telemetry_repo.add_step(
+                run_id,
                 node="detect",
+                started_at=now,
                 duration_ms=412,
+                ok=True,
                 summary={"items": 24, "by_class": {"sachet_packet": 17, "polythene_film": 4}},
+            )
+            await self._telemetry_repo.finish_run(
+                run_id,
+                status="completed",
+                outcome="paid",
             )
         if self._uow_factory is not None:
             async with self._uow_factory() as uow:

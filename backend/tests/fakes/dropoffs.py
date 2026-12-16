@@ -101,6 +101,15 @@ class FakeDropoffRepository:
     async def list_images(self, dropoff_id: UUID) -> list[DropoffImageRecord]:
         return sorted(self.get_images(dropoff_id), key=lambda i: (i.kind, i.attempt))
 
+    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
+        for dropoff_id, imgs in self._images.items():
+            for idx, img in enumerate(imgs):
+                if img.id == image_id:
+                    imgs[idx] = replace(img, phash_masked=phash_masked)
+                    self._images[dropoff_id] = imgs
+                    return
+        raise NotFoundError(f"Dropoff image not found: {image_id}")
+
     async def list_unfinished(self, *, limit: int = 20) -> list[UUID]:
         working = (DropoffStatus.RECEIVED, DropoffStatus.PROCESSING, DropoffStatus.APPROVED)
         rows = [d for d in self._dropoffs.values() if d.status in working]
@@ -113,14 +122,6 @@ class FakeDropoffRepository:
 
     async def save_detections(self, image_id: UUID, detections: list[DetectionRecord]) -> None:
         self._detections[image_id] = list(detections)
-
-    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
-        for images in self._images.values():
-            for index, image in enumerate(images):
-                if image.id == image_id:
-                    images[index] = replace(image, phash_masked=phash_masked)
-                    return
-        raise NotFoundError(f"Dropoff image not found: {image_id}")
 
     async def save_analysis(
         self,

@@ -213,7 +213,9 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
     fake_uow = FakeUnitOfWork(dropoffs=dropoffs)
     uow: UnitOfWork = fake_uow
     repo_proto: DropoffRepository = dropoffs
-    telemetry = FakeAgentTelemetryRepository()
+    fake_telemetry = FakeAgentTelemetryRepository()
+    recorder: AgentRunRecorder = fake_telemetry
+    telemetry: AgentTelemetryRepository = fake_telemetry
 
     dropoff = _make_dropoff(code="D-2004", status=DropoffStatus.RECEIVED)
     mat_img = DropoffImageRecord(
@@ -258,11 +260,11 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
     det = DetectionRecord(
         cls="sachet_packet",
         conf=0.92,
-        box=(0.1, 0.2, 0.3, 0.4),
-        model_version="yolo-stub-v0",
+        box=(10.0, 20.0, 110.0, 140.0),
         brand_id=None,
         brand_conf=0.88,
         brand_source="classifier",
+        model_version="yolo-stub-v0",
     )
     await repo_proto.save_detections(mat_img.id, [det])
     assert dropoffs.get_detections(dropoff.id) == [det]
@@ -285,9 +287,7 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
         await uow.commit()
     assert new_bin == Kg(initial_bin.value + Decimal("2.800"))
 
-    # 5. The agent's recorder writes agent_runs & agent_steps readable by SSE.
-    recorder: AgentRunRecorder = telemetry
-    reader: AgentTelemetryRepository = telemetry
+    # 5. AgentRunRecorder writes agent_runs & agent_steps readable by SSE.
     now = datetime.now(UTC)
     run_id = await recorder.start_run(
         graph="dropoff_agent",
@@ -310,12 +310,13 @@ async def test_agent_support_images_detections_processing_bin_and_telemetry() ->
         ok=True,
         summary={"items": 18},
     )
-    await recorder.finish_run(run_id, status="finished", outcome="paid")
+    await recorder.finish_run(run_id, status="completed", outcome="paid")
 
-    sse_steps = await reader.list_steps_for_dropoff(dropoff.id)
+    sse_steps = await telemetry.list_steps_for_dropoff(dropoff.id)
     assert [s.node for s in sse_steps] == ["quality_gate", "detect"]
-    newer = await reader.list_steps_for_dropoff(dropoff.id, after_id=sse_steps[0].id)
-    assert newer == sse_steps[1:]
+    assert await telemetry.list_steps_for_dropoff(dropoff.id, after_id=sse_steps[0].id) == [
+        sse_steps[1]
+    ]
 
 
 async def test_integrity_query_repository_duplicates_caps_and_velocity() -> None:

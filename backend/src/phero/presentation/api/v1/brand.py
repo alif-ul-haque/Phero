@@ -1,28 +1,28 @@
-"""Brand EPR progress, reporting, and share-link endpoints (OpenAPI v0 stubs)."""
+"""Brand EPR progress (BE-12), reporting (BE-13), and share-link (BE-14) endpoints."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
 from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
+from phero.application.ports.auth import Principal
+from phero.container import Container
+from phero.domain.values import UserRole
 from phero.presentation.api.v1._stubs import (
     STUB_COMPANY_ID,
     STUB_NOW,
     STUB_SHARE_LINK_ID,
-    STUB_SHOP_ID,
-    STUB_SKU_ID,
-    sample_five_epr_categories,
 )
-from phero.presentation.deps import optional_bearer_token
+from phero.presentation.deps import get_container, optional_bearer_token, require_roles
 from phero.presentation.schemas.brand import (
     BrandProgressResponse,
     BrandShopsResponse,
     BrandSkusResponse,
     BrandTrendResponse,
+    CategoryProgress,
     MonthlyTrendPoint,
     PartnerShopPoint,
     ShareLinkCreateRequest,
@@ -43,78 +43,123 @@ router = APIRouter(prefix="/brand", tags=["brand"])
 
 @router.get("/progress", response_model=BrandProgressResponse, responses=PROBLEM_RESPONSES)
 async def get_brand_progress(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     year: Annotated[int, Query(ge=1, le=10)] = 1,
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> BrandProgressResponse:
-    """Return collected kg against target for all five EPR categories (FR-EPR-01/02)."""
+    """Return collected kg against target for all five EPR categories (FR-EPR-01/02/03)."""
+    result = await container.get_brand_progress_use_case().execute(
+        principal,
+        year=year,
+        company_id=company_id,
+    )
     return BrandProgressResponse(
-        company_id=STUB_COMPANY_ID,
-        company_name="Dhaka Circular PRO (Demo)",
-        epr_year=year,
-        categories=sample_five_epr_categories(),
-        unattributed_kg=Decimal("114.300"),
-        thanas=[
-            ThanaBreakdownItem(thana="Mirpur", collected_kg=Decimal("820.400"), dropoffs_count=291),
-            ThanaBreakdownItem(thana="Uttara", collected_kg=Decimal("575.300"), dropoffs_count=204),
+        company_id=result.company_id,
+        company_name=result.company_name,
+        epr_year=result.epr_year,
+        categories=[
+            CategoryProgress(
+                category=EprCategory(cat.category.value),
+                placed_on_market_kg=cat.placed_on_market_kg,
+                collect_target_pct=cat.collect_target_pct,
+                recycle_target_pct=cat.recycle_target_pct,
+                target_kg=cat.target_kg,
+                collected_kg=cat.collected_kg,
+                progress_pct=cat.progress_pct,
+            )
+            for cat in result.categories
         ],
-        updated_at=STUB_NOW,
+        unattributed_kg=result.unattributed_kg,
+        thanas=[
+            ThanaBreakdownItem(
+                thana=row.thana,
+                collected_kg=row.collected_kg,
+                dropoffs_count=row.dropoffs_count,
+            )
+            for row in result.thanas
+        ],
+        updated_at=result.updated_at,
     )
 
 
 @router.get("/trend", response_model=BrandTrendResponse, responses=PROBLEM_RESPONSES)
 async def get_brand_trend(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     months: Annotated[int, Query(ge=1, le=24)] = 6,
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> BrandTrendResponse:
     """Return monthly verified collection totals for the brand's company."""
-    _ = months
+    rows = await container.get_brand_trend_use_case().execute(
+        principal,
+        months=months,
+        company_id=company_id,
+    )
     return BrandTrendResponse(
         months=[
-            MonthlyTrendPoint(month="2026-10", collected_kg=Decimal("310.200"), dropoffs_count=112),
-            MonthlyTrendPoint(month="2026-11", collected_kg=Decimal("490.500"), dropoffs_count=174),
-            MonthlyTrendPoint(month="2026-12", collected_kg=Decimal("595.000"), dropoffs_count=209),
+            MonthlyTrendPoint(
+                month=row.month,
+                collected_kg=row.collected_kg,
+                dropoffs_count=row.dropoffs_count,
+            )
+            for row in rows
         ],
     )
 
 
 @router.get("/shops", response_model=BrandShopsResponse, responses=PROBLEM_RESPONSES)
 async def get_brand_shops(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> BrandShopsResponse:
-    """Return partner shop locations and collected kg for the brand map."""
+    """Return partner shop locations and verified kg for the brand map."""
+    rows = await container.get_brand_shops_use_case().execute(
+        principal,
+        company_id=company_id,
+    )
     return BrandShopsResponse(
         items=[
             PartnerShopPoint(
-                id=STUB_SHOP_ID,
-                code="S-014",
-                name="Jamal Store",
-                thana="Mirpur",
-                lat=23.8069,
-                lng=90.3687,
-                collected_kg=Decimal("184.500"),
-                dropoffs_count=68,
-            ),
+                id=row.id,
+                code=row.code,
+                name=row.name,
+                thana=row.thana,
+                lat=row.lat,
+                lng=row.lng,
+                collected_kg=row.collected_kg,
+                dropoffs_count=row.dropoffs_count,
+            )
+            for row in rows
         ],
     )
 
 
 @router.get("/skus", response_model=BrandSkusResponse, responses=PROBLEM_RESPONSES)
 async def get_brand_skus(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> BrandSkusResponse:
     """Return SKU-level attribution and end-of-life destination breakdown."""
+    rows = await container.get_brand_skus_use_case().execute(
+        principal,
+        company_id=company_id,
+    )
     return BrandSkusResponse(
         items=[
             SkuBreakdownItem(
-                sku_id=STUB_SKU_ID,
-                brand="sunsilk",
-                name="Sunsilk Black Shine 6ml Sachet",
-                pack_type=PackType.MULTILAYER,
-                epr_category=EprCategory.FLEXIBLE,
-                items=4120,
-                kg=Decimal("94.760"),
-                destination_kind=DestinationKind.ENERGY_RECOVERY,
-            ),
+                sku_id=row.sku_id,
+                brand=row.brand,
+                name=row.name,
+                pack_type=PackType(row.pack_type.value),
+                epr_category=EprCategory(row.epr_category.value),
+                items=row.items,
+                kg=row.kg,
+                destination_kind=DestinationKind(row.destination_kind.value),
+            )
+            for row in rows
         ],
     )
 
@@ -123,22 +168,33 @@ async def get_brand_skus(
     "/report.pdf",
     responses={
         200: {
-            "description": "EPR compliance report PDF (WeasyPrint wired in BE-13)",
+            "description": "EPR compliance report PDF with ledger references (FR-EPR-04, AT-09)",
             "content": {"application/pdf": {}},
         },
         **PROBLEM_RESPONSES,
     },
 )
 async def download_report_pdf(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     year: Annotated[int, Query(ge=1, le=10)] = 1,
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> Response:
-    """Download the brand's EPR compliance report in PDF format."""
-    stub_pdf = b"%PDF-1.4\n% Phero EPR Report stub\n%%EOF\n"
+    """Download the brand's verified EPR compliance report in PDF format."""
+    report = await container.generate_epr_report_use_case().generate_pdf(
+        principal,
+        year=year,
+        company_id=company_id,
+    )
     return Response(
-        content=stub_pdf,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="phero-epr-year-{year}.pdf"'},
+        content=report.content,
+        media_type=report.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{report.filename}"',
+            "X-Report-SHA256": report.sha256,
+            "X-Ledger-Latest-Seq": str(report.ledger_latest_seq),
+            "X-Ledger-Latest-Hash": report.ledger_latest_hash,
+        },
     )
 
 
@@ -146,25 +202,33 @@ async def download_report_pdf(
     "/report.csv",
     responses={
         200: {
-            "description": "EPR compliance report CSV with ledger references",
+            "description": "EPR compliance report CSV with ledger references (FR-EPR-04, AT-09)",
             "content": {"text/csv": {}},
         },
         **PROBLEM_RESPONSES,
     },
 )
 async def download_report_csv(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     year: Annotated[int, Query(ge=1, le=10)] = 1,
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> Response:
-    """Download the brand's EPR compliance report in CSV format."""
-    csv_body = (
-        "epr_category,placed_on_market_kg,target_kg,collected_kg,ledger_latest_seq\n"
-        "flexible,20000.000,3000.000,945.200,24881\n"
+    """Download the brand's verified EPR compliance report in CSV format."""
+    report = await container.generate_epr_report_use_case().generate_csv(
+        principal,
+        year=year,
+        company_id=company_id,
     )
     return Response(
-        content=csv_body,
-        media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="phero-epr-year-{year}.csv"'},
+        content=report.content,
+        media_type=report.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{report.filename}"',
+            "X-Report-SHA256": report.sha256,
+            "X-Ledger-Latest-Seq": str(report.ledger_latest_seq),
+            "X-Ledger-Latest-Hash": report.ledger_latest_hash,
+        },
     )
 
 

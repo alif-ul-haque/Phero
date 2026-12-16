@@ -83,7 +83,7 @@ class RunLock(Protocol):
 
 
 class AgentTelemetryRepository(Protocol):
-    """Read-only port querying agent_steps rows for SSE progress streaming."""
+    """Port for reading timed agent_steps for SSE streaming."""
 
     async def list_steps_for_dropoff(
         self,

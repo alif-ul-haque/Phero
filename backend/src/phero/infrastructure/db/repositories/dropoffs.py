@@ -149,6 +149,13 @@ class SqlAlchemyDropoffRepository:
             for row in (await self._session.execute(stmt)).scalars()
         ]
 
+    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
+        img = await self._session.get(DropoffImageOrm, image_id)
+        if img is None:
+            raise NotFoundError(f"Dropoff image not found: {image_id}")
+        img.phash_masked = phash_masked
+        await self._session.flush()
+
     async def get(self, dropoff_id: UUID) -> DropoffRecord | None:
         row = await self._session.get(DropoffOrm, dropoff_id)
         return _to_record(row) if row is not None else None
@@ -291,25 +298,6 @@ class SqlAlchemyDropoffRepository:
             )
         await self._session.flush()
 
-    async def update_image_phash(self, image_id: UUID, phash_masked: int) -> None:
-        image = await self._session.get(DropoffImageOrm, image_id)
-        if image is None:
-            raise NotFoundError(f"Dropoff image not found: {image_id}")
-        image.phash_masked = phash_masked
-        await self._session.flush()
-
-    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
-        stmt = (
-            update(ShopOrm)
-            .where(ShopOrm.id == shop_id)
-            .values(bin_current_kg=ShopOrm.bin_current_kg + delta_kg.value)
-            .returning(ShopOrm.bin_current_kg)
-        )
-        new_kg = (await self._session.execute(stmt)).scalar_one_or_none()
-        if new_kg is None:
-            raise NotFoundError(f"Shop not found: {shop_id}")
-        return Kg(new_kg)
-
     async def save_analysis(
         self,
         dropoff_id: UUID,
@@ -360,6 +348,19 @@ class SqlAlchemyDropoffRepository:
                 code="DROPOFF_NOT_HELD",
             ) from exc
         return review
+
+    async def add_shop_bin_kg(self, shop_id: UUID, delta_kg: Kg) -> Kg:
+        stmt = (
+            update(ShopOrm)
+            .where(ShopOrm.id == shop_id)
+            .values(bin_current_kg=ShopOrm.bin_current_kg + delta_kg.value)
+            .returning(ShopOrm.bin_current_kg)
+        )
+        new_kg = (await self._session.execute(stmt)).scalar_one_or_none()
+        if new_kg is None:
+            raise NotFoundError(f"Shop not found: {shop_id}")
+        await self._session.flush()
+        return Kg(new_kg)
 
     async def record_retake(
         self,

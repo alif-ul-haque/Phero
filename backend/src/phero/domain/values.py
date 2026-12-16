@@ -53,6 +53,19 @@ class EprCategory(StrEnum):
     OTHER = "other"
 
 
+class PackType(StrEnum):
+    MONO_FILM = "mono_film"
+    MULTILAYER = "multilayer"
+    PET = "pet"
+    RIGID_OTHER = "rigid_other"
+    OTHER = "other"
+
+
+class DestinationKind(StrEnum):
+    RECYCLER = "recycler"
+    ENERGY_RECOVERY = "energy_recovery"
+
+
 class RewardType(StrEnum):
     BKASH = "bkash"
     DISCOUNT = "discount"
