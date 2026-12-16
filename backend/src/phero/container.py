@@ -16,6 +16,7 @@ from phero.application.ports.auth import (
     PasswordHasher,
     TokenService,
 )
+from phero.application.ports.brand_queries import BrandQueryRepository
 from phero.application.ports.dropoff_queries import DropoffQueryRepository
 from phero.application.ports.integrity_queries import IntegrityQueryRepository
 from phero.application.ports.network import (
@@ -38,6 +39,12 @@ from phero.application.use_cases.auth import (
     LoginWithPassword,
     RequestOtp,
     VerifyOtp,
+)
+from phero.application.use_cases.brand_progress import (
+    GetBrandProgress,
+    GetBrandShops,
+    GetBrandSkus,
+    GetBrandTrend,
 )
 from phero.application.use_cases.dropoff_reads import (
     GetAdminOverview,
@@ -77,6 +84,7 @@ from phero.infrastructure.ai.tools.quality import OpenCvQualityGate
 from phero.infrastructure.ai.tools.weights import SqlWeightTableSource
 from phero.infrastructure.auth import Argon2PasswordHasher, HmacOtpHasher, PyJwtTokenService
 from phero.infrastructure.db.repositories.auth import SqlAlchemyAuthRepository
+from phero.infrastructure.db.repositories.brand_queries import SqlAlchemyBrandQueryRepository
 from phero.infrastructure.db.repositories.dropoff_queries import (
     SqlAlchemyDropoffQueryRepository,
 )
@@ -121,6 +129,7 @@ class Container:
     collector_repo: CollectorRepository
     company_repo: CompanyRepository
     dropoff_query_repo: DropoffQueryRepository
+    brand_query_repo: BrandQueryRepository
     integrity_query_repo: IntegrityQueryRepository
     uow_factory: Callable[[], UnitOfWork]
     telemetry_repo: AgentTelemetryRepository
@@ -151,6 +160,7 @@ class Container:
         collector_repo: CollectorRepository | None = None,
         company_repo: CompanyRepository | None = None,
         dropoff_query_repo: DropoffQueryRepository | None = None,
+        brand_query_repo: BrandQueryRepository | None = None,
         integrity_query_repo: IntegrityQueryRepository | None = None,
         uow_factory: Callable[[], UnitOfWork] | None = None,
         telemetry_repo: AgentTelemetryRepository | None = None,
@@ -184,6 +194,9 @@ class Container:
         )
         resolved_company_repo = company_repo or SqlAlchemyCompanyRepository(_get_session_factory())
         resolved_dropoff_query_repo = dropoff_query_repo or SqlAlchemyDropoffQueryRepository(
+            _get_session_factory()
+        )
+        resolved_brand_query_repo = brand_query_repo or SqlAlchemyBrandQueryRepository(
             _get_session_factory()
         )
         resolved_integrity_query_repo = integrity_query_repo or SqlAlchemyIntegrityQueryRepository(
@@ -254,6 +267,7 @@ class Container:
             collector_repo=resolved_collector_repo,
             company_repo=resolved_company_repo,
             dropoff_query_repo=resolved_dropoff_query_repo,
+            brand_query_repo=resolved_brand_query_repo,
             integrity_query_repo=resolved_integrity_query_repo,
             uow_factory=resolved_uow_factory,
             telemetry_repo=resolved_telemetry_repo,
@@ -484,3 +498,16 @@ class Container:
             sms_sender=self.sms_sender,
             execute_payout=self.execute_payout_use_case(),
         )
+
+    # Brand EPR progress use cases (BE-12)
+    def get_brand_progress_use_case(self) -> GetBrandProgress:
+        return GetBrandProgress(brand_query_repo=self.brand_query_repo, clock=self.clock)
+
+    def get_brand_trend_use_case(self) -> GetBrandTrend:
+        return GetBrandTrend(brand_query_repo=self.brand_query_repo, clock=self.clock)
+
+    def get_brand_shops_use_case(self) -> GetBrandShops:
+        return GetBrandShops(brand_query_repo=self.brand_query_repo)
+
+    def get_brand_skus_use_case(self) -> GetBrandSkus:
+        return GetBrandSkus(brand_query_repo=self.brand_query_repo)

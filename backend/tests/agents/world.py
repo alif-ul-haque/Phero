@@ -138,6 +138,7 @@ class World:
             payout_provider=self.provider,
             payout_tk_per_kg=Decimal("12"),
             commission_tk_per_kg=Decimal("3"),
+            retry_backoff_base_s=0,
         )
         nodes = DropoffNodes(
             quality_gate=self.quality,
