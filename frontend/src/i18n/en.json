@@ -361,5 +361,7 @@
   "adm.verifyBroken": "Chain broken at seq {{seq}}: the stored hash does not match. Entries from here on cannot be trusted.",
   "adm.verifyRunning": "Recomputing every hash from seq 1…",
   "adm.brandExists": "An account with this email already exists.",
-  "adm.brandsNoList": "The server cannot list accounts yet. Accounts you create now are shown here until you leave this page."
+  "adm.brandsNoList": "The server cannot list accounts yet. Accounts you create now are shown here until you leave this page.",
+  "res.retakeSend": "Send the new photo",
+  "res.retakeWhy": "What the agents could not see:"
 }

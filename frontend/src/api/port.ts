@@ -158,6 +158,9 @@ export interface PheroApi {
         hash-chained ledger; api mode uploads it and the server's agent decides (follow it on the
         processing screen). Returns the new drop-off's id. */
     submit(input: DropoffCapture, options?: SubmitOptions): Promise<{ id: string }>;
+    /** Send a new mat photo when the agent asked for one (status "retake", FR-DROP-07); checking
+        resumes, so follow it again with watch(). */
+    retake(id: string, mat: { file: Blob; exifTakenAt?: string }, options?: SubmitOptions): Promise<{ id: string }>;
     /** Follow a drop-off while it is checked. Returns the function that stops following. */
     watch(id: string, onEvent: (e: ProgressEvent) => void): () => void;
   };

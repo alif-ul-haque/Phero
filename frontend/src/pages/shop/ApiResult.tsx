@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { reasonKey, severityOf } from "@/lib/agent";
 import { useFormat } from "@/lib/format";
 import type { DropoffRec, Evidence } from "@/state/types";
+import { Retake } from "./Retake";
 
 /** The result of a drop-off checked by the server's agent (api mode): what it saw (photo with
     boxes, plastic types, brand shares), the checks that did not pass, the money and the ledger. */
@@ -30,9 +31,12 @@ export function ApiResult({ rec, ev }: { rec: DropoffRec; ev: Evidence }) {
       {rec.status === "processing" && <StatusBanner variant="warn" title={t("res.paying", { name: rec.collectorName })} />}
       {rec.status === "payout_failed" && <StatusBanner variant="bad" title={t("res.payFailed")} />}
       {rec.status === "retake" && (
-        <StatusBanner variant="warn" title={t("res.retakeTitle")}>
-          {t("res.retakeSub")}
-        </StatusBanner>
+        <>
+          <StatusBanner variant="warn" title={t("res.retakeTitle")}>
+            {t("res.retakeSub")}
+          </StatusBanner>
+          <Retake rec={rec} />
+        </>
       )}
       {rec.status === "held" && (
         <StatusBanner variant="warn" title={t("held.title")}>

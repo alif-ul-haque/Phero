@@ -181,6 +181,14 @@ export function createHttpApi(opts: HttpClientOptions): PheroApi {
         changed();
         return { id: r.id };
       },
+      async retake(id, mat, options) {
+        const form = new FormData();
+        form.append("mat_photo", mat.file, "mat.jpg");
+        if (mat.exifTakenAt) form.append("exif_taken_at", mat.exifTakenAt);
+        const r = await http.upload<DropoffAcceptedResponse>(`/dropoffs/${id}/retake`, form, options?.onProgress);
+        changed();
+        return { id: r.id };
+      },
       watch(id, onEvent) {
         // GET /dropoffs/{id}/events (SSE: step, decision, payout, done). If the stream fails or ends
         // while the drop-off is still being checked, poll GET /dropoffs/{id} every 1.5 s.

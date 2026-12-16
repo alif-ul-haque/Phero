@@ -99,6 +99,10 @@ export function createLocalApi(): PheroApi {
         options?.onProgress?.(1);
         return { id: rec.id };
       },
+      async retake() {
+        // The Round-1 rules decide at once and never ask for a new photo
+        throw new ApiError("CONFLICT", "No new photo was asked for this drop-off.", 409);
+      },
       watch(id, onEvent) {
         // Replays the Round-1 steps, one every 430 ms; a held or rejected drop-off stops at the
         // fraud check, which is flagged. The outcome was already decided by submit().
