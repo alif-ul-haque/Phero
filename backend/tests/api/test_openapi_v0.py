@@ -196,6 +196,7 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
         companies=companies_repo,
         shops=shops_repo,
         dropoffs=dropoffs_repo,
+        ledger=ledger_repo,
     )
 
     def _uow_factory() -> FakeUnitOfWork:
@@ -232,11 +233,17 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
             categories = {c["category"] for c in progress_resp.json()["categories"]}
             assert categories == {"rigid", "flexible", "eps", "single_use", "other"}
 
-            pdf_resp = await client.get("/api/v1/brand/report.pdf?year=1")
+            pdf_resp = await client.get(
+                "/api/v1/brand/report.pdf?year=1",
+                headers=brand_headers,
+            )
             assert pdf_resp.status_code == 200
             assert pdf_resp.headers["content-type"] == "application/pdf"
 
-            csv_resp = await client.get("/api/v1/brand/report.csv?year=1")
+            csv_resp = await client.get(
+                "/api/v1/brand/report.csv?year=1",
+                headers=brand_headers,
+            )
             assert csv_resp.status_code == 200
             assert csv_resp.headers["content-type"].startswith("text/csv")
 

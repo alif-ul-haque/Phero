@@ -8,6 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from phero.application.ports.brand_queries import (
+    BrandLedgerRefRow,
     CategoryCollectedRow,
     MonthlyTrendRow,
     ObligationRow,
@@ -18,6 +19,7 @@ from phero.application.ports.brand_queries import (
 from phero.domain.values import DropoffStatus, EprCategory, PackType
 from tests.fakes.auth import DEMO_COMPANY_A_ID, DEMO_COMPANY_B_ID
 from tests.fakes.dropoffs import FakeDropoffRepository
+from tests.fakes.ledger import FakeLedgerRepository
 from tests.fakes.network import FakeCompanyRepository, FakeShopRepository
 
 _DHAKA_TZ = timezone(timedelta(hours=6))
@@ -70,10 +72,12 @@ class FakeBrandQueryRepository:
         companies: FakeCompanyRepository,
         shops: FakeShopRepository,
         dropoffs: FakeDropoffRepository,
+        ledger: FakeLedgerRepository | None = None,
     ) -> None:
         self._companies = companies
         self._shops = shops
         self._dropoffs = dropoffs
+        self._ledger = ledger
         self._brands: dict[UUID, FakeBrand] = {}
         self._skus: dict[UUID, FakeSku] = {}
         self._obligations: dict[tuple[UUID, int], list[ObligationRow]] = {}
@@ -85,8 +89,9 @@ class FakeBrandQueryRepository:
         companies: FakeCompanyRepository,
         shops: FakeShopRepository,
         dropoffs: FakeDropoffRepository,
+        ledger: FakeLedgerRepository | None = None,
     ) -> FakeBrandQueryRepository:
-        repo = cls(companies=companies, shops=shops, dropoffs=dropoffs)
+        repo = cls(companies=companies, shops=shops, dropoffs=dropoffs, ledger=ledger)
         repo.add_brand(FakeBrand(DEMO_BRAND_SUNSILK_ID, DEMO_COMPANY_A_ID, "sunsilk"))
         repo.add_brand(FakeBrand(DEMO_BRAND_PRAN_ID, DEMO_COMPANY_A_ID, "pran"))
         repo.add_brand(FakeBrand(DEMO_BRAND_B_ID, DEMO_COMPANY_B_ID, "other_co"))
@@ -318,3 +323,37 @@ class FakeBrandQueryRepository:
             )
         rows.sort(key=lambda r: (-r.kg, r.name))
         return rows
+
+    async def list_ledger_refs(
+        self,
+        company_id: UUID,
+        *,
+        limit: int = 100,
+    ) -> list[BrandLedgerRefRow]:
+        if self._ledger is None:
+            return []
+        brand_ids = self._company_brand_ids(company_id)
+        code_by_dropoff: dict[UUID, str] = {}
+        for dropoff in self._dropoffs.list_all():
+            if dropoff.status not in _VERIFIED_STATUSES:
+                continue
+            if any(s.brand_id in brand_ids for s in self._dropoffs.get_shares(dropoff.id)):
+                code_by_dropoff[dropoff.id] = dropoff.code
+        if not code_by_dropoff:
+            return []
+
+        entries = await self._ledger.list_entries(from_seq=1, limit=10_000)
+        refs = [
+            BrandLedgerRefRow(
+                seq=entry.seq,
+                event_type=entry.event_type.value,
+                dropoff_id=entry.entity_id,
+                dropoff_code=code_by_dropoff[entry.entity_id],
+                hash=entry.hash,
+                created_at=entry.created_at,
+            )
+            for entry in entries
+            if entry.entity_type == "dropoff" and entry.entity_id in code_by_dropoff
+        ]
+        refs.sort(key=lambda r: r.seq, reverse=True)
+        return refs[:limit]

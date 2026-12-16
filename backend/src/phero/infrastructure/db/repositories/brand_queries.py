@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from phero.application.ports.brand_queries import (
+    BrandLedgerRefRow,
     CategoryCollectedRow,
     MonthlyTrendRow,
     ObligationRow,
@@ -24,6 +25,7 @@ from phero.infrastructure.db.orm import (
     DropoffOrm,
     DropoffShareOrm,
     EprObligationOrm,
+    LedgerEntryOrm,
     ShopOrm,
     SkuOrm,
 )
@@ -261,4 +263,45 @@ class SqlAlchemyBrandQueryRepository:
                     kg=_to_kg(total),
                 )
                 for sku_id, brand_key, name, pack_type, epr_cat, items, total in rows
+            ]
+
+    async def list_ledger_refs(
+        self,
+        company_id: UUID,
+        *,
+        limit: int = 100,
+    ) -> list[BrandLedgerRefRow]:
+        async with self._session_factory() as session:
+            stmt = (
+                select(
+                    LedgerEntryOrm.seq,
+                    LedgerEntryOrm.event_type,
+                    DropoffOrm.id,
+                    DropoffOrm.code,
+                    LedgerEntryOrm.hash,
+                    LedgerEntryOrm.created_at,
+                )
+                .distinct(LedgerEntryOrm.seq)
+                .join(DropoffOrm, DropoffOrm.id == LedgerEntryOrm.entity_id)
+                .join(DropoffShareOrm, DropoffShareOrm.dropoff_id == DropoffOrm.id)
+                .join(BrandOrm, BrandOrm.id == DropoffShareOrm.brand_id)
+                .where(
+                    LedgerEntryOrm.entity_type == "dropoff",
+                    BrandOrm.company_id == company_id,
+                    DropoffOrm.status.in_(_VERIFIED_STATUSES),
+                )
+                .order_by(LedgerEntryOrm.seq.desc())
+                .limit(limit)
+            )
+            rows = (await session.execute(stmt)).all()
+            return [
+                BrandLedgerRefRow(
+                    seq=int(seq),
+                    event_type=str(event_type),
+                    dropoff_id=dropoff_id,
+                    dropoff_code=str(dropoff_code),
+                    hash=str(entry_hash),
+                    created_at=created_at,
+                )
+                for seq, event_type, dropoff_id, dropoff_code, entry_hash, created_at in rows
             ]
