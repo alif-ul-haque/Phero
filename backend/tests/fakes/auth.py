@@ -7,6 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 from phero.application.ports.auth import OtpChallengeRecord, PasswordHasher, UserRecord
+from phero.domain.errors import ConflictError
 from phero.domain.values import Phone, UserRole
 
 DEMO_SHOP_ID = UUID("00000000-0000-4000-8000-000000000014")
@@ -113,6 +114,14 @@ class FakeAuthRepository:
             if user.email is not None and user.email.lower() == target:
                 return user
         return None
+
+    async def create_user(self, user: UserRecord) -> UserRecord:
+        if user.email is not None and await self.get_user_by_email(user.email) is not None:
+            raise ConflictError("Email already registered.", code="EMAIL_EXISTS")
+        if user.phone is not None and await self.get_user_by_phone(Phone(user.phone)) is not None:
+            raise ConflictError("Phone already registered.", code="PHONE_EXISTS")
+        self._users[user.id] = user
+        return user
 
     async def get_shop_id_for_owner(self, user_id: UUID) -> UUID | None:
         return self._owner_to_shop.get(user_id)
