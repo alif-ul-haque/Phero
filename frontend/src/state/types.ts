@@ -90,7 +90,8 @@ export interface Evidence {
   scaleUrl?: string;
   detections: Detection[];
   shares: BrandShare[];
-  checks: { code: ReasonCode; result: "pass" | "warn" | "hold" | "block" }[];
+  /** value and threshold as the check measured them (e.g. GPS_FAR: metres), when it has numbers */
+  checks: { code: ReasonCode; result: "pass" | "warn" | "hold" | "block"; value?: number; threshold?: number }[];
   retakes: number;
   gpsDistanceM: number | null;
   payoutSimulated?: boolean;

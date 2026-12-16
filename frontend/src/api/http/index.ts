@@ -16,6 +16,8 @@ import type {
   DropoffAcceptedResponse,
   DropoffDetailResponse,
   DropoffListResponse,
+  LedgerVerifyResponse,
+  ReviewQueueResponse,
   DropoffStatusDto,
   OtpRequestResponse,
   ShopListResponse,
@@ -233,8 +235,21 @@ export function createHttpApi(opts: HttpClientOptions): PheroApi {
     },
 
     reviews: {
-      queue: notYet("The review queue", "FE-05"),
-      decide: notYet("Review decisions", "FE-05"),
+      async queue() {
+        const r = await http.get<ReviewQueueResponse>("/admin/reviews?limit=100");
+        return r.items.map(toDropoffDetail);
+      },
+      async decide(id, decision, note) {
+        await http.post(`/admin/reviews/${id}`, { json: { decision, note: note.trim() } });
+        changed();
+      },
+    },
+
+    ledger: {
+      async verify() {
+        const r = await http.get<LedgerVerifyResponse>("/ledger/verify");
+        return { ok: r.ok, checked: r.checked, brokenAt: r.first_broken_seq ?? undefined, latestSeq: r.latest_seq ?? undefined, latestHash: r.latest_hash ?? undefined };
+      },
     },
 
     brands: {

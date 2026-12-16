@@ -129,7 +129,18 @@ export function createLocalApi(): PheroApi {
     reviews: {
       queue: async () => db.getState().dropoffs.filter((d) => d.status === "held"),
       async decide(id, decision) {
+        // The Round-1 store keeps no note; the API records it with the decision
         db.reviewDropoff(id, decision === "approve");
+      },
+    },
+
+    ledger: {
+      async verify() {
+        // Each entry's prev_hash must equal the hash of the entry before it
+        const sorted = [...db.getState().dropoffs].sort((a, b) => a.seq - b.seq);
+        const broken = sorted.find((e, i) => i > 0 && sorted[i - 1].seq === e.seq - 1 && sorted[i - 1].hash !== e.prev);
+        const last = sorted[sorted.length - 1];
+        return { ok: !broken, checked: sorted.length, brokenAt: broken?.seq, latestSeq: last?.seq, latestHash: last?.hash };
       },
     },
 

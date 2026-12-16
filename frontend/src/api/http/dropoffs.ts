@@ -69,7 +69,12 @@ export function toDropoffDetail(r: DropoffDetailResponse): DropoffRec {
       scaleUrl: latest("scale"),
       detections: r.detections.map((d) => ({ cls: d.cls, conf: d.conf, box: d.box, brand: d.brand })),
       shares: r.shares.map((s) => ({ brand: s.brand, category: s.epr_category, items: s.items, sharePct: num(s.share_pct), kg: num(s.kg) })),
-      checks: r.checks.map((c) => ({ code: c.code, result: c.result })),
+      checks: r.checks.map((c) => ({
+        code: c.code,
+        result: c.result,
+        value: typeof c.value === "number" ? c.value : undefined,
+        threshold: typeof c.threshold === "number" ? c.threshold : undefined,
+      })),
       retakes: r.retakes,
       gpsDistanceM: r.gps_distance_m,
       payoutSimulated: r.payout?.simulated,

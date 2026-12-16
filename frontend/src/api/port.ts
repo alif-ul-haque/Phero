@@ -59,6 +59,17 @@ export type ProgressEvent =
   | { type: "payout"; amountBdt: number }
   | { type: "done"; status: DropoffStatus };
 
+/** The result of walking the hash chain (GET /ledger/verify, FR-LED-03). */
+export interface LedgerCheck {
+  ok: boolean;
+  /** entries recomputed */
+  checked: number;
+  /** first seq whose stored hash does not match, when broken */
+  brokenAt?: number;
+  latestSeq?: number;
+  latestHash?: string;
+}
+
 /** A recorded drop-off before the ledger gives it an id, a sequence number and a hash (local store). */
 export type NewDropoff = Omit<DropoffRec, "id" | "seq" | "prev" | "hash" | "custody">;
 
@@ -154,7 +165,14 @@ export interface PheroApi {
   reviews: {
     /** Admin: held drop-offs waiting for a person (FR-DEC-03). */
     queue(): Promise<DropoffRec[]>;
-    decide(id: string, decision: "approve" | "reject"): Promise<void>;
+    /** Approve or reject with a note for the audit trail (the server requires one). Approving pays
+        the collector; the agent resumes from where it stopped. */
+    decide(id: string, decision: "approve" | "reject", note: string): Promise<void>;
+  };
+
+  ledger: {
+    /** Recompute every hash from seq 1. */
+    verify(): Promise<LedgerCheck>;
   };
 
   brands: {
