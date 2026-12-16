@@ -6,9 +6,11 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from phero.application.ports.auth import OtpChallengeRecord, UserRecord
+from phero.domain.errors import ConflictError
 from phero.domain.values import Phone, UserRole
 from phero.infrastructure.db.orm import OtpChallengeOrm, ShopOrm, UserOrm
 
@@ -60,6 +62,29 @@ class SqlAlchemyAuthRepository:
             stmt = select(UserOrm).where(func.lower(UserOrm.email) == email.strip().lower())
             row = (await session.execute(stmt)).scalar_one_or_none()
             return _to_user(row) if row is not None else None
+
+    async def create_user(self, user: UserRecord) -> UserRecord:
+        async with self._session_factory() as session:
+            row = UserOrm(
+                id=user.id,
+                role=user.role.value,
+                phone=user.phone,
+                email=user.email,
+                password_hash=user.password_hash,
+                display_name=user.display_name,
+                company_id=user.company_id,
+                status=user.status,
+            )
+            session.add(row)
+            try:
+                await session.commit()
+            except IntegrityError as exc:
+                await session.rollback()
+                raise ConflictError(
+                    "An account with this email or phone already exists.",
+                    code="USER_EXISTS",
+                ) from exc
+            return _to_user(row)
 
     async def get_shop_id_for_owner(self, user_id: UUID) -> UUID | None:
         async with self._session_factory() as session:

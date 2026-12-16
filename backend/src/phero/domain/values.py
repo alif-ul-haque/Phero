@@ -19,6 +19,20 @@ class UserRole(StrEnum):
     ADMIN = "admin"
 
 
+class ShopStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    SUSPENDED = "suspended"
+
+
+class CompanyKind(StrEnum):
+    PRODUCER = "producer"
+    BRAND_OWNER = "brand_owner"
+    IMPORTER = "importer"
+    PRO = "pro"
+
+
 class DropoffStatus(StrEnum):
     RECEIVED = "received"
     PROCESSING = "processing"

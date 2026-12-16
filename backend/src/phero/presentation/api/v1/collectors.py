@@ -1,17 +1,19 @@
-"""Collector lookup and registration endpoints (OpenAPI v0 stubs; wired in BE-04)."""
+"""Collector lookup and registration endpoints wired to BE-04 use cases (FR-SHOP-03/04)."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from decimal import Decimal
 from typing import Annotated
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Query, status
 
-from phero.presentation.api.v1._stubs import STUB_SHOP_ID, sample_collector
-from phero.presentation.deps import optional_bearer_token
-from phero.presentation.schemas.common import PROBLEM_RESPONSES
+from phero.application.ports.auth import Principal
+from phero.application.ports.network import CollectorRecord
+from phero.application.use_cases.network import RegisterCollectorInput
+from phero.container import Container
+from phero.domain.values import RewardType as DomainRewardType
+from phero.domain.values import UserRole
+from phero.presentation.deps import get_container, require_roles
+from phero.presentation.schemas.common import PROBLEM_RESPONSES, RewardType
 from phero.presentation.schemas.shops import (
     CollectorCreateRequest,
     CollectorListResponse,
@@ -21,17 +23,34 @@ from phero.presentation.schemas.shops import (
 router = APIRouter(prefix="/collectors", tags=["collectors"])
 
 
+def _map_collector(record: CollectorRecord) -> CollectorResponse:
+    return CollectorResponse(
+        id=record.id,
+        code=record.code,
+        phone=record.phone.local,
+        msisdn_masked=record.payout_msisdn.masked,
+        name=record.name,
+        payout_msisdn=record.payout_msisdn.local,
+        reward_pref=RewardType(record.reward_pref.value),
+        registered_shop_id=record.registered_shop_id,
+        daily_cap_kg=record.daily_cap_kg.value,
+        consent_at=record.consent_at,
+        created_at=record.created_at,
+    )
+
+
 @router.get("", response_model=CollectorListResponse, responses=PROBLEM_RESPONSES)
 async def find_collectors(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.SHOPKEEPER, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     phone: Annotated[
         str | None,
         Query(description="Search by phone ignoring spaces/dashes"),
     ] = None,
 ) -> CollectorListResponse:
-    """Find registered collectors by phone number."""
-    _ = phone
-    return CollectorListResponse(items=[sample_collector()])
+    """Find registered collectors by phone number ignoring dashes and spaces (FR-SHOP-04)."""
+    records = await container.find_collectors_use_case().execute(raw_phone=phone)
+    return CollectorListResponse(items=[_map_collector(rec) for rec in records])
 
 
 @router.post(
@@ -42,22 +61,18 @@ async def find_collectors(
 )
 async def register_collector(
     body: CollectorCreateRequest,
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.SHOPKEEPER))],
+    container: Annotated[Container, Depends(get_container)],
 ) -> CollectorResponse:
-    """Register a new collector at the shop during their first drop-off."""
-    now = datetime.now(UTC)
-    digits = "".join(ch for ch in body.payout_msisdn if ch.isdigit())
-    masked = f"{digits[:5]}-••{digits[-4:]}" if len(digits) >= 9 else "01712-••4521"
-    return CollectorResponse(
-        id=uuid4(),
-        code="P-0218",
-        phone=body.phone,
-        msisdn_masked=masked,
-        name=body.name,
-        payout_msisdn=body.payout_msisdn,
-        reward_pref=body.reward_pref,
-        registered_shop_id=STUB_SHOP_ID,
-        daily_cap_kg=Decimal("15.000"),
-        consent_at=now if body.consent_granted else None,
-        created_at=now,
+    """Register a new collector at an approved partner shop with consent (FR-SHOP-03)."""
+    record = await container.register_collector_use_case().execute(
+        principal=principal,
+        data=RegisterCollectorInput(
+            phone=body.phone,
+            name=body.name,
+            payout_msisdn=body.payout_msisdn,
+            reward_pref=DomainRewardType(body.reward_pref.value),
+            consent_granted=body.consent_granted,
+        ),
     )
+    return _map_collector(record)
