@@ -99,6 +99,31 @@ export function createLocalApi(): PheroApi {
         options?.onProgress?.(1);
         return { id: rec.id };
       },
+      watch(id, onEvent) {
+        // Replays the Round-1 steps, one every 430 ms; a held or rejected drop-off stops at the
+        // fraud check, which is flagged. The outcome was already decided by submit().
+        const rec = db.getState().dropoffs.find((d) => d.id === id);
+        if (!rec) {
+          onEvent({ type: "done", status: "rejected" });
+          return () => {};
+        }
+        const steps = ["intake", "detect", "brands", "reconcile", "fraud", "pay", "ledger"];
+        const ok = rec.status === "paid";
+        const last = ok ? steps.length : steps.indexOf("fraud") + 1;
+        const timers: number[] = [];
+        onEvent({ type: "plan", nodes: steps });
+        steps.slice(0, last).forEach((node, i) =>
+          timers.push(window.setTimeout(() => onEvent({ type: "step", node, ok: ok || node !== "fraud" }), (i + 1) * 430)),
+        );
+        timers.push(
+          window.setTimeout(() => {
+            onEvent({ type: "decision", status: rec.status, reasons: [] });
+            if (ok) onEvent({ type: "payout", amountBdt: rec.tk });
+            onEvent({ type: "done", status: rec.status });
+          }, last * 430), // right after the last step, as Round 1 (the screen then waits 600 ms)
+        );
+        return () => timers.forEach(clearTimeout);
+      },
     },
 
     reviews: {

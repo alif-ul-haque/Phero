@@ -5,7 +5,8 @@
      api    HttpApi (src/api/http, from FE-02): the FastAPI backend.
    Every method returns a Promise so both adapters fit the same shape, even though the local one
    answers at once. Errors are thrown as ApiError with the backend's RFC 9457 `code`. */
-import type { BrandAccount, Collector, DropoffRec, Reward, Session, ShareLink, ShopRec } from "@/state/types";
+import type { ReasonCode } from "@/lib/agent";
+import type { BrandAccount, Collector, DropoffRec, DropoffStatus, Reward, Session, ShareLink, ShopRec } from "@/state/types";
 
 export type DataMode = "local" | "api";
 
@@ -47,6 +48,16 @@ export interface SubmitOptions {
   /** Upload progress from 0 to 1 */
   onProgress?: (fraction: number) => void;
 }
+
+/** Live progress of one drop-off (FR-DROP-06). `plan` comes first: the steps to list before they
+    run. In api mode the steps are the agent's graph nodes (lib/agent.ts); in local mode they are the
+    Round-1 steps (proc.* labels). */
+export type ProgressEvent =
+  | { type: "plan"; nodes: string[] }
+  | { type: "step"; node: string; ok: boolean; summary?: string }
+  | { type: "decision"; status: DropoffStatus; reasons: ReasonCode[] }
+  | { type: "payout"; amountBdt: number }
+  | { type: "done"; status: DropoffStatus };
 
 /** A recorded drop-off before the ledger gives it an id, a sequence number and a hash (local store). */
 export type NewDropoff = Omit<DropoffRec, "id" | "seq" | "prev" | "hash" | "custody">;
@@ -136,6 +147,8 @@ export interface PheroApi {
         hash-chained ledger; api mode uploads it and the server's agent decides (follow it on the
         processing screen). Returns the new drop-off's id. */
     submit(input: DropoffCapture, options?: SubmitOptions): Promise<{ id: string }>;
+    /** Follow a drop-off while it is checked. Returns the function that stops following. */
+    watch(id: string, onEvent: (e: ProgressEvent) => void): () => void;
   };
 
   reviews: {

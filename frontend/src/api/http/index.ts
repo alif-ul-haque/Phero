@@ -2,11 +2,12 @@
    types in dto.ts to the records the screens already use (state/types.ts). Parts whose screens
    have not moved to the API yet throw NOT_IMPLEMENTED naming the task that brings them, and parts
    the backend does not offer yet name the backend task. */
+import { isReasonCode, MAIN_STEPS } from "@/lib/agent";
 import { normPhone, randomToken } from "@/lib/hash";
 import type { BrandAccount, Collector, Session, ShopRec } from "@/state/types";
 import { ApiError, type PheroApi } from "../port";
 import { createHttpClient, type HttpClientOptions } from "./client";
-import { toDropoffDetail, toDropoffSummary } from "./dropoffs";
+import { STATUS, toDropoffDetail, toDropoffSummary } from "./dropoffs";
 import type {
   BrandUserResponse,
   CollectorListResponse,
@@ -15,6 +16,7 @@ import type {
   DropoffAcceptedResponse,
   DropoffDetailResponse,
   DropoffListResponse,
+  DropoffStatusDto,
   OtpRequestResponse,
   ShopListResponse,
   ShopResponse,
@@ -170,6 +172,63 @@ export function createHttpApi(opts: HttpClientOptions): PheroApi {
         const r = await http.upload<DropoffAcceptedResponse>("/dropoffs", form, options?.onProgress);
         changed();
         return { id: r.id };
+      },
+      watch(id, onEvent) {
+        // GET /dropoffs/{id}/events (SSE: step, decision, payout, done). If the stream fails or ends
+        // while the drop-off is still being checked, poll GET /dropoffs/{id} every 1.5 s.
+        const ctrl = new AbortController();
+        let finished = false;
+        const decision = (status: DropoffStatusDto, reasons: string[]) =>
+          onEvent({ type: "decision", status: STATUS[status], reasons: reasons.filter(isReasonCode) });
+        const end = (status: DropoffStatusDto) => {
+          if (finished) return;
+          finished = true;
+          onEvent({ type: "done", status: STATUS[status] });
+          changed();
+        };
+        const handle = (event: string, data: Record<string, unknown>) => {
+          if (event === "step") onEvent({ type: "step", node: String(data.node), ok: Boolean(data.ok), summary: data.summary ? String(data.summary) : undefined });
+          else if (event === "decision") decision(data.status as DropoffStatusDto, (data.reasons as string[]) ?? []);
+          else if (event === "payout") onEvent({ type: "payout", amountBdt: Number(data.amount_bdt ?? 0) });
+          // done with final_status "processing" means the server stopped streaming early: poll instead
+          else if (event === "done" && data.final_status !== "processing") end(data.final_status as DropoffStatusDto);
+        };
+        onEvent({ type: "plan", nodes: [...MAIN_STEPS] });
+        void (async () => {
+          try {
+            const res = await http.open(`/dropoffs/${id}/events`, ctrl.signal);
+            const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+            let buf = "";
+            while (!finished) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buf += value.replace(/\r\n/g, "\n");
+              let cut: number;
+              while ((cut = buf.indexOf("\n\n")) >= 0) {
+                const block = buf.slice(0, cut);
+                buf = buf.slice(cut + 2);
+                const event = block.match(/^event: ?(.*)$/m)?.[1] ?? "message";
+                const data = block.match(/^data: ?(.*)$/m)?.[1];
+                if (data) handle(event.trim(), JSON.parse(data));
+              }
+            }
+          } catch {
+            if (ctrl.signal.aborted) return;
+          }
+          while (!finished && !ctrl.signal.aborted) {
+            try {
+              const d = await http.get<DropoffDetailResponse>(`/dropoffs/${id}`, { signal: ctrl.signal });
+              if (d.status !== "received" && d.status !== "processing" && d.status !== "approved") {
+                decision(d.status, d.decision.reasons);
+                return end(d.status);
+              }
+            } catch {
+              if (ctrl.signal.aborted) return;
+            }
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        })();
+        return () => ctrl.abort();
       },
     },
 

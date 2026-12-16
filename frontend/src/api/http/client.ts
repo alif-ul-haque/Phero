@@ -110,10 +110,19 @@ export function createHttpClient(opts: HttpClientOptions) {
     }
   }
 
+  /** Open a streaming GET (Server-Sent Events) with the bearer token, which EventSource cannot send. */
+  async function open(path: string, signal: AbortSignal): Promise<Response> {
+    const token = opts.getToken();
+    const res = await fetch(root + path, { headers: { Accept: "text/event-stream", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, signal });
+    if (!res.ok || !res.body) throw new ApiError(CODE_BY_STATUS[res.status] ?? `HTTP_${res.status}`, res.statusText, res.status);
+    return res;
+  }
+
   return {
     root,
     request,
     upload,
+    open,
     get: <T>(path: string, o?: RequestOptions) => request<T>("GET", path, o),
     post: <T>(path: string, o?: RequestOptions) => request<T>("POST", path, o),
     del: <T>(path: string, o?: RequestOptions) => request<T>("DELETE", path, o),
