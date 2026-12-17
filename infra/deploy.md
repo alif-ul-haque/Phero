@@ -56,13 +56,13 @@ What `infra/scripts/vps_setup.sh` configures:
 As `root` on the VM:
 
 ```bash
-git clone https://github.com/alif-ul-haque/Phero.git /root/Phero
-cd /root/Phero
+git clone https://github.com/alif-ul-haque/Phero.git ~/Phero
+cd ~/Phero
 cp .env.example .env
 chmod 600 .env
 ```
 
-Edit `/root/Phero/.env` and set production values (never commit `.env`):
+Edit `~/Phero/.env` and set production values (never commit `.env`):
 
 ```dotenv
 APP_ENV=prod
@@ -97,7 +97,7 @@ GEMINI_API_KEY=<your-gemini-api-key>
 On the VM as `root`:
 
 ```bash
-bash /root/Phero/infra/scripts/deploy.sh
+bash ~/Phero/infra/scripts/deploy.sh
 ```
 
 Verify locally on the VM:
@@ -114,7 +114,7 @@ curl -fsS http://127.0.0.1:8000/readyz
 Run `nginx_setup.sh` on the VM as `root` (pass your domain and email for automatic Let's Encrypt TLS):
 
 ```bash
-CERTBOT_EMAIL=<you@example.com> bash /root/Phero/infra/scripts/nginx_setup.sh api.<your-domain>
+CERTBOT_EMAIL=<you@example.com> bash ~/Phero/infra/scripts/nginx_setup.sh api.<your-domain>
 ```
 
 What `infra/scripts/nginx_setup.sh` configures:
@@ -149,7 +149,7 @@ In GitHub (**Repo → Settings → Secrets and variables → Actions**), add the
 | `VPS_SSH_KEY` | Full private key contents from `~/.ssh/phero_cd_ed25519` |
 | `API_DOMAIN` | `api.<your-domain>` |
 
-On every push to `main`, `.github/workflows/cd.yml` SSHes into the VM as `root`, runs `/root/Phero/infra/scripts/deploy.sh` (which pulls `main` and rebuilds/replaces the Docker image and containers), and smoke-tests `https://<API_DOMAIN>/readyz`.
+On every push to `main`, `.github/workflows/cd.yml` SSHes into the VM as `root`, runs `~/Phero/infra/scripts/deploy.sh` (which pulls `main` and rebuilds/replaces the Docker image and containers), and smoke-tests `https://<API_DOMAIN>/readyz`.
 
 ---
 
@@ -169,5 +169,5 @@ Trigger a **Redeploy** on Vercel so the built bundle picks up the updated `VITE_
 ## Troubleshooting
 
 - **Nginx / Certbot fails:** Check Azure NSG inbound rules (ports 80 and 443 open), `ufw status`, `dig +short api.<your-domain>`, and `nginx -t`.
-- **API fails to start in prod:** Check `docker compose logs api` in `/root/Phero` (most commonly `JWT_SECRET` < 32 bytes or mismatched `POSTGRES_PASSWORD` in `DATABASE_URL`).
+- **API fails to start in prod:** Check `docker compose logs api` in `~/Phero` (most commonly `JWT_SECRET` < 32 bytes or mismatched `POSTGRES_PASSWORD` in `DATABASE_URL`).
 - **CD SSH step fails:** Confirm `VPS_SSH_KEY` has no extra trailing spaces/missing newline and `/root/.ssh/authorized_keys` has `chmod 600`.

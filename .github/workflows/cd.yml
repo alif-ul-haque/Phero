@@ -30,7 +30,7 @@ jobs:
 
       - name: Run deploy script on VM
         run: |
-          ssh "root@${{ secrets.VPS_HOST }}" "bash /root/Phero/infra/scripts/deploy.sh"
+          ssh "root@${{ secrets.VPS_HOST }}" "bash ~/Phero/infra/scripts/deploy.sh"
 
       - name: Smoke test /readyz over HTTPS
         run: |

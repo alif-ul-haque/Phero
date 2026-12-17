@@ -2,9 +2,9 @@
 set -euo pipefail
 
 # Build and replace the Phero backend containers directly on the VM.
-# Executed by GitHub Actions CD or manually from /root/Phero.
+# Executed by GitHub Actions CD or manually from ~/Phero.
 
-APP_DIR="${APP_DIR:-/root/Phero}"
+APP_DIR="${APP_DIR:-$HOME/Phero}"
 cd "${APP_DIR}"
 
 echo "==> Pulling latest main"
