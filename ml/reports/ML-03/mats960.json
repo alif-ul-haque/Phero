@@ -1,0 +1,119 @@
+{
+  "name": "mats960",
+  "recipe": {
+    "model": "yolo26s.pt",
+    "imgsz": 960,
+    "epochs": 40,
+    "patience": 10,
+    "batch": 8,
+    "workers": 4,
+    "seed": 0,
+    "optimizer": "auto",
+    "mosaic": 1.0,
+    "close_mosaic": 10,
+    "fliplr": 0.5,
+    "flipud": 0.5,
+    "degrees": 0.0,
+    "perspective": 0.0,
+    "hsv_h": 0.015,
+    "hsv_s": 0.6,
+    "hsv_v": 0.4
+  },
+  "epochs_done": 40,
+  "training": {
+    "minutes_of_last_run": 379.9,
+    "resumed": false
+  },
+  "training_set_sha256": "6498b889dc82d29015a958f834c99f6df39f0bea303d0e2f16d39a74081e88d7",
+  "mats_sha256": "7fb8721077c7cb0d7a122d4f29611dacf710db2b16dfee267cdbca6761a9afb5",
+  "device": "Tesla T4",
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "ultralytics": "8.4.243"
+  },
+  "test": {
+    "all": {
+      "photos": 1454,
+      "map50": 0.8853,
+      "map50_95": 0.6224,
+      "precision": 0.9038,
+      "recall": 0.8273,
+      "ap50_per_class": {
+        "sachet_packet": 0.9054,
+        "polythene_film": 0.847,
+        "pet_bottle": 0.9692,
+        "cup_container": 0.9603,
+        "straw_cutlery": 0.9258,
+        "other_hard": 0.704
+      }
+    },
+    "bwisd": {
+      "photos": 180,
+      "map50": 0.9999,
+      "map50_95": 0.9988,
+      "precision": 0.9903,
+      "recall": 1.0,
+      "ap50_per_class": {
+        "polythene_film": 0.9999
+      }
+    },
+    "coxpwd": {
+      "photos": 404,
+      "map50": 0.8788,
+      "map50_95": 0.5838,
+      "precision": 0.9095,
+      "recall": 0.8136,
+      "ap50_per_class": {
+        "sachet_packet": 0.8959,
+        "polythene_film": 0.8148,
+        "pet_bottle": 1.0,
+        "cup_container": 0.9261,
+        "straw_cutlery": 0.8627,
+        "other_hard": 0.773
+      }
+    },
+    "plasticvision_bd": {
+      "photos": 633,
+      "map50": 0.9247,
+      "map50_95": 0.6995,
+      "precision": 0.9517,
+      "recall": 0.8571,
+      "ap50_per_class": {
+        "sachet_packet": 0.943,
+        "polythene_film": 0.7826,
+        "pet_bottle": 0.9741,
+        "cup_container": 0.9702,
+        "straw_cutlery": 0.9537
+      }
+    },
+    "ugv_nbwaste": {
+      "photos": 237,
+      "map50": 0.8093,
+      "map50_95": 0.465,
+      "precision": 0.8233,
+      "recall": 0.7587,
+      "ap50_per_class": {
+        "sachet_packet": 0.8804,
+        "polythene_film": 0.7254,
+        "pet_bottle": 0.9391,
+        "other_hard": 0.6924
+      }
+    },
+    "mats": {
+      "photos": 400,
+      "map50": 0.9074,
+      "map50_95": 0.8139,
+      "precision": 0.8637,
+      "recall": 0.8489,
+      "ap50_per_class": {
+        "sachet_packet": 0.9547,
+        "polythene_film": 0.9249,
+        "pet_bottle": 0.9624,
+        "cup_container": 0.9154,
+        "straw_cutlery": 0.8968,
+        "other_hard": 0.79
+      }
+    }
+  }
+}

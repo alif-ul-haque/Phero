@@ -1,0 +1,95 @@
+{
+  "model": "detector-0845c567d8e8",
+  "photos_sha256": "83bf857af4c9a28addb64782fdd859801ca5c6c1daa10c8975680f09d6e71d6a",
+  "skipped": {},
+  "min_overlap": 0.5,
+  "limit_in_app": 0.25,
+  "3 or more items": {
+    "photos": 125,
+    "items": 604,
+    "found_and_right": 0.1589,
+    "wrong_class": 0.0248,
+    "missed": 0.8162,
+    "of_its_boxes_right": 0.5549,
+    "f1": 0.2471
+  },
+  "4 or more items": {
+    "photos": 62,
+    "items": 415,
+    "found_and_right": 0.1422,
+    "wrong_class": 0.0193,
+    "missed": 0.8386,
+    "of_its_boxes_right": 0.5566,
+    "f1": 0.2265
+  },
+  "8 or more items": {
+    "photos": 13,
+    "items": 177,
+    "found_and_right": 0.1469,
+    "wrong_class": 0.0226,
+    "missed": 0.8305,
+    "of_its_boxes_right": 0.5909,
+    "f1": 0.2353
+  },
+  "by_size": {
+    "from 0.03": {
+      "items": 264,
+      "found_and_right": 0.0644
+    },
+    "from 0.08": {
+      "items": 113,
+      "found_and_right": 0.1947
+    },
+    "from 0.12": {
+      "items": 115,
+      "found_and_right": 0.2522
+    },
+    "from 0.20": {
+      "items": 112,
+      "found_and_right": 0.25
+    }
+  },
+  "classes": {
+    "cup_container": {
+      "missed": 38,
+      "cup_container": 7,
+      "pet_bottle": 1,
+      "straw_cutlery": 1
+    },
+    "nothing there": {
+      "pet_bottle": 21,
+      "sachet_packet": 20,
+      "cup_container": 9,
+      "other_hard": 5,
+      "polythene_film": 4,
+      "straw_cutlery": 3
+    },
+    "other_hard": {
+      "missed": 50,
+      "sachet_packet": 2,
+      "other_hard": 1
+    },
+    "pet_bottle": {
+      "missed": 60,
+      "pet_bottle": 33,
+      "sachet_packet": 3,
+      "cup_container": 1,
+      "polythene_film": 1
+    },
+    "polythene_film": {
+      "missed": 185,
+      "polythene_film": 28,
+      "sachet_packet": 3,
+      "cup_container": 2
+    },
+    "sachet_packet": {
+      "missed": 78,
+      "sachet_packet": 24,
+      "pet_bottle": 1
+    },
+    "straw_cutlery": {
+      "missed": 82,
+      "straw_cutlery": 3
+    }
+  }
+}
