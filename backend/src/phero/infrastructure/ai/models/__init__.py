@@ -7,9 +7,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import structlog
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from phero.application.ports.assistant import Llm, LlmCache, TextEmbedder
-from phero.application.ports.ml import Detector
+from phero.application.ports.ml import BrandRecognizer, Detector
 from phero.application.ports.storage import ObjectStorage
 from phero.config import Settings
 from phero.infrastructure.ai.models.llm import (
@@ -18,7 +19,7 @@ from phero.infrastructure.ai.models.llm import (
     OllamaClient,
     ResilientLlm,
 )
-from phero.infrastructure.ai.models.not_ready import DetectorNotReady
+from phero.infrastructure.ai.models.not_ready import BrandRecognizerNotReady, DetectorNotReady
 
 _logger = structlog.get_logger(__name__)
 
@@ -38,6 +39,39 @@ def open_detector(settings: Settings, storage: ObjectStorage) -> Detector:
         return DetectorNotReady()
     _logger.info("detector_ready", version=model.version, side_px=model.side_px)
     return OnnxDetector(storage, model, conf_min=float(settings.det_conf_min))
+
+
+def open_brand_recognizer(
+    settings: Settings,
+    storage: ObjectStorage,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> BrandRecognizer:
+    """Reads brand names from packs. Without its files, the weight is credited to no brand."""
+    folder = Path(settings.models_dir) / settings.ocr_model
+    if not (folder / "det.onnx").is_file() or not (folder / "rec.onnx").is_file():
+        _logger.warning("brand_ocr_missing", folder=str(folder))
+        return BrandRecognizerNotReady()
+    from phero.infrastructure.ai.models.ocr import open_reader
+    from phero.infrastructure.ai.tools.brand_names import SqlBrandNames, read_lexicon
+    from phero.infrastructure.ai.tools.brands import OcrBrandRecognizer, OcrLimits
+
+    try:
+        reader = open_reader(folder, threads=settings.ort_num_threads)
+        lexicon = read_lexicon(Path(settings.brand_lexicon_file))
+    except Exception as exc:
+        _logger.error("brand_ocr_broken", folder=str(folder), error=str(exc))
+        return BrandRecognizerNotReady()
+    _logger.info("brand_ocr_ready", version=reader.version, lexicon_brands=len(lexicon))
+    return OcrBrandRecognizer(
+        storage,
+        reader,
+        SqlBrandNames(session_factory, lexicon),
+        limits=OcrLimits(
+            match_min=float(settings.ocr_match_min),
+            conf_min=float(settings.ocr_conf_min),
+            budget_s=settings.ocr_budget_s,
+        ),
+    )
 
 
 def open_embedder(settings: Settings) -> TextEmbedder | None:

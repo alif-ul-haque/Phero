@@ -1,0 +1,84 @@
+{
+  "made": "2026-12-17T08:40:10+00:00",
+  "weights_sha256": "67f7d67f875504feed9f819b8a2eca4b7667c97aa378de38f70dbc8996f2aab9",
+  "imgsz": 640,
+  "size": 38175428,
+  "sha256": "257b9228a82d52f826085695712ffb5edcb3d80e631014aa31092bb98b067c3c",
+  "parity": {
+    "photos": 60,
+    "items": 85,
+    "unmatched": 0,
+    "max_box_diff_px": 0.0003,
+    "max_conf_diff": 0.0,
+    "same": true
+  },
+  "test": {
+    "all": {
+      "photos": 1454,
+      "map50": 0.8622,
+      "map50_95": 0.5423,
+      "precision": 0.901,
+      "recall": 0.8045,
+      "ap50_per_class": {
+        "sachet_packet": 0.8816,
+        "polythene_film": 0.8376,
+        "pet_bottle": 0.9415,
+        "cup_container": 0.9421,
+        "straw_cutlery": 0.907,
+        "other_hard": 0.6632
+      }
+    },
+    "bwisd": {
+      "photos": 180,
+      "map50": 0.9986,
+      "map50_95": 0.8262,
+      "precision": 0.9614,
+      "recall": 1.0,
+      "ap50_per_class": {
+        "polythene_film": 0.9986
+      }
+    },
+    "coxpwd": {
+      "photos": 404,
+      "map50": 0.887,
+      "map50_95": 0.5214,
+      "precision": 0.9315,
+      "recall": 0.8113,
+      "ap50_per_class": {
+        "sachet_packet": 0.8507,
+        "polythene_film": 0.8129,
+        "pet_bottle": 1.0,
+        "cup_container": 0.9339,
+        "straw_cutlery": 0.8617,
+        "other_hard": 0.8629
+      }
+    },
+    "plasticvision_bd": {
+      "photos": 633,
+      "map50": 0.9004,
+      "map50_95": 0.6014,
+      "precision": 0.911,
+      "recall": 0.8498,
+      "ap50_per_class": {
+        "sachet_packet": 0.9256,
+        "polythene_film": 0.7476,
+        "pet_bottle": 0.9496,
+        "cup_container": 0.9484,
+        "straw_cutlery": 0.9306
+      }
+    },
+    "ugv_nbwaste": {
+      "photos": 237,
+      "map50": 0.7473,
+      "map50_95": 0.4183,
+      "precision": 0.8181,
+      "recall": 0.6886,
+      "ap50_per_class": {
+        "sachet_packet": 0.8171,
+        "polythene_film": 0.7413,
+        "pet_bottle": 0.864,
+        "other_hard": 0.5668
+      }
+    }
+  }
+}

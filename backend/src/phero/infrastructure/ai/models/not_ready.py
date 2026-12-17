@@ -27,4 +27,4 @@ class DetectorNotReady:
 
 class BrandRecognizerNotReady:
     async def recognize(self, image: ImageRef, items: Sequence[Detection]) -> BrandResult:
-        raise NotReadyError("The brand model is not trained yet (ML-04)")
+        raise NotReadyError("The brand reader is not installed (ML-05)")

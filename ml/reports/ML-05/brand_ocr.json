@@ -1,0 +1,144 @@
+{
+  "model": "ocr-da2d61aa80af",
+  "match_min": 0.9,
+  "conf_min": 0.7,
+  "seconds_per_pack": {
+    "threads": 2,
+    "median": 0.121,
+    "p95": 0.278
+  },
+  "dev": {
+    "packs": 120,
+    "latin_name_visible": 24,
+    "latin_named_right": 8,
+    "bangla_name_visible": 1,
+    "bangla_named_right": 0,
+    "named": 8,
+    "named_wrong": 0
+  },
+  "test": {
+    "packs": 150,
+    "latin_name_visible": 37,
+    "latin_named_right": 11,
+    "bangla_name_visible": 20,
+    "bangla_named_right": 0,
+    "named": 11,
+    "named_wrong": 0
+  },
+  "named": [
+    {
+      "photo": "plasticvision_bd/9c85865d3f4847cc",
+      "box": 0,
+      "true": "muskan",
+      "read": "muskan"
+    },
+    {
+      "photo": "plasticvision_bd/be65a037d8d2f64a",
+      "box": 0,
+      "true": "seylon",
+      "read": "seylon"
+    },
+    {
+      "photo": "ugv_nbwaste/6063ac76b570b225",
+      "box": 0,
+      "true": "sun",
+      "read": "sun"
+    },
+    {
+      "photo": "plasticvision_bd/357c3b8c34c29fd0",
+      "box": 0,
+      "true": "lays",
+      "read": "lays"
+    },
+    {
+      "photo": "coxpwd/d180c1ad23208d9e",
+      "box": 0,
+      "true": "seylon",
+      "read": "seylon"
+    },
+    {
+      "photo": "ugv_nbwaste/472f156f40f93f33",
+      "box": 0,
+      "true": "danish",
+      "read": "danish"
+    },
+    {
+      "photo": "plasticvision_bd/c2e8a1455569654a",
+      "box": 0,
+      "true": "poppers",
+      "read": "poppers"
+    },
+    {
+      "photo": "plasticvision_bd/b79390a9024b17d8",
+      "box": 0,
+      "true": "lays",
+      "read": "lays"
+    },
+    {
+      "photo": "plasticvision_bd/531f5cd300c224fe",
+      "box": 0,
+      "true": "bombay_sweets",
+      "read": "bombay_sweets"
+    },
+    {
+      "photo": "plasticvision_bd/03fe729881f8569e",
+      "box": 0,
+      "true": "kurmure",
+      "read": "kurmure"
+    },
+    {
+      "photo": "plasticvision_bd/e5328803ed4e504b",
+      "box": 0,
+      "true": "pusti",
+      "read": "pusti"
+    },
+    {
+      "photo": "plasticvision_bd/2a80c705fbaf8de6",
+      "box": 0,
+      "true": "kurmure",
+      "read": "kurmure"
+    },
+    {
+      "photo": "plasticvision_bd/fedfd65e8498d89a",
+      "box": 0,
+      "true": "all_time",
+      "read": "all_time"
+    },
+    {
+      "photo": "plasticvision_bd/9a3567d180b51140",
+      "box": 0,
+      "true": "fresh",
+      "read": "fresh"
+    },
+    {
+      "photo": "plasticvision_bd/4eb457d3b7c9217e",
+      "box": 0,
+      "true": "ifad",
+      "read": "ifad"
+    },
+    {
+      "photo": "coxpwd/def2d848a67d8d33",
+      "box": 0,
+      "true": "bashundhara",
+      "read": "bashundhara"
+    },
+    {
+      "photo": "plasticvision_bd/95cb64bcc94d89f9",
+      "box": 0,
+      "true": "pran",
+      "read": "pran"
+    },
+    {
+      "photo": "plasticvision_bd/7020283e953ea68b",
+      "box": 0,
+      "true": "all_time",
+      "read": "all_time"
+    },
+    {
+      "photo": "plasticvision_bd/2b3642a5fd6e6a21",
+      "box": 0,
+      "true": "seylon",
+      "read": "seylon"
+    }
+  ]
+}
