@@ -1,10 +1,13 @@
 """Score the detector as the app uses it: same code, same ONNX file, one confidence limit (E1).
 
     python eval/eval_det.py                          # from ml/, backend environment
+    python eval/eval_det.py --mats --to reports/ML-03/in_app_mats.json
 
 mAP tells how good a model is over all confidence limits. The app has one limit, and a shopkeeper
 sees items that are right, missing or invented. The best limit is chosen on the validation photos
 and then used once on the test photos.
+
+`--mats` also scores the artificial mats of `phero_ml.mats`, apart from the real photos.
 """
 
 import argparse
@@ -26,6 +29,8 @@ DATA = ML.parent / "data" / "processed" / "detector"
 CLASSES = tuple(DetectorClass)
 LIMITS = tuple(step / 100 for step in range(10, 75, 5))
 MIN_OVERLAP = 0.5
+MATS = "mats"  # Artificial photos: never counted together with the real ones.
+CROWD = 4  # From this number of items on, a photo is a bit like our mat.
 
 Corners = tuple[float, float, float, float]
 
@@ -138,29 +143,48 @@ async def look(detector: OnnxDetector, split: str) -> list[Photo]:
 
 
 def report(photos: Sequence[Photo], limit: float) -> dict[str, Any]:
-    parts = {"all": list(photos)}
-    for photo in photos:
+    real = [photo for photo in photos if photo.dataset != MATS]
+    mats = [photo for photo in photos if photo.dataset == MATS]
+    parts = {"all": real, f"{CROWD} or more items": [p for p in real if len(p.truth) >= CROWD]}
+    for photo in real:
         parts.setdefault(photo.dataset, []).append(photo)
+    if mats:
+        parts["mats"] = mats
+        for low, high in ((1, 3), (4, 9), (10, 99)):
+            part = [photo for photo in mats if low <= len(photo.truth) <= high]
+            parts[f"mats with {low} to {high} items"] = part
     return {name: score(part, limit) for name, part in parts.items()}
 
 
-async def run(model_file: Path, threads: int) -> dict[str, Any]:
+def best_limit(photos: Sequence[Photo]) -> tuple[float, dict[str, Any]]:
+    limits = {limit: score(photos, limit) for limit in LIMITS}
+    best = max(LIMITS, key=lambda limit: limits[limit]["f1"])
+    return best, {f"{limit:.2f}": limits[limit] for limit in LIMITS}
+
+
+async def run(model_file: Path, threads: int, mats: bool = False) -> dict[str, Any]:
     model = open_model(model_file, threads=threads)
     detector = OnnxDetector(Disk(), model, conf_min=min(LIMITS))  # type: ignore[arg-type]
     val = await look(detector, "val")
-    limits = {limit: score(val, limit) for limit in LIMITS}
-    best = max(LIMITS, key=lambda limit: limits[limit]["f1"])
+    best, per_limit = best_limit(val)
     in_app = float(Settings.model_fields["det_conf_min"].default)
     test = await look(detector, "test")
+    extra: dict[str, Any] = {}
+    if mats:
+        mat_best, mat_limits = best_limit(await look(detector, f"{MATS}_val"))
+        extra = {"mats_val_per_limit": mat_limits, "best_limit_on_mats_val": mat_best}
+        test += await look(detector, f"{MATS}_test")
     return {
         "model": model.version,
         "min_overlap": MIN_OVERLAP,
-        "val_per_limit": {f"{limit:.2f}": limits[limit] for limit in LIMITS},
+        "val_per_limit": per_limit,
         "best_limit_on_val": best,
+        **extra,
         "limit_in_app": in_app,
         "test_at_best_limit": report(test, best),
         "test_at_app_limit": report(test, in_app),
-        "test_classes_at_app_limit": per_class(test, in_app),
+        "test_classes_at_app_limit": per_class([p for p in test if p.dataset != MATS], in_app),
+        "mats_classes_at_app_limit": per_class([p for p in test if p.dataset == MATS], in_app),
     }
 
 
@@ -169,11 +193,12 @@ def main() -> None:
     parser.add_argument("--model", type=Path, default=ML / "models" / "detector" / "model.onnx")
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--to", type=Path, default=ML / "reports" / "ML-03" / "in_app.json")
+    parser.add_argument("--mats", action="store_true", help="also score the artificial mats")
     args = parser.parse_args()
-    result = asyncio.run(run(args.model, args.threads))
+    result = asyncio.run(run(args.model, args.threads, args.mats))
     args.to.parent.mkdir(parents=True, exist_ok=True)
     args.to.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(json.dumps({key: result[key] for key in result if key != "val_per_limit"}, indent=2))
+    print(json.dumps({key: result[key] for key in result if "per_limit" not in key}, indent=2))
 
 
 if __name__ == "__main__":
