@@ -1,0 +1,522 @@
+{
+  "model": "detector-257b9228a82d",
+  "min_overlap": 0.5,
+  "val_per_limit": {
+    "0.10": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.7779,
+      "wrong_class": 0.0453,
+      "missed": 0.1768,
+      "of_its_boxes_right": 0.6787,
+      "f1": 0.7249
+    },
+    "0.15": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.7606,
+      "wrong_class": 0.0399,
+      "missed": 0.1995,
+      "of_its_boxes_right": 0.743,
+      "f1": 0.7517
+    },
+    "0.20": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.7456,
+      "wrong_class": 0.0356,
+      "missed": 0.2189,
+      "of_its_boxes_right": 0.7967,
+      "f1": 0.7703
+    },
+    "0.25": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.7272,
+      "wrong_class": 0.0334,
+      "missed": 0.2394,
+      "of_its_boxes_right": 0.8276,
+      "f1": 0.7742
+    },
+    "0.30": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.717,
+      "wrong_class": 0.0302,
+      "missed": 0.2528,
+      "of_its_boxes_right": 0.8526,
+      "f1": 0.7789
+    },
+    "0.35": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.7046,
+      "wrong_class": 0.0286,
+      "missed": 0.2668,
+      "of_its_boxes_right": 0.8708,
+      "f1": 0.7789
+    },
+    "0.40": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.6938,
+      "wrong_class": 0.027,
+      "missed": 0.2792,
+      "of_its_boxes_right": 0.8919,
+      "f1": 0.7805
+    },
+    "0.45": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.676,
+      "wrong_class": 0.0232,
+      "missed": 0.3008,
+      "of_its_boxes_right": 0.9087,
+      "f1": 0.7753
+    },
+    "0.50": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.6598,
+      "wrong_class": 0.021,
+      "missed": 0.3191,
+      "of_its_boxes_right": 0.9169,
+      "f1": 0.7674
+    },
+    "0.55": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.6388,
+      "wrong_class": 0.0183,
+      "missed": 0.3429,
+      "of_its_boxes_right": 0.9265,
+      "f1": 0.7562
+    },
+    "0.60": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.6135,
+      "wrong_class": 0.0146,
+      "missed": 0.372,
+      "of_its_boxes_right": 0.9382,
+      "f1": 0.7419
+    },
+    "0.65": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.5892,
+      "wrong_class": 0.014,
+      "missed": 0.3968,
+      "of_its_boxes_right": 0.9463,
+      "f1": 0.7262
+    },
+    "0.70": {
+      "photos": 1480,
+      "items": 1855,
+      "found_and_right": 0.5596,
+      "wrong_class": 0.0102,
+      "missed": 0.4302,
+      "of_its_boxes_right": 0.9593,
+      "f1": 0.7068
+    }
+  },
+  "best_limit_on_val": 0.4,
+  "mats_val_per_limit": {
+    "0.10": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.1014,
+      "wrong_class": 0.0273,
+      "missed": 0.8713,
+      "of_its_boxes_right": 0.4789,
+      "f1": 0.1674
+    },
+    "0.15": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0859,
+      "wrong_class": 0.0181,
+      "missed": 0.896,
+      "of_its_boxes_right": 0.5209,
+      "f1": 0.1475
+    },
+    "0.20": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0762,
+      "wrong_class": 0.013,
+      "missed": 0.9108,
+      "of_its_boxes_right": 0.5537,
+      "f1": 0.134
+    },
+    "0.25": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0675,
+      "wrong_class": 0.0099,
+      "missed": 0.9225,
+      "of_its_boxes_right": 0.5837,
+      "f1": 0.1211
+    },
+    "0.30": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0604,
+      "wrong_class": 0.0074,
+      "missed": 0.9322,
+      "of_its_boxes_right": 0.6015,
+      "f1": 0.1098
+    },
+    "0.35": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0538,
+      "wrong_class": 0.0064,
+      "missed": 0.9399,
+      "of_its_boxes_right": 0.6206,
+      "f1": 0.099
+    },
+    "0.40": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0487,
+      "wrong_class": 0.0048,
+      "missed": 0.9465,
+      "of_its_boxes_right": 0.6367,
+      "f1": 0.0904
+    },
+    "0.45": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0405,
+      "wrong_class": 0.0038,
+      "missed": 0.9557,
+      "of_its_boxes_right": 0.636,
+      "f1": 0.0762
+    },
+    "0.50": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0349,
+      "wrong_class": 0.0036,
+      "missed": 0.9615,
+      "of_its_boxes_right": 0.6343,
+      "f1": 0.0662
+    },
+    "0.55": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0273,
+      "wrong_class": 0.002,
+      "missed": 0.9707,
+      "of_its_boxes_right": 0.6331,
+      "f1": 0.0523
+    },
+    "0.60": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0222,
+      "wrong_class": 0.0013,
+      "missed": 0.9766,
+      "of_its_boxes_right": 0.6214,
+      "f1": 0.0428
+    },
+    "0.65": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.0176,
+      "wrong_class": 0.0008,
+      "missed": 0.9817,
+      "of_its_boxes_right": 0.6216,
+      "f1": 0.0342
+    },
+    "0.70": {
+      "photos": 400,
+      "items": 3924,
+      "found_and_right": 0.014,
+      "wrong_class": 0.0005,
+      "missed": 0.9855,
+      "of_its_boxes_right": 0.625,
+      "f1": 0.0274
+    }
+  },
+  "best_limit_on_mats_val": 0.1,
+  "limit_in_app": 0.25,
+  "test_at_best_limit": {
+    "all": {
+      "photos": 1454,
+      "items": 1665,
+      "found_and_right": 0.7904,
+      "wrong_class": 0.0168,
+      "missed": 0.1928,
+      "of_its_boxes_right": 0.9203,
+      "f1": 0.8504
+    },
+    "4 or more items": {
+      "photos": 26,
+      "items": 170,
+      "found_and_right": 0.3647,
+      "wrong_class": 0.0471,
+      "missed": 0.5882,
+      "of_its_boxes_right": 0.8052,
+      "f1": 0.502
+    },
+    "bwisd": {
+      "photos": 180,
+      "items": 111,
+      "found_and_right": 0.964,
+      "wrong_class": 0.0,
+      "missed": 0.036,
+      "of_its_boxes_right": 0.9907,
+      "f1": 0.9772
+    },
+    "coxpwd": {
+      "photos": 404,
+      "items": 560,
+      "found_and_right": 0.7571,
+      "wrong_class": 0.0214,
+      "missed": 0.2214,
+      "of_its_boxes_right": 0.9258,
+      "f1": 0.833
+    },
+    "plasticvision_bd": {
+      "photos": 633,
+      "items": 781,
+      "found_and_right": 0.8233,
+      "wrong_class": 0.0141,
+      "missed": 0.1626,
+      "of_its_boxes_right": 0.9292,
+      "f1": 0.873
+    },
+    "ugv_nbwaste": {
+      "photos": 237,
+      "items": 213,
+      "found_and_right": 0.6667,
+      "wrong_class": 0.0235,
+      "missed": 0.3099,
+      "of_its_boxes_right": 0.8256,
+      "f1": 0.7377
+    },
+    "mats": {
+      "photos": 400,
+      "items": 3807,
+      "found_and_right": 0.0339,
+      "wrong_class": 0.0032,
+      "missed": 0.963,
+      "of_its_boxes_right": 0.6,
+      "f1": 0.0641
+    },
+    "mats with 1 to 3 items": {
+      "photos": 144,
+      "items": 272,
+      "found_and_right": 0.114,
+      "wrong_class": 0.0,
+      "missed": 0.886,
+      "of_its_boxes_right": 0.4627,
+      "f1": 0.1829
+    },
+    "mats with 4 to 9 items": {
+      "photos": 106,
+      "items": 678,
+      "found_and_right": 0.0678,
+      "wrong_class": 0.0103,
+      "missed": 0.9218,
+      "of_its_boxes_right": 0.6571,
+      "f1": 0.123
+    },
+    "mats with 10 to 99 items": {
+      "photos": 150,
+      "items": 2857,
+      "found_and_right": 0.0182,
+      "wrong_class": 0.0018,
+      "missed": 0.98,
+      "of_its_boxes_right": 0.6667,
+      "f1": 0.0354
+    }
+  },
+  "test_at_app_limit": {
+    "all": {
+      "photos": 1454,
+      "items": 1665,
+      "found_and_right": 0.8288,
+      "wrong_class": 0.0246,
+      "missed": 0.1465,
+      "of_its_boxes_right": 0.8593,
+      "f1": 0.8438
+    },
+    "4 or more items": {
+      "photos": 26,
+      "items": 170,
+      "found_and_right": 0.4824,
+      "wrong_class": 0.0824,
+      "missed": 0.4353,
+      "of_its_boxes_right": 0.6777,
+      "f1": 0.5636
+    },
+    "bwisd": {
+      "photos": 180,
+      "items": 111,
+      "found_and_right": 0.982,
+      "wrong_class": 0.0,
+      "missed": 0.018,
+      "of_its_boxes_right": 0.9732,
+      "f1": 0.9776
+    },
+    "coxpwd": {
+      "photos": 404,
+      "items": 560,
+      "found_and_right": 0.8036,
+      "wrong_class": 0.0304,
+      "missed": 0.1661,
+      "of_its_boxes_right": 0.8491,
+      "f1": 0.8257
+    },
+    "plasticvision_bd": {
+      "photos": 633,
+      "items": 781,
+      "found_and_right": 0.8592,
+      "wrong_class": 0.0192,
+      "missed": 0.1216,
+      "of_its_boxes_right": 0.8794,
+      "f1": 0.8692
+    },
+    "ugv_nbwaste": {
+      "photos": 237,
+      "items": 213,
+      "found_and_right": 0.7042,
+      "wrong_class": 0.0423,
+      "missed": 0.2535,
+      "of_its_boxes_right": 0.7463,
+      "f1": 0.7246
+    },
+    "mats": {
+      "photos": 400,
+      "items": 3807,
+      "found_and_right": 0.0504,
+      "wrong_class": 0.0102,
+      "missed": 0.9393,
+      "of_its_boxes_right": 0.5275,
+      "f1": 0.0921
+    },
+    "mats with 1 to 3 items": {
+      "photos": 144,
+      "items": 272,
+      "found_and_right": 0.1691,
+      "wrong_class": 0.0037,
+      "missed": 0.8272,
+      "of_its_boxes_right": 0.5,
+      "f1": 0.2527
+    },
+    "mats with 4 to 9 items": {
+      "photos": 106,
+      "items": 678,
+      "found_and_right": 0.0914,
+      "wrong_class": 0.0147,
+      "missed": 0.8938,
+      "of_its_boxes_right": 0.5905,
+      "f1": 0.1584
+    },
+    "mats with 10 to 99 items": {
+      "photos": 150,
+      "items": 2857,
+      "found_and_right": 0.0294,
+      "wrong_class": 0.0098,
+      "missed": 0.9608,
+      "of_its_boxes_right": 0.503,
+      "f1": 0.0556
+    }
+  },
+  "test_classes_at_app_limit": {
+    "cup_container": {
+      "cup_container": 185,
+      "missed": 8,
+      "sachet_packet": 6,
+      "other_hard": 3,
+      "polythene_film": 1,
+      "pet_bottle": 1
+    },
+    "nothing there": {
+      "sachet_packet": 54,
+      "polythene_film": 46,
+      "straw_cutlery": 30,
+      "other_hard": 28,
+      "pet_bottle": 17,
+      "cup_container": 10
+    },
+    "other_hard": {
+      "other_hard": 70,
+      "missed": 32,
+      "sachet_packet": 1,
+      "cup_container": 1
+    },
+    "pet_bottle": {
+      "pet_bottle": 192,
+      "missed": 12,
+      "sachet_packet": 4,
+      "polythene_film": 3
+    },
+    "polythene_film": {
+      "polythene_film": 353,
+      "missed": 112,
+      "sachet_packet": 5,
+      "cup_container": 2,
+      "pet_bottle": 2
+    },
+    "sachet_packet": {
+      "sachet_packet": 356,
+      "missed": 49,
+      "polythene_film": 5,
+      "pet_bottle": 2,
+      "cup_container": 2,
+      "straw_cutlery": 1
+    },
+    "straw_cutlery": {
+      "straw_cutlery": 224,
+      "missed": 31,
+      "sachet_packet": 1,
+      "other_hard": 1
+    }
+  },
+  "mats_classes_at_app_limit": {
+    "cup_container": {
+      "missed": 546,
+      "cup_container": 17,
+      "polythene_film": 17,
+      "other_hard": 4
+    },
+    "nothing there": {
+      "sachet_packet": 39,
+      "polythene_film": 38,
+      "other_hard": 35,
+      "pet_bottle": 14,
+      "cup_container": 7
+    },
+    "other_hard": {
+      "missed": 478,
+      "other_hard": 3,
+      "polythene_film": 1
+    },
+    "pet_bottle": {
+      "missed": 398,
+      "pet_bottle": 44,
+      "other_hard": 4,
+      "polythene_film": 2,
+      "sachet_packet": 1
+    },
+    "polythene_film": {
+      "missed": 287,
+      "polythene_film": 48,
+      "other_hard": 2
+    },
+    "sachet_packet": {
+      "missed": 1423,
+      "sachet_packet": 79,
+      "polythene_film": 4,
+      "other_hard": 4
+    },
+    "straw_cutlery": {
+      "missed": 444,
+      "straw_cutlery": 1
+    }
+  }
+}

@@ -173,6 +173,7 @@ class DropoffRepository(Protocol):
         expected_kg: Decimal | None,
         anomaly_score: float | None,
         gps_distance_m: float | None = None,
+        scale_kg: Decimal | None = None,
         model_versions: dict[str, str],
     ) -> None: ...
 

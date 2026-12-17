@@ -13,6 +13,7 @@ from phero.application.ports.ml import (
     Detection,
     DetectionResult,
     ImageRef,
+    ScaleReading,
 )
 
 
@@ -28,3 +29,8 @@ class DetectorNotReady:
 class BrandRecognizerNotReady:
     async def recognize(self, image: ImageRef, items: Sequence[Detection]) -> BrandResult:
         raise NotReadyError("The brand reader is not installed (ML-05)")
+
+
+class ScaleReaderNotReady:
+    async def read(self, image: ImageRef) -> ScaleReading:
+        raise NotReadyError("The scale reader is not installed (ML-07)")

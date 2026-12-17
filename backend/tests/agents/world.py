@@ -52,6 +52,7 @@ from tests.fakes.ml import (
     FakeDetector,
     FakeIntegrityChecker,
     FakeQualityGate,
+    FakeScaleReader,
     FakeWeightTableSource,
 )
 from tests.fakes.network import (
@@ -117,6 +118,7 @@ class World:
         )
     )
     integrity: FakeIntegrityChecker = field(default_factory=FakeIntegrityChecker)
+    scale: FakeScaleReader | None = None  # Shows the typed weight unless a test says otherwise.
     weights: FakeWeightTableSource = field(default_factory=lambda: FakeWeightTableSource(WEIGHTS))
     provider: FakePayoutProvider = field(default_factory=FakePayoutProvider)
     timeouts: NodeTimeouts | None = None
@@ -147,12 +149,14 @@ class World:
             brand_recognizer=self.brands,
             weight_tables=self.weights,
             integrity_checker=self.integrity,
+            scale_reader=self.scale or FakeScaleReader(f"{Decimal(self.typed_kg):.2f}"),
             uow_factory=self.uow,
             execute_payout=self.execute_payout,
             rules=DropoffRules(
                 max_retakes=2,
                 plausibility=PlausibilityLimits(Decimal("0.6"), Decimal("1.8"), Decimal("1.5")),
                 unknown_share_warn=Decimal("0.60"),
+                scale_tolerance=Decimal("0.05"),
             ),
             timeouts=self.timeouts,
         )

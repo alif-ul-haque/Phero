@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+import numpy as np
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -117,20 +118,22 @@ async def upload(server: Container, people: People, photo: Photo, **changes: Any
         received_at=datetime.now(UTC),
     )
     mat = await store_photo(server, dropoff_id, photo)
+    noise = np.random.default_rng(dropoff_id.int).integers(0, 255, (90, 120, 3), np.uint8)
+    scale = await store_photo(server, dropoff_id, noise, kind="scale")
     async with server.uow_factory() as uow:
         await uow.dropoffs.add(replace(record, **changes))
-        await uow.dropoffs.add_images(dropoff_id, [mat])
+        await uow.dropoffs.add_images(dropoff_id, [mat, scale])
         await uow.commit()
     return dropoff_id
 
 
 async def store_photo(
-    server: Container, dropoff_id: UUID, photo: Photo, *, attempt: int = 0
+    server: Container, dropoff_id: UUID, photo: Photo, *, attempt: int = 0, kind: str = "mat"
 ) -> DropoffImageRecord:
-    data, key = jpeg(photo), f"dropoffs/{dropoff_id}/mat_{attempt}.jpg"
+    data, key = jpeg(photo), f"dropoffs/{dropoff_id}/{kind}_{attempt}.jpg"
     await server.storage.put(key, data, "image/jpeg")
     return DropoffImageRecord(
-        uuid4(), dropoff_id, "mat", attempt, key, hashlib.sha256(data).hexdigest()
+        uuid4(), dropoff_id, kind, attempt, key, hashlib.sha256(data).hexdigest()
     )
 
 

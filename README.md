@@ -261,7 +261,7 @@ Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles
 | [Psycopg 3](https://www.psycopg.org/psycopg3/) | PostgreSQL driver for the agent's memory | LGPL-3.0 |
 | [OpenCV](https://opencv.org) (`opencv-python-headless`) | Finds dark and blurred photos and the mat; compares piles to catch a photo used twice | Apache-2.0 |
 | [NumPy](https://numpy.org) | Image arrays | BSD-3-Clause |
-| [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) text models (PaddleOCR), [ONNX version](https://github.com/RapidAI/RapidOCR) by RapidOCR | Read brand names from packs | Apache-2.0 |
+| [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) text models (PaddleOCR), [ONNX version](https://github.com/RapidAI/RapidOCR) by RapidOCR | Read brand names from packs and the weight on the scale display | Apache-2.0 |
 | [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | Compares the read text with the brand names | MIT |
 | [Hypothesis](https://hypothesis.works) | Property tests for the weight split (tests only) | MPL-2.0 |
 | [PyYAML](https://pyyaml.org), types-PyYAML | Reads the detector class list and the training settings | MIT, Apache-2.0 |
@@ -286,6 +286,7 @@ Only the scripts in `ml/` use these. They are installed separately and are not p
 | Name | Use | Licence |
 |---|---|---|
 | [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/), with its weights trained on [COCO](https://cocodataset.org) | Plastic detector | AGPL-3.0 |
+| [MobileSAM](https://github.com/ChaoningZhang/MobileSAM) | Cut single items out of the public photos, for artificial mat photos | Apache-2.0 |
 | [PyTorch](https://pytorch.org), torchvision | Training | BSD-3-Clause |
 | [ONNX](https://onnx.ai), [OnnxSlim](https://github.com/inisis/OnnxSlim) | Turn the trained detector into the file that the app loads | Apache-2.0, MIT |
 | [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) | Free graphics cards for the training | Service |

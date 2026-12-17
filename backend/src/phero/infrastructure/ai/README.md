@@ -25,6 +25,7 @@ This folder holds two agents:
 | `models/ocr.py` | Reads printed text at any angle (PaddleOCR, ONNX) | Done; Latin letters only |
 | `tools/brand_names.py` | Finds a known brand in that text; in doubt "unknown" | Done; needs rows in `lexicon.csv` |
 | `tools/brands.py` | Names the brand of each item within a time limit | Done; the trained model (ML-04) will go first |
+| `tools/scale.py` | Reads the numbers on the scale display | Done; not tried on real scales |
 | `models/detector.py` | Finds the plastic items in a photo (YOLO26, ONNX) | Done; not trained on mat photos yet ([model card](../../../../../ml/models/detector.md)) |
 | `agent/epr/` | The EPR assistant (`nodes.py`, `plan.py`, `agent.py`) and the report text (`narrative.py`) | Done |
 | `tools/clauses.py` | Finds guideline clauses by meaning and by words | Done |
@@ -117,6 +118,26 @@ still being checked has no stored fingerprint yet, so the later run computes it 
   recent photos. A limit of 10 instead of 12 gave about ten times fewer wrong holds.
 - The same items spread out again on the mat look like a new pile.
 - Clear plastic on the light mat is hard to see and may count as an almost empty mat.
+
+## The scale photo
+
+The typed weight is the basis of the payment. The scale photo can only confirm it or contradict it:
+
+| The photo shows | Example for a typed weight of 2.45 kg | Result |
+|---|---|---|
+| The same weight, at most 5% different | `2.450` | Confirmed |
+| One clear number that does not fit | `1.380`, or `1380` without its point | Held, `SCALE_MISMATCH` |
+| The right digits, but no visible point | `2450`: it may be 2.45 or 24.5 | Warning only, `SCALE_UNREADABLE` |
+| Nothing clear, or several numbers that do not fit | a price next to the weight | Warning only, `SCALE_UNREADABLE` |
+
+- The models were made for printed text, not for block digits. Only readings with a confidence of at
+  least 0.95 (`SCALE_CONF_MIN`) count, and only the largest text in the photo.
+- It was tested on **400 drawn displays, not on real scales**
+  ([scale.json](../../../../../ml/reports/ML-07/scale.json)): 258 right weights were confirmed, 141
+  were unreadable and 1 was held by mistake. Of 400 weights that were typed 20 to 200% too high, 312
+  were held and 88 were unreadable.
+- The photo must be upright. A display that is turned by 90 degrees is unreadable, and one that is
+  upside down can be read wrongly.
 
 ## Until the models are ready
 

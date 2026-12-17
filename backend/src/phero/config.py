@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     daily_cap_kg: Decimal = Decimal("15")
     gps_radius_m: int = Field(default=100, ge=1)
     scale_tolerance: Decimal = Decimal("0.05")
+    # PROVISIONAL: set on drawn displays, not on photos of real scales (ML-07)
+    scale_conf_min: Decimal = Field(default=Decimal("0.95"), gt=0, lt=1)
     plausibility_min: Decimal = Decimal("0.6")
     plausibility_max: Decimal = Decimal("1.8")
     full_batch_max_kg: Decimal = Decimal("1.5")

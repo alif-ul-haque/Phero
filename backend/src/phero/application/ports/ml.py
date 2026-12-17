@@ -120,6 +120,14 @@ class IntegrityReport:
     gps_distance_m: float | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class ScaleReading:
+    """Numbers that were clearly read on the scale, such as `2.45`, or `245` without its point."""
+
+    numbers: tuple[str, ...]
+    model_version: str
+
+
 class QualityGate(Protocol):
     """Decides whether a mat photo is good enough to analyse."""
 
@@ -136,6 +144,12 @@ class BrandRecognizer(Protocol):
     """Names the brand of each detected item: classifier, then OCR, then unknown."""
 
     async def recognize(self, image: ImageRef, items: Sequence[Detection]) -> BrandResult: ...
+
+
+class ScaleReader(Protocol):
+    """Reads the display in the scale photo. It may well find nothing."""
+
+    async def read(self, image: ImageRef) -> ScaleReading: ...
 
 
 class WeightTableSource(Protocol):

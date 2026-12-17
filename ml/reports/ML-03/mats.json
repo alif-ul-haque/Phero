@@ -1,0 +1,48 @@
+{
+  "train": {
+    "mats": 4000,
+    "different_items": 4087,
+    "items": 39166,
+    "items_per_mat_median": 6.0,
+    "items_per_mat_most": 39,
+    "per_class": {
+      "0": 15574,
+      "1": 3443,
+      "2": 4380,
+      "3": 5049,
+      "4": 5321,
+      "5": 5399
+    }
+  },
+  "val": {
+    "mats": 400,
+    "different_items": 542,
+    "items": 3924,
+    "items_per_mat_median": 6.0,
+    "items_per_mat_most": 38,
+    "per_class": {
+      "0": 1619,
+      "1": 329,
+      "2": 433,
+      "3": 518,
+      "4": 527,
+      "5": 498
+    }
+  },
+  "test": {
+    "mats": 400,
+    "different_items": 533,
+    "items": 3807,
+    "items_per_mat_median": 7.0,
+    "items_per_mat_most": 32,
+    "per_class": {
+      "0": 1510,
+      "1": 337,
+      "2": 449,
+      "3": 584,
+      "4": 445,
+      "5": 482
+    }
+  },
+  "sha256": "7fb8721077c7cb0d7a122d4f29611dacf710db2b16dfee267cdbca6761a9afb5"
+}

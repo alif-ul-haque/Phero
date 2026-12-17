@@ -13,6 +13,7 @@ from phero.application.ports.ml import (
     IntegrityContext,
     IntegrityReport,
     QualityResult,
+    ScaleReading,
 )
 from phero.domain.services.attribution import WeightTable
 
@@ -55,6 +56,17 @@ class FakeBrandRecognizer:
         if self._error is not None:
             raise self._error
         return BrandResult(predictions=self._predictions, model_version="fake-brand-1")
+
+
+class FakeScaleReader:
+    def __init__(self, *numbers: str, error: Exception | None = None) -> None:
+        self._numbers = numbers
+        self._error = error
+
+    async def read(self, image: ImageRef) -> ScaleReading:
+        if self._error is not None:
+            raise self._error
+        return ScaleReading(numbers=self._numbers, model_version="fake-scale-1")
 
 
 class FakeWeightTableSource:

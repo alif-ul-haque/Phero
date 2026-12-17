@@ -19,6 +19,7 @@ from tests.fakes.ml import (
     FakeDetector,
     FakeIntegrityChecker,
     FakeQualityGate,
+    FakeScaleReader,
     FakeWeightTableSource,
 )
 from tests.fakes.payout import FakePayoutProvider
@@ -53,7 +54,11 @@ async def test_pay_splits_the_weight_and_pays_once() -> None:
     # 25 g + 40 g + 7.5 g = 72.5 g on the mat, scaled up to the typed 2 kg.
     kg = {s.brand_id: s.kg.value for s in world.dropoffs.get_shares(world.dropoff_id)}
     assert kg == {SUNSILK: Decimal("0.690"), PRAN: Decimal("1.103"), None: Decimal("0.207")}
-    assert state["model_versions"] == {"detector": "fake-detector-1", "brand": "fake-brand-1"}
+    assert state["model_versions"] == {
+        "detector": "fake-detector-1",
+        "brand": "fake-brand-1",
+        "scale": "fake-scale-1",
+    }
 
 
 async def test_duplicate_photo_is_blocked_without_money_at02() -> None:
@@ -178,6 +183,25 @@ async def test_brand_model_failure_pays_the_collector_but_credits_no_brand() -> 
     await world.submit()
     assert await world.status() is DropoffStatus.PAID
     assert {s.brand_id for s in world.dropoffs.get_shares(world.dropoff_id)} == {None}
+
+
+async def test_another_weight_on_the_scale_is_held() -> None:
+    world = World(typed_kg="2.0", scale=FakeScaleReader("1.350"))
+    await world.submit()
+    record = await world.record()
+    assert record.status is DropoffStatus.HELD
+    assert "SCALE_MISMATCH" in record.reasons
+    assert world.provider.calls == []
+
+
+@pytest.mark.parametrize("scale", [FakeScaleReader(), FakeScaleReader(error=RuntimeError("boom"))])
+async def test_an_unreadable_scale_warns_and_never_stops_the_payment(
+    scale: FakeScaleReader,
+) -> None:
+    world = World(scale=scale)
+    state = await world.submit()
+    assert (await world.record()).status is DropoffStatus.PAID
+    assert "SCALE_UNREADABLE" in [c.code.value for c in state["checks"] if c.is_raised]
 
 
 async def test_payout_failure_is_queued_for_retry_without_sms_at08() -> None:
