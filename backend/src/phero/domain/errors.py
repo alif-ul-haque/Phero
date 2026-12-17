@@ -78,6 +78,14 @@ class PayloadTooLargeError(DomainError):
     default_title = "Payload too large"
 
 
+class RateLimitedError(DomainError):
+    """Raised when a user asks for something too often."""
+
+    default_status_code = 429
+    default_code = "RATE_LIMITED"
+    default_title = "Too many requests"
+
+
 class ServiceUnavailableError(DomainError):
     """Raised when a required service or dependency is not ready."""
 

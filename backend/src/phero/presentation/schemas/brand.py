@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -112,3 +113,38 @@ class AuditOverviewResponse(BaseModel):
     categories: list[CategoryProgress]
     batches: list[DropoffSummary]
     generated_at: datetime
+
+
+class AskRequest(BaseModel):
+    """One question to the EPR assistant (AG-06)."""
+
+    question: str = Field(min_length=3, max_length=500, examples=["Do city collections count?"])
+    lang: Literal["bn", "en"] = "bn"
+
+
+class AskCitation(BaseModel):
+    ref: str = Field(examples=["EPR-15"])
+    heading: str
+    excerpt: str
+    source: str | None
+
+
+class AskFact(BaseModel):
+    name: str = Field(examples=["collected_kg_flexible"])
+    value: str
+    unit: Literal["kg", "pct", "count", "text"]
+
+
+class AskGuard(BaseModel):
+    numbers_ok: bool
+    citations_ok: bool
+    attempts: int = Field(ge=0, description="Drafts written by the language model")
+    fallback: bool = Field(description="True when the answer was put together without the LLM")
+
+
+class AskResponse(BaseModel):
+    answer: str
+    citations: list[AskCitation]
+    facts: list[AskFact]
+    guard: AskGuard
+    refused: bool = Field(description="True when the question was not about EPR")

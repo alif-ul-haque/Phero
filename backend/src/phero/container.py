@@ -10,6 +10,7 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from phero.application.ports.assistant import EprAssistant, QaLogRepository
 from phero.application.ports.auth import (
     AuthRepository,
     OtpHasher,
@@ -31,10 +32,12 @@ from phero.application.ports.pipeline import (
     ImageSanitizer,
 )
 from phero.application.ports.readiness import CheckStatus, ReadinessCheck
-from phero.application.ports.reports import EprReportPdfRenderer
+from phero.application.ports.reports import EprReportPdfRenderer, ReportNarrator
 from phero.application.ports.sms import SmsSender
 from phero.application.ports.storage import ObjectStorage
 from phero.application.ports.uow import UnitOfWork
+from phero.application.rate_limit import RateLimiter
+from phero.application.use_cases.ask_epr import AskEprAssistant
 from phero.application.use_cases.auth import (
     GetCurrentProfile,
     LoginWithPassword,
@@ -76,18 +79,25 @@ from phero.config import Settings
 from phero.domain.services.integrity import IntegrityLimits
 from phero.domain.services.plausibility import PlausibilityLimits
 from phero.infrastructure.ai.agent.dropoff import DropoffNodes, DropoffRules
+from phero.infrastructure.ai.agent.epr import EprNodes, LangGraphEprAssistant
+from phero.infrastructure.ai.agent.epr.narrative import LlmReportNarrator
 from phero.infrastructure.ai.agent.executor import DropoffAgentExecutor
 from phero.infrastructure.ai.agent.memory import postgres_checkpointer
-from phero.infrastructure.ai.models.not_ready import (
-    BrandRecognizerNotReady,
-    DetectorNotReady,
-)
+from phero.infrastructure.ai.models import LazyEmbedder, open_detector, open_llm
+from phero.infrastructure.ai.models.not_ready import BrandRecognizerNotReady
+from phero.infrastructure.ai.tools.clauses import HybridClauseRetriever
+from phero.infrastructure.ai.tools.epr_facts import EprFacts
 from phero.infrastructure.ai.tools.integrity import RuleIntegrityChecker
 from phero.infrastructure.ai.tools.quality import OpenCvQualityGate
 from phero.infrastructure.ai.tools.weights import SqlWeightTableSource
 from phero.infrastructure.auth import Argon2PasswordHasher, HmacOtpHasher, PyJwtTokenService
+from phero.infrastructure.db.repositories.assistant import (
+    SqlAlchemyLlmCache,
+    SqlAlchemyQaLogRepository,
+)
 from phero.infrastructure.db.repositories.auth import SqlAlchemyAuthRepository
 from phero.infrastructure.db.repositories.brand_queries import SqlAlchemyBrandQueryRepository
+from phero.infrastructure.db.repositories.clauses import SqlAlchemyClauseIndex
 from phero.infrastructure.db.repositories.dropoff_queries import (
     SqlAlchemyDropoffQueryRepository,
 )
@@ -147,6 +157,10 @@ class Container:
     sms_sender: SmsSender
     payout_provider: PayoutProvider
     report_pdf_renderer: EprReportPdfRenderer
+    assistant: EprAssistant
+    qa_log: QaLogRepository
+    question_limiter: RateLimiter
+    report_narrator: ReportNarrator | None = None
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
     clock: Callable[[], datetime] = _utc_now
     sse_poll_interval_s: float = 0.25
@@ -179,6 +193,9 @@ class Container:
         sms_sender: SmsSender | None = None,
         payout_provider: PayoutProvider | None = None,
         report_pdf_renderer: EprReportPdfRenderer | None = None,
+        assistant: EprAssistant | None = None,
+        qa_log: QaLogRepository | None = None,
+        report_narrator: ReportNarrator | None = None,
         clock: Callable[[], datetime] = _utc_now,
         sse_poll_interval_s: float = 0.25,
         sse_max_polls: int = 120,
@@ -267,6 +284,28 @@ class Container:
         else:
             resolved_sms = ConsoleSmsSender()
 
+        if assistant is None:
+            llm = open_llm(settings, SqlAlchemyLlmCache(_get_session_factory()))
+            assistant = LangGraphEprAssistant(
+                EprNodes(
+                    llm=llm,
+                    retriever=HybridClauseRetriever(
+                        SqlAlchemyClauseIndex(_get_session_factory()), LazyEmbedder(settings)
+                    ),
+                    facts=EprFacts(
+                        resolved_brand_query_repo,
+                        epr_year_start=settings.epr_year_start,
+                        clock=clock,
+                    ),
+                    writes=settings.llm_writes,
+                ),
+                budget_s=settings.qa_budget_s,
+                recorder=SqlAlchemyAgentTelemetryRepository(_get_session_factory()),
+            )
+            # The stored answers are in PostgreSQL, so containers built on fakes keep the template.
+            if report_narrator is None and uow_factory is None and settings.app_env != "test":
+                report_narrator = LlmReportNarrator(llm, budget_s=settings.report_llm_budget_s)
+
         container = cls(
             settings=settings,
             auth_repo=resolved_auth_repo,
@@ -288,6 +327,10 @@ class Container:
             sms_sender=resolved_sms,
             payout_provider=resolved_payout,
             report_pdf_renderer=report_pdf_renderer or FpdfEprReportPdfRenderer(),
+            assistant=assistant,
+            qa_log=qa_log or SqlAlchemyQaLogRepository(_get_session_factory()),
+            question_limiter=RateLimiter(limit=settings.qa_questions_per_min),
+            report_narrator=report_narrator,
             readiness_checks=dict(readiness_checks) if readiness_checks is not None else {},
             clock=clock,
             sse_poll_interval_s=sse_poll_interval_s,
@@ -310,7 +353,7 @@ class Container:
                 brightness_min=settings.quality_brightness_min,
                 mat_required=settings.mat_required,
             ),
-            detector=DetectorNotReady(),
+            detector=open_detector(settings, self.storage),
             brand_recognizer=BrandRecognizerNotReady(),
             weight_tables=SqlWeightTableSource(session_factory),
             integrity_checker=RuleIntegrityChecker(
@@ -541,5 +584,15 @@ class Container:
             brand_query_repo=self.brand_query_repo,
             uow_factory=self.uow_factory,
             pdf_renderer=self.report_pdf_renderer,
+            narrator=self.report_narrator,
             clock=self.clock,
+        )
+
+    # EPR assistant use case (AG-06)
+    def ask_epr_assistant_use_case(self) -> AskEprAssistant:
+        return AskEprAssistant(
+            assistant=self.assistant,
+            brand_query_repo=self.brand_query_repo,
+            qa_log=self.qa_log,
+            limiter=self.question_limiter,
         )
