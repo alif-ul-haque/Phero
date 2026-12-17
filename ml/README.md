@@ -67,6 +67,26 @@ On a computer with a graphics card: `python -m phero_ml.train_det merged`, then 
 
 Weights (`*.pt`) never go into git.
 
+### Result
+
+Trained on 17 Dec 2026, 40 epochs each, on the training set of `stats.json` (same SHA-256). mAP@0.5 on the test photos, from [reports/ML-02/](reports/ML-02/):
+
+| Test photos | Photos | `baseline` | `merged` |
+|---|---|---|---|
+| PlasticVision-BD | 633 | 0.911 | 0.912 |
+| CoxPWD 2025 | 404 | 0.681 | 0.902 |
+| UGV-NBWASTE | 237 | 0.543 | 0.794 |
+| BWISD | 180 | 0.691 | 1.000 |
+| **All** | **1,454** | **0.673** | **0.884** |
+| All, without `other_hard` | 1,454 | 0.808 | 0.917 |
+
+How to read it:
+
+- **Compare the last row.** PlasticVision-BD has no `other_hard` items, so the baseline can only get 0 there, which pulls its average down.
+- On its own dataset the baseline is just as good. More datasets help on **other** photos.
+- The baseline is much weaker on photos from other sources. The same can happen to `merged` on our mat, which it has never seen. That is why we need mat photos.
+- The 1.000 on BWISD is an easy test, not a perfect model: 109 of the 180 photos come from one evening, and the photos taken on the same table shortly before are in training.
+
 ## Export the detector (ML-03)
 
 Needs the training tools: `pip install -e ".[train]"`.
@@ -77,6 +97,18 @@ python -m phero_ml.export_det runs/merged/weights/best.pt --score
 
 This writes `ml/models/detector/model.onnx`, the file that the app loads, and `reports/ML-03/export.json`. It runs the original and the ONNX file on 20 test photos and stops if they find different items. `--score` also tests the ONNX file on all test photos, because the app uses another output of YOLO26 than the training scores do.
 
+Result for stage 1: the same 85 items on 60 photos, with boxes at most 0.0003 pixels apart. On all test photos the ONNX file has an mAP@0.5 of 0.862, against 0.884 in training.
+
+```bash
+python eval/eval_det.py   # backend environment, about 6 minutes
+```
+
+This scores the detector **as the app uses it**, with one confidence limit, and writes [reports/ML-03/in_app.json](reports/ML-03/in_app.json). It finds 82.9% of the items with the right class, and 85.9% of its boxes are right. On the validation photos a limit of 0.40 is slightly better than our 0.25 (F1 0.781 and 0.774). We keep 0.25 until we can choose it on mat photos.
+
+Data, scores and limits are in the [model card](models/detector.md).
+
+**For stage 2:** set `degrees` and `perspective` to 0. Turning a photo by a few degrees makes the label boxes 7 to 9% bigger, and the detector has learned to draw boxes that are too big.
+
 ## Model files for the app
 
 ```bash
@@ -84,7 +116,7 @@ python -m phero_ml.fetch_models                # into ml/models/
 python -m phero_ml.fetch_models --to /models   # into another folder
 ```
 
-[models/manifest.json](models/manifest.json) lists every file with its source, fixed version and SHA-256. A file with another SHA-256 is refused. So far it holds the search model of the EPR assistant; our own detector will follow (ML-03).
+[models/manifest.json](models/manifest.json) lists every file with its source, fixed version and SHA-256. A file with another SHA-256 is refused. It holds the search model of the EPR assistant and our own detector, which is a file in a GitHub release.
 
 ## Test the EPR assistant (E6, AG-08)
 

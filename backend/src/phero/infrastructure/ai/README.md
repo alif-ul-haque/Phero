@@ -22,7 +22,7 @@ This folder holds two agents:
 | `tools/integrity.py` | Runs all fraud checks for one drop-off | Done; anomaly score later |
 | `tools/weights.py` | Loads the weight of each product from the database | Done |
 | `models/not_ready.py` | Stand-ins that raise, so a person decides | Brand model until ML-04 |
-| `models/detector.py` | Finds the plastic items in a photo (YOLO26, ONNX) | Code done; waits for the trained model |
+| `models/detector.py` | Finds the plastic items in a photo (YOLO26, ONNX) | Done; not trained on mat photos yet ([model card](../../../../../ml/models/detector.md)) |
 | `agent/epr/` | The EPR assistant (`nodes.py`, `plan.py`, `agent.py`) and the report text (`narrative.py`) | Done |
 | `tools/clauses.py` | Finds guideline clauses by meaning and by words | Done |
 | `tools/epr_facts.py` | Looks up the company's own figures | Done |
@@ -118,10 +118,10 @@ still being checked has no stored fingerprint yet, so the later run computes it 
 ## Until the models are ready
 
 The photo check and the fraud checks are real. The detector is used as soon as its file is there:
-`<MODELS_DIR>/detector/model.onnx` ([how to make it](../../../../../ml/README.md#export-the-detector-ml-03)).
+`<MODELS_DIR>/detector/model.onnx` ([how to get it](../../../../../ml/README.md#model-files-for-the-app)).
 Without it, or with a file for other classes, every good photo ends as `held` with `MODEL_ERROR` and
 is paid only after an admin approves it. The same is true for the brand model, which does not exist
-yet (ML-04). Fraud is still blocked.
+yet (ML-04), so every good photo is still held for now. Fraud is still blocked.
 
 `DET_CONF_MIN` (0.25) is the confidence an item needs. It is a common starting value and must be set
 again on photos of our mat.
