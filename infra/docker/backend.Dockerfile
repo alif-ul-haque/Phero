@@ -3,6 +3,7 @@
 FROM python:3.12-slim AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DEFAULT_TIMEOUT=120 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
@@ -18,7 +19,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY backend/pyproject.toml /build/backend/pyproject.toml
 COPY backend/src /build/backend/src
 
-RUN pip install --upgrade pip && pip install /build/backend
+RUN pip install --retries 10 /build/backend
 
 
 FROM python:3.12-slim AS runtime

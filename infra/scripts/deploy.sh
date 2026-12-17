@@ -11,7 +11,8 @@ echo "==> Pulling latest main"
 git pull --ff-only origin main
 
 echo "==> Building backend image and replacing containers"
-docker compose up -d --build --remove-orphans
+docker compose build api
+docker compose up -d --no-build --remove-orphans
 
 echo "==> Pruning dangling images"
 docker image prune -f
