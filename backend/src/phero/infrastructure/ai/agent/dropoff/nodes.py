@@ -34,6 +34,7 @@ from phero.application.ports.ml import (
     IntegrityContext,
     QualityGate,
     QualityResult,
+    ScaleReader,
     WeightTableSource,
 )
 from phero.application.ports.uow import UnitOfWork
@@ -50,6 +51,7 @@ from phero.domain.services.attribution import (
 )
 from phero.domain.services.decision_policy import Decision, decide
 from phero.domain.services.plausibility import PlausibilityLimits, check_plausibility
+from phero.domain.services.scale import ScaleCheck, check_scale
 from phero.domain.values import DropoffStatus, LedgerEventType, OutboxTopic, PayoutStatus
 from phero.infrastructure.ai.agent.dropoff.state import DropoffState, ReviewInput
 from phero.infrastructure.ai.utils.telemetry import NodeOutput
@@ -70,6 +72,7 @@ class DropoffRules:
     max_retakes: int
     plausibility: PlausibilityLimits
     unknown_share_warn: Decimal
+    scale_tolerance: Decimal
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +82,7 @@ class NodeTimeouts:
     quality: float = 2.0
     detect: float = 5.0
     brands: float = 5.0
+    scale: float = 3.0
     integrity: float = 3.0
     payout: float = 15.0
 
@@ -94,6 +98,7 @@ class DropoffNodes:
         brand_recognizer: BrandRecognizer,
         weight_tables: WeightTableSource,
         integrity_checker: IntegrityChecker,
+        scale_reader: ScaleReader,
         uow_factory: Callable[[], UnitOfWork],
         execute_payout: ExecutePayout,
         rules: DropoffRules,
@@ -105,6 +110,7 @@ class DropoffNodes:
         self._brand_recognizer = brand_recognizer
         self._weight_tables = weight_tables
         self._integrity_checker = integrity_checker
+        self._scale_reader = scale_reader
         self._uow_factory = uow_factory
         self._execute_payout = execute_payout
         self.rules = rules
@@ -260,23 +266,44 @@ class DropoffNodes:
     # ------------------------------------------------------------------ checks and decision
 
     async def check_weight(self, state: DropoffState) -> NodeOutput:
-        expected = state.get("expected_kg")
-        if expected is None or not state["detections"]:
-            # The step that failed earlier already holds this drop-off.
-            return NodeOutput(summary={"checked": False})
+        """Is the typed weight believable for these items, and does the scale show it too?"""
+        scale, version = await self._read_scale(state)
+        summary: dict[str, Any] = {
+            "checked": False,
+            "scale": scale.check.code.value if scale.check.is_raised else "ok",
+        }
+        update: dict[str, Any] = {"checks": [scale.check], "scale_kg": scale.scale_kg}
+        if version is not None:
+            update["model_versions"] = {"scale": version}
 
-        check = check_plausibility(
-            state["typed_kg"],
-            expected,
-            all_items_on_mat=state["all_items_on_mat"],
-            limits=self.rules.plausibility,
-        )
-        if check is None:
-            return NodeOutput(summary={"checked": False})
-        return NodeOutput(
-            update={"checks": [check]},
-            summary={"checked": True, "ratio": check.value, "result": check.outcome.value},
-        )
+        expected = state.get("expected_kg")
+        # Without items, the step that failed earlier already holds this drop-off.
+        if expected is not None and state["detections"]:
+            check = check_plausibility(
+                state["typed_kg"],
+                expected,
+                all_items_on_mat=state["all_items_on_mat"],
+                limits=self.rules.plausibility,
+            )
+            if check is not None:
+                update["checks"].append(check)
+                summary |= {"checked": True, "ratio": check.value, "result": check.outcome.value}
+        return NodeOutput(update=update, summary=summary)
+
+    async def _read_scale(self, state: DropoffState) -> tuple[ScaleCheck, str | None]:
+        """A display that cannot be read only gives a warning (FR-VER-05)."""
+        numbers: tuple[str, ...] = ()
+        version = None
+        image = state["scale_image"]
+        if image is not None:
+            try:
+                async with asyncio.timeout(self._timeouts.scale):
+                    reading = await self._scale_reader.read(image)
+                numbers, version = reading.numbers, reading.model_version
+            except Exception:
+                _log_failure("read_scale", state)
+        tolerance = self.rules.scale_tolerance
+        return check_scale(state["typed_kg"], numbers, tolerance=tolerance), version
 
     async def check_integrity(self, state: DropoffState) -> NodeOutput:
         ctx = IntegrityContext(
@@ -557,6 +584,7 @@ async def _save_evidence(uow: UnitOfWork, state: DropoffState) -> None:
         expected_kg=state.get("expected_kg"),
         anomaly_score=state.get("anomaly_score"),
         gps_distance_m=state.get("gps_distance_m"),
+        scale_kg=state.get("scale_kg"),
         model_versions=state.get("model_versions", {}),
     )
     images = await uow.dropoffs.list_images(dropoff_id)

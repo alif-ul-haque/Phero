@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from phero.application.ports.assistant import Llm, LlmCache, TextEmbedder
-from phero.application.ports.ml import BrandRecognizer, Detector
+from phero.application.ports.ml import BrandRecognizer, Detector, ScaleReader
 from phero.application.ports.storage import ObjectStorage
 from phero.config import Settings
 from phero.infrastructure.ai.models.llm import (
@@ -19,7 +21,14 @@ from phero.infrastructure.ai.models.llm import (
     OllamaClient,
     ResilientLlm,
 )
-from phero.infrastructure.ai.models.not_ready import BrandRecognizerNotReady, DetectorNotReady
+from phero.infrastructure.ai.models.not_ready import (
+    BrandRecognizerNotReady,
+    DetectorNotReady,
+    ScaleReaderNotReady,
+)
+
+if TYPE_CHECKING:
+    from phero.infrastructure.ai.models.ocr import TextReader
 
 _logger = structlog.get_logger(__name__)
 
@@ -41,6 +50,30 @@ def open_detector(settings: Settings, storage: ObjectStorage) -> Detector:
     return OnnxDetector(storage, model, conf_min=float(settings.det_conf_min))
 
 
+@lru_cache(maxsize=1)
+def _open_text_reader(folder: Path, threads: int) -> TextReader:
+    """Packs and scales are read with the same models, so they are loaded only once."""
+    from phero.infrastructure.ai.models.ocr import open_reader
+
+    return open_reader(folder, threads=threads)
+
+
+def open_scale_reader(settings: Settings, storage: ObjectStorage) -> ScaleReader:
+    """Reads the scale display. Without its files, the weight is shown as not verified."""
+    folder = Path(settings.models_dir) / settings.ocr_model
+    if not (folder / "det.onnx").is_file() or not (folder / "rec.onnx").is_file():
+        _logger.warning("scale_reader_missing", folder=str(folder))
+        return ScaleReaderNotReady()
+    from phero.infrastructure.ai.tools.scale import OcrScaleReader
+
+    try:
+        reader = _open_text_reader(folder, settings.ort_num_threads)
+    except Exception as exc:
+        _logger.error("scale_reader_broken", folder=str(folder), error=str(exc))
+        return ScaleReaderNotReady()
+    return OcrScaleReader(storage, reader, conf_min=float(settings.scale_conf_min))
+
+
 def open_brand_recognizer(
     settings: Settings,
     storage: ObjectStorage,
@@ -51,12 +84,11 @@ def open_brand_recognizer(
     if not (folder / "det.onnx").is_file() or not (folder / "rec.onnx").is_file():
         _logger.warning("brand_ocr_missing", folder=str(folder))
         return BrandRecognizerNotReady()
-    from phero.infrastructure.ai.models.ocr import open_reader
     from phero.infrastructure.ai.tools.brand_names import SqlBrandNames, read_lexicon
     from phero.infrastructure.ai.tools.brands import OcrBrandRecognizer, OcrLimits
 
     try:
-        reader = open_reader(folder, threads=settings.ort_num_threads)
+        reader = _open_text_reader(folder, settings.ort_num_threads)
         lexicon = read_lexicon(Path(settings.brand_lexicon_file))
     except Exception as exc:
         _logger.error("brand_ocr_broken", folder=str(folder), error=str(exc))

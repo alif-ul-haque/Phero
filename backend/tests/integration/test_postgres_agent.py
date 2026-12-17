@@ -32,7 +32,7 @@ from phero.infrastructure.db.seed import SeedPlan, seed_database
 from phero.infrastructure.db.session import create_engine
 from tests.agents.photos import photograph, pile
 from tests.agents.world import MAT_ITEMS, brand
-from tests.fakes.ml import FakeBrandRecognizer, FakeDetector
+from tests.fakes.ml import FakeBrandRecognizer, FakeDetector, FakeScaleReader
 from tests.integration.server import (
     Sessions,
     new_people,
@@ -147,6 +147,7 @@ async def test_detections_and_analysis_are_stored(sessions: Sessions, seed: Seed
     brand_id = seed.brands[0]["id"]
     nodes._detector = FakeDetector(MAT_ITEMS)
     nodes._brand_recognizer = FakeBrandRecognizer([brand(brand_id)] * 10 + [brand(None)] * 5)
+    nodes._scale_reader = FakeScaleReader("2.000")
 
     dropoff_id = await _upload(server, sessions)
     await server.pipeline.start(dropoff_id)
@@ -162,7 +163,12 @@ async def test_detections_and_analysis_are_stored(sessions: Sessions, seed: Seed
         assert {source: count for source, count in stored} == {"classifier": 10, "unknown": 5}
         row = await session.get(DropoffOrm, dropoff_id)
         assert row is not None and row.expected_kg is not None
-        assert row.model_versions == {"detector": "fake-detector-1", "brand": "fake-brand-1"}
+        assert row.scale_kg == row.typed_kg
+        assert row.model_versions == {
+            "detector": "fake-detector-1",
+            "brand": "fake-brand-1",
+            "scale": "fake-scale-1",
+        }
         first = await session.scalar(
             select(AgentStepOrm.summary)
             .join(AgentRunOrm, AgentRunOrm.id == AgentStepOrm.run_id)

@@ -88,6 +88,7 @@ from phero.infrastructure.ai.models import (
     open_brand_recognizer,
     open_detector,
     open_llm,
+    open_scale_reader,
 )
 from phero.infrastructure.ai.tools.clauses import HybridClauseRetriever
 from phero.infrastructure.ai.tools.epr_facts import EprFacts
@@ -375,6 +376,7 @@ class Container:
                     mat_min_covered=settings.mat_min_covered,
                 ),
             ),
+            scale_reader=open_scale_reader(settings, self.storage),
             uow_factory=self.uow_factory,
             execute_payout=self.execute_payout_use_case(),
             rules=DropoffRules(
@@ -385,6 +387,7 @@ class Container:
                     full_batch_max_kg=settings.full_batch_max_kg,
                 ),
                 unknown_share_warn=settings.unknown_share_warn,
+                scale_tolerance=settings.scale_tolerance,
             ),
             clock=self.clock,
         )
