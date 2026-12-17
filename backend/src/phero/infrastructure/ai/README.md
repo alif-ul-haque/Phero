@@ -1,7 +1,11 @@
 # Phero AI agents
 
-This folder holds the drop-off agent: it takes one drop-off (two photos and a typed weight), checks
-it step by step, and ends in **pay**, **hold for a person**, **block** or **ask for a new photo**.
+This folder holds two agents:
+
+- The **drop-off agent** takes one drop-off (two photos and a typed weight), checks it step by step,
+  and ends in **pay**, **hold for a person**, **block** or **ask for a new photo**.
+- The **EPR assistant** answers questions of brands about the EPR guideline and their own progress,
+  and writes the summary in the EPR report. [Jump to it](#the-epr-assistant).
 
 ## Folder map
 
@@ -13,12 +17,19 @@ it step by step, and ends in **pay**, **hold for a person**, **block** or **ask 
 | `agent/dropoff/agent.py` | Connects the steps into a LangGraph graph | Done |
 | `agent/memory.py` | Saves a paused run in PostgreSQL, so it survives a restart | Done |
 | `agent/executor.py` | Starts, resumes and recovers runs for the API | Done |
-| `tools/quality.py` | Rejects dark and blurred photos | Done; finding the mat in ML-06 |
+| `tools/quality.py` | Rejects dark and blurred photos | Done |
+| `tools/mat.py` | Finds the mat, straightens it and takes a fingerprint of the pile | Done |
+| `tools/integrity.py` | Runs all fraud checks for one drop-off | Done; anomaly score later |
 | `tools/weights.py` | Loads the weight of each product from the database | Done |
-| `tools/` (fraud checks) | Duplicates, GPS, daily cap | ML-06 |
-| `models/not_ready.py` | Stand-ins that raise, so a person decides | Until ML-03, ML-04, ML-06 |
-| `models/` | Detector and brand models, LLM and embedding clients | ML-03, ML-04, AG-05 |
-| `prompts/` | Prompts for the EPR assistant | AG-06 |
+| `models/not_ready.py` | Stand-ins that raise, so a person decides | Brand model until ML-04 |
+| `models/detector.py` | Finds the plastic items in a photo (YOLO26, ONNX) | Code done; waits for the trained model |
+| `agent/epr/` | The EPR assistant (`nodes.py`, `plan.py`, `agent.py`) and the report text (`narrative.py`) | Done |
+| `tools/clauses.py` | Finds guideline clauses by meaning and by words | Done |
+| `tools/epr_facts.py` | Looks up the company's own figures | Done |
+| `models/embedder.py` | Runs multilingual-e5-small on the CPU (ONNX) | Done |
+| `models/llm.py` | Gemini and Ollama clients, with retries and stored answers | Done; Gemini not tried with a real key |
+| `load_clauses.py` | Loads `data/epr/clauses.jsonl` into the database | Done |
+| `prompts/` | Prompts, one file per version | Done |
 | `utils/telemetry.py` | Measures the time and result of each step | Done |
 
 Parts that live elsewhere, because the whole backend shares them:
@@ -26,13 +37,14 @@ Parts that live elsewhere, because the whole backend shares them:
 | Part | Where |
 |---|---|
 | API and `main.py` | `backend/src/phero/presentation/` |
-| Business rules: pay/hold/block, weight split, weight check | `backend/src/phero/domain/services/` |
+| Business rules: pay/hold/block, weight split, weight check, fraud limits | `backend/src/phero/domain/services/` |
+| Database lookups for the fraud checks | `backend/src/phero/infrastructure/db/repositories/integrity.py` |
 | What the agent expects from models (ports) | `backend/src/phero/application/ports/ml.py` |
 | Tests and fake models | `backend/tests/agents/`, `backend/tests/fakes/ml.py` |
 | Training code and class list | `ml/` |
 | Libraries | `backend/pyproject.toml` |
 
-## The steps
+## The steps of the drop-off agent
 
 ```mermaid
 flowchart TD
@@ -69,11 +81,111 @@ be working but are not, and continues them after their last saved step. An admin
 photo that was stored but never reached the agent is picked up the same way. After 3 failures the
 sweeper leaves a drop-off alone until the next restart; look for `agent_run_failed` in the log.
 
+## The fraud checks
+
+| Question | If yes | Code |
+|---|---|---|
+| Was exactly this mat photo used before? | block | `DUP_EXACT` |
+| Was this pile photographed before, from another angle? | block if almost equal, hold if similar | `DUP_NEAR`, `SIMILAR_PHOTO` |
+| Is the mat missing, or almost empty? Then the pile cannot be compared. | hold | `QUALITY_NO_MAT`, `QUALITY_TOO_FEW_ITEMS` |
+| Was the photo sent from more than 100 m away? | hold | `GPS_FAR` |
+| Is the collector over the daily kg limit? | hold | `OVER_DAILY_CAP` |
+| Are there too many drop-offs from this collector or shop? | hold | `VELOCITY_COLLECTOR`, `VELOCITY_SHOP` |
+| Is the photo more than 15 minutes old? | hold | `EXIF_TIME_SKEW` |
+| Is the location or the photo time missing? | warn only | `GPS_MISSING`, `EXIF_MISSING` |
+
+All limits are settings in `config.py`. Every check is stored with its value and limit, passed ones too.
+
+**How a pile is recognised.** Every photo shows the same mat, so whole photos cannot be compared. The
+mat is found (four ArUco markers, else its outline), straightened, and its colour is removed. What is
+left is turned into a 64-bit fingerprint. The number of different bits says how different two piles
+are. All four directions are compared, so turning the phone does not help.
+
+**Two uploads at once.** Of two photos of one pile, the one that arrived first wins. A pile that is
+still being checked has no stored fingerprint yet, so the later run computes it itself.
+
+**Known limits**
+
+- The limits were set on generated photos. They must be checked on real ones (experiment E4).
+- In 18 million pairs of different generated piles, none was close enough to block. Holds can be wrong,
+  and the risk grows with the number of stored photos, because each new one is compared with all of
+  them. For a mat with 20 or more items: about 1-2% of honest piles are held with 300 stored photos,
+  3-6% with 1,000 and 16-25% with 5,000. Before that size, lower `PHASH_HOLD_MAX` or compare only with
+  recent photos. A limit of 10 instead of 12 gave about ten times fewer wrong holds.
+- The same items spread out again on the mat look like a new pile.
+- Clear plastic on the light mat is hard to see and may count as an almost empty mat.
+
 ## Until the models are ready
 
-The photo check is real. The detector, brand model and fraud checks raise `NotReadyError`, so every
-good photo ends as `held` with `MODEL_ERROR` and `CHECK_ERROR`, and is paid only after an admin
-approves it. To add a real model, replace its stand-in in `container.py`.
+The photo check and the fraud checks are real. The detector is used as soon as its file is there:
+`<MODELS_DIR>/detector/model.onnx` ([how to make it](../../../../../ml/README.md#export-the-detector-ml-03)).
+Without it, or with a file for other classes, every good photo ends as `held` with `MODEL_ERROR` and
+is paid only after an admin approves it. The same is true for the brand model, which does not exist
+yet (ML-04). Fraud is still blocked.
+
+`DET_CONF_MIN` (0.25) is the confidence an item needs. It is a common starting value and must be set
+again on photos of our mat.
+
+## The EPR assistant
+
+```mermaid
+flowchart TD
+    P[plan] -->|not about EPR| RF[refuse]
+    P --> T[run_tools: clauses and figures] --> DR[draft]
+    DR --> C[check: numbers, citations, language]
+    C -->|about a rule| CO[compare with the clauses] --> F[finish]
+    C -->|only figures| F
+    C -->|wrong| DR
+    CO -->|says something else| DR
+    DR -->|no model, or 3 bad drafts| FB[fallback: clauses and figures as they are]
+```
+
+Example: a brand asks "Does plastic collected by the city count for us?" The search finds clause 10(1).
+The model writes "No, it does not count [EPR-10(1)]." Every number must be in the clause or in the
+company's figures, the citation must exist, and a second look compares the answer with the clause.
+
+**Rules to keep**
+
+1. **The model never gets a company id or name.** The company comes from the login, so a question
+   cannot open the figures of another company. Phone numbers, e-mails and NIDs are masked first.
+2. **What fails a check is not shown.** The person then gets the clause word for word.
+3. **The clauses are copied from the gazette**, never from memory or news. `EPR-10(1)` means article
+   10, sub-article 1; `EPR-চ` is annex চ. English texts are our own unofficial translation.
+4. **The local model writes only English** (`OLLAMA_WRITES`). See the scores below.
+
+**Set it up**
+
+```
+python -m phero_ml.fetch_models                      # from ml/, search model, 135 MB
+python -m phero.infrastructure.ai.load_clauses       # from backend/, after alembic upgrade head
+```
+
+Run the second one again after every change of `clauses.jsonl`.
+
+| `LLM_PROVIDER` | What happens |
+|---|---|
+| `cache` (default) | No model. Answers that were stored before are used again, all others show the clauses |
+| `gemini` | Needs `GEMINI_API_KEY`. Set `LLM_MODEL` to a model that Google still offers |
+| `ollama` | Local model, `OLLAMA_MODEL`. Needs a graphics card with about 6 GB |
+
+**How good it is** (experiment E6, [answers](../../../../../ml/reports/E6/), 20 questions it had not seen)
+
+| | Correct | Numbers right | Typical time |
+|---|---|---|---|
+| Qwen2.5 7B, English only | 80% | 100% | 1.2 s |
+| No model, clauses as they are | 95% | 100% | under 0.1 s |
+
+**Known limits**
+
+- Without a model the answer is right but long: the whole clause in legal language. "Correct" only
+  means that the right clause is shown.
+- Qwen2.5 7B sometimes turns a rule around, although the second look catches most of it. In the practice
+  questions it still says that the guideline applies to export firms. Always show the cited clause next
+  to the answer, and prefer `cache` over `ollama` for real brands.
+- In Bangla it wrote that city collections count, and used wrong words. So it writes no Bangla.
+- For the report summary it was never good enough: the checks rejected all its drafts and the fixed
+  sentences were used.
+- We wrote the questions and their answers ourselves. 20 questions are few.
 
 ## Run it
 
@@ -83,7 +195,8 @@ From `backend/`:
 pytest tests/agents tests/unit
 ```
 
-The tests in `tests/integration` need a migrated PostgreSQL in `PHERO_TEST_DATABASE_URL`.
+The tests in `tests/integration` need a migrated PostgreSQL in `PHERO_TEST_DATABASE_URL`. Use a separate
+database, because these tests change its data.
 
 On Windows without Docker, the agent's memory needs a different event loop:
 

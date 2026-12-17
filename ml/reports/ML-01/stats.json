@@ -1,0 +1,114 @@
+{
+  "datasets": {
+    "bwisd": {
+      "files": 14062,
+      "originals": 5853,
+      "left out: unclear class": 1915,
+      "left out: same photo again": 2,
+      "left out: enough photos without plastic": 2139,
+      "used": 1797
+    },
+    "coxpwd": {
+      "files": 4195,
+      "originals": 4195,
+      "left out: unclear class": 291,
+      "left out: no labels": 2,
+      "left out: same photo again": 1,
+      "left out: enough photos without plastic": 257,
+      "used": 3644
+    },
+    "plasticvision_bd": {
+      "files": 15104,
+      "originals": 6356,
+      "left out: no labels": 6,
+      "left out: same photo again": 37,
+      "used": 6313
+    },
+    "ugv_nbwaste": {
+      "files": 3600,
+      "originals": 3575,
+      "left out: same photo again": 20,
+      "left out: enough photos without plastic": 1315,
+      "used": 2240
+    }
+  },
+  "photos": 13994,
+  "boxes": {
+    "sachet_packet": 4395,
+    "polythene_film": 4861,
+    "pet_bottle": 1966,
+    "cup_container": 2112,
+    "straw_cutlery": 2598,
+    "other_hard": 882
+  },
+  "sessions": 7112,
+  "largest_session": 303,
+  "splits": {
+    "train": {
+      "photos": 11060,
+      "photos_without_our_classes": 1027,
+      "sessions": 5681,
+      "boxes": {
+        "sachet_packet": 3526,
+        "polythene_film": 3726,
+        "pet_bottle": 1562,
+        "cup_container": 1704,
+        "straw_cutlery": 2086,
+        "other_hard": 690
+      },
+      "photos_per_dataset": {
+        "bwisd": 1437,
+        "coxpwd": 2796,
+        "plasticvision_bd": 5047,
+        "ugv_nbwaste": 1780
+      }
+    },
+    "val": {
+      "photos": 1480,
+      "photos_without_our_classes": 125,
+      "sessions": 708,
+      "boxes": {
+        "sachet_packet": 454,
+        "polythene_film": 661,
+        "pet_bottle": 193,
+        "cup_container": 204,
+        "straw_cutlery": 255,
+        "other_hard": 88
+      },
+      "photos_per_dataset": {
+        "bwisd": 180,
+        "coxpwd": 444,
+        "plasticvision_bd": 633,
+        "ugv_nbwaste": 223
+      }
+    },
+    "test": {
+      "photos": 1454,
+      "photos_without_our_classes": 120,
+      "sessions": 723,
+      "boxes": {
+        "sachet_packet": 415,
+        "polythene_film": 474,
+        "pet_bottle": 211,
+        "cup_container": 204,
+        "straw_cutlery": 257,
+        "other_hard": 104
+      },
+      "photos_per_dataset": {
+        "bwisd": 180,
+        "coxpwd": 404,
+        "plasticvision_bd": 633,
+        "ugv_nbwaste": 237
+      }
+    }
+  },
+  "settings": {
+    "copy_bits": 10,
+    "scene_bits": 36,
+    "empty_share": 0.1,
+    "rare_share": 0.2,
+    "max_repeat": 3,
+    "max_side": 1280
+  },
+  "manifest_sha256": "6498b889dc82d29015a958f834c99f6df39f0bea303d0e2f16d39a74081e88d7"
+}

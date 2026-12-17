@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4, uuid5
@@ -123,13 +123,15 @@ class World:
     typed_kg: str = "2.0"
     all_items_on_mat: bool = False
     gps: GeoPoint | None = None
+    exif_taken_at: datetime | None = None
     uow_wrapper: Callable[[FakeUnitOfWork], Any] = lambda uow: uow
 
     def __post_init__(self) -> None:
         self.dropoff_id = uuid4()
         self.dropoffs = FakeDropoffRepository()
         self.ledger = FakeLedgerRepository()
-        self.outbox = FakeOutboxRepository()
+        self.waited = timedelta()
+        self.outbox = FakeOutboxRepository(clock=lambda: datetime.now(UTC) + self.waited)
         self.payouts = FakePayoutRepository()
         self.config: Any = {"configurable": {"thread_id": str(self.dropoff_id)}}
         self.execute_payout = ExecutePayout(
@@ -138,7 +140,6 @@ class World:
             payout_provider=self.provider,
             payout_tk_per_kg=Decimal("12"),
             commission_tk_per_kg=Decimal("3"),
-            retry_backoff_base_s=0,
         )
         nodes = DropoffNodes(
             quality_gate=self.quality,
@@ -207,6 +208,7 @@ class World:
                 received_at=now,
                 gps_lat=self.gps.lat if self.gps else None,
                 gps_lng=self.gps.lng if self.gps else None,
+                exif_taken_at=self.exif_taken_at,
             )
         )
         await self.dropoffs.add_images(
@@ -240,7 +242,7 @@ class World:
                 "scale_image": ImageRef("scale_0.jpg", "b" * 64),
                 "gps": self.gps,
                 "received_at": now,
-                "exif_taken_at": None,
+                "exif_taken_at": self.exif_taken_at,
                 "retakes": 0,
             }
         )
@@ -289,6 +291,8 @@ class World:
         return [e.event_type.value for e in await self.ledger.list_entries()]
 
     async def outbox_topics(self) -> list[OutboxTopic]:
+        """Everything the agent queued, also a payment retry that starts after a short wait."""
+        self.waited = timedelta(minutes=1)
         return [m.topic for m in await self.outbox.claim_batch(limit=10)]
 
     async def sent_sms(self) -> list[str]:

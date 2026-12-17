@@ -1,0 +1,21 @@
+# Plastic detector, stage 1 (ML-02, buildplan 5.3). The merged model and the baseline use the same
+# recipe, so experiment E1 compares only the data.
+model: yolo26s.pt  # Already knows everyday objects (COCO).
+imgsz: 640
+epochs: 40
+patience: 10  # Stop after 10 epochs without progress.
+batch: 16
+workers: 4
+seed: 0
+optimizer: auto
+
+# Copies made while training.
+mosaic: 1.0
+close_mosaic: 10  # The last 10 epochs use normal photos.
+fliplr: 0.5
+flipud: 0.5  # A photo from above has no "up".
+degrees: 10.0
+perspective: 0.0005
+hsv_h: 0.015
+hsv_s: 0.6
+hsv_v: 0.4

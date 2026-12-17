@@ -49,6 +49,7 @@ class QualityResult:
     # Measured values, kept in the step log so the limits can be tuned on real photos.
     sharpness: float | None = None
     brightness: float | None = None
+    mat_found: bool | None = None
 
     def __post_init__(self) -> None:
         if self.ok == bool(self.codes):
@@ -115,6 +116,8 @@ class IntegrityReport:
 
     checks: tuple[CheckResult, ...]
     anomaly_score: float | None = None
+    photo_hash: int | None = None
+    gps_distance_m: float | None = None
 
 
 class QualityGate(Protocol):

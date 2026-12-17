@@ -5,7 +5,6 @@
 # PROVISIONAL: copied from the Round-1 mockup sample, not weighed. Replace with real numbers
 # when data/brands/skus.csv arrives (DATA-01).
 #
-# Source dataset labels (PlasticVision-BD, CoxPWD, ...) are mapped here in ML-01.
 version: 1
 classes:
   - { id: 0, name: sachet_packet, epr_category: flexible, fallback_unit_weight_g: "3.0" }
@@ -14,3 +13,49 @@ classes:
   - { id: 3, name: cup_container, epr_category: rigid, fallback_unit_weight_g: "6.0" }
   - { id: 4, name: straw_cutlery, epr_category: single_use, fallback_unit_weight_g: "0.5" }
   - { id: 5, name: other_hard, epr_category: rigid, fallback_unit_weight_g: "6.0" }
+
+# What each label of a public dataset becomes (ML-01). Every label must be listed: an unknown one
+# stops the build, so a new dataset version cannot change the training data unnoticed.
+#
+#   <class name>  one of the six classes above
+#   reject        not one of our classes: the item gets no box, so the detector learns to ignore it
+#   skip_photo    we cannot tell which class it is: leave the whole photo out. Without a box, the
+#                 detector would learn that this kind of plastic is background.
+sources:
+  plasticvision_bd:
+    Plastic-Bottle: pet_bottle
+    Plastic-Cup: cup_container
+    Plastic-Packet: sachet_packet
+    Plastic-Straw: straw_cutlery
+    Polythene: polythene_film
+  coxpwd:
+    packet: sachet_packet
+    polythene: polythene_film
+    bag: polythene_film
+    cup: cup_container
+    spoon: straw_cutlery
+    straw: straw_cutlery
+    bottle: pet_bottle
+    bottle_cap: other_hard
+    toy: other_hard
+    rope: reject  # Beach-only items (buildplan 5.1).
+    net: reject
+    sunglass: reject
+    fishing_item: reject
+    others: skip_photo  # A mix: lids and pots, but also hoses and cloth.
+  ugv_nbwaste:
+    bottle: pet_bottle
+    packet: sachet_packet
+    polythene: polythene_film
+    hardplastic: other_hard
+    cocksheet: reject  # Styrofoam is not detected in this build (SRS Appendix B).
+    medicine: reject  # Blister packs earn no credit (SRS Appendix B).
+    mask: reject
+    sandal: reject
+  bwisd:
+    Non-Woven-Shopping-Bag: polythene_film  # SRS Appendix B puts non-woven bags here.
+    Glass: reject
+    Paper: reject
+    Paperboard: reject
+    Metal: skip_photo  # Also used for foil snack packets, which are sachets for us.
+    Plastic: skip_photo  # Bottles, packets, cups and caps under one name.

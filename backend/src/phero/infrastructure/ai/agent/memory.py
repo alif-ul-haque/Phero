@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+from asyncpg.pgproto.pgproto import UUID as DatabaseUUID  # type: ignore[import-untyped]
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -36,6 +37,7 @@ CHECKPOINT_TYPES: tuple[type, ...] = (
     BrandSource,
     CheckOutcome,
     CheckResult,
+    DatabaseUUID,  # IDs read from PostgreSQL; without it they come back as plain text.
     Decision,
     Detection,
     DetectorClass,

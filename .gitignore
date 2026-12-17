@@ -11,6 +11,7 @@ desktop.ini
 
 # Data stays out of git: only manifests are committed (see docs/)
 data/raw/
+data/processed/
 *.zip
 
 # Private planning notes
@@ -33,3 +34,9 @@ __pycache__/
 htmlcov/
 .env
 
+
+# Training runs and model weights (see ml/README.md)
+ml/runs/
+*.pt
+ml/models/*/
+*.onnx

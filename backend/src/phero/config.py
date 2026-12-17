@@ -48,7 +48,17 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b-instruct"
+    # Languages the local model may write to brands. Its Bangla turned rules around (E6), so Bangla
+    # questions get the clauses word for word.
+    ollama_writes: list[Literal["bn", "en"]] = ["en"]
     embedding_model: str = "multilingual-e5-small"
+    detector_model: str = "detector"
+    llm_timeout_s: float = Field(default=20.0, gt=0)
+    epr_clauses_file: str = "../data/epr/clauses.jsonl"
+    # After this many seconds the assistant answers without the LLM
+    qa_budget_s: float = Field(default=40.0, gt=0)
+    qa_questions_per_min: int = Field(default=10, ge=1)
+    report_llm_budget_s: float = Field(default=15.0, gt=0)
 
     # Payout adapter
     payout_provider: Literal["bkash_sandbox", "simulated"] = "simulated"
@@ -77,13 +87,19 @@ class Settings(BaseSettings):
     # PROVISIONAL: set on generated images, not on real shop photos yet
     quality_sharpness_min: float = Field(default=60.0, ge=0)
     quality_brightness_min: float = Field(default=45.0, ge=0, le=255)
+    # Ask for a new photo when the mat is not found. Off until tried with the printed mat
+    mat_required: bool = False
+    # PROVISIONAL: with less of the mat covered, two honest photos can look the same
+    mat_min_covered: float = Field(default=0.05, ge=0, le=1)
     phash_block_max: int = Field(default=6, ge=0)
     phash_hold_max: int = Field(default=12, ge=0)
     anomaly_hold: Decimal = Decimal("0.70")
     max_retakes: int = Field(default=2, ge=0)
+    det_conf_min: Decimal = Field(default=Decimal("0.25"), gt=0, lt=1)
     brand_conf_min: Decimal = Decimal("0.70")
     velocity_collector_day: int = Field(default=5, ge=1)
     velocity_shop_hour: int = Field(default=20, ge=1)
+    exif_max_skew_min: int = Field(default=15, ge=1)
     share_link_max_days: int = Field(default=30, ge=1)
     epr_year_start: date = date(2026, 8, 13)
 
@@ -103,3 +119,8 @@ class Settings(BaseSettings):
         ):
             raise ValueError("JWT_SECRET must be a random secret of at least 32 bytes in prod")
         return self
+
+    @property
+    def llm_writes(self) -> list[Literal["bn", "en"]]:
+        """Languages in which the chosen language model may write answers."""
+        return self.ollama_writes if self.llm_provider == "ollama" else ["bn", "en"]

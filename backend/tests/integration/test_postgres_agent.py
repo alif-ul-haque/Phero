@@ -7,20 +7,14 @@ from __future__ import annotations
 
 import os
 from collections import Counter
-from collections.abc import AsyncIterator
-from datetime import UTC, datetime
-from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from phero.application.ports.dropoffs import DropoffImageRecord, DropoffRecord
-from phero.config import Settings
 from phero.container import Container
 from phero.domain.model.verification import DetectorClass
-from phero.domain.values import DropoffStatus, Kg, LedgerEventType, RewardType
+from phero.domain.values import DropoffStatus, LedgerEventType
 from phero.infrastructure.ai.agent.executor import DropoffAgentExecutor
 from phero.infrastructure.ai.tools.weights import SqlWeightTableSource
 from phero.infrastructure.db.orm import (
@@ -34,22 +28,19 @@ from phero.infrastructure.db.orm import (
 )
 from phero.infrastructure.db.run_lock import PostgresRunLock
 from phero.infrastructure.db.seed import SeedPlan, seed_database
-from phero.infrastructure.db.session import create_engine, create_session_factory
-from tests.agents.photos import jpeg, mat_photo
+from phero.infrastructure.db.session import create_engine
+from tests.agents.photos import photograph, pile
 from tests.agents.world import MAT_ITEMS, brand
-from tests.fakes.ml import FakeBrandRecognizer, FakeDetector, FakeIntegrityChecker
+from tests.fakes.ml import FakeBrandRecognizer, FakeDetector
+from tests.integration.server import (
+    Sessions,
+    new_people,
+    start_server,
+    upload,
+)
 
 TEST_DB_URL = os.environ.get("PHERO_TEST_DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(not TEST_DB_URL, reason="Set PHERO_TEST_DATABASE_URL to run")
-
-Sessions = async_sessionmaker[AsyncSession]
-
-
-@pytest.fixture
-async def sessions() -> AsyncIterator[Sessions]:
-    engine = create_engine(TEST_DB_URL)
-    yield create_session_factory(engine)
-    await engine.dispose()
 
 
 @pytest.fixture
@@ -59,40 +50,13 @@ async def seed(sessions: Sessions) -> SeedPlan:
 
 
 def _server() -> Container:
-    """The container exactly as the API builds it, with photos on local disk."""
-    settings = Settings(app_env="dev", database_url=TEST_DB_URL, s3_endpoint="")
-    return Container.from_settings(settings)
+    return start_server(TEST_DB_URL)
 
 
-async def _upload(server: Container, seed: SeedPlan) -> UUID:
-    dropoff_id = uuid4()
-    photos = {kind: f"dropoffs/{dropoff_id}/{kind}_0.jpg" for kind in ("mat", "scale")}
-    for key in photos.values():
-        await server.storage.put(key, jpeg(mat_photo()), "image/jpeg")
-    async with server.uow_factory() as uow:
-        await uow.dropoffs.add(
-            DropoffRecord(
-                id=dropoff_id,
-                code=f"D-T{dropoff_id.hex[:8]}",
-                shop_id=seed.shops[0]["id"],
-                collector_id=seed.collectors[0]["id"],
-                typed_kg=Kg(Decimal("2.000")),
-                all_items_on_mat=False,
-                reward=RewardType.BKASH,
-                status=DropoffStatus.RECEIVED,
-                idempotency_key=str(uuid4()),
-                received_at=datetime.now(UTC),
-            )
-        )
-        await uow.dropoffs.add_images(
-            dropoff_id,
-            [
-                DropoffImageRecord(uuid4(), dropoff_id, kind, 0, key, uuid4().hex * 2)
-                for kind, key in photos.items()
-            ],
-        )
-        await uow.commit()
-    return dropoff_id
+async def _upload(server: Container, sessions: Sessions) -> UUID:
+    """A pile that was never seen before, from a new collector: no fraud check objects to it."""
+    photo = photograph(pile(uuid4().int % 2**32), shot=1)
+    return await upload(server, await new_people(sessions), photo)
 
 
 async def _status(server: Container, dropoff_id: UUID) -> DropoffStatus:
@@ -108,15 +72,15 @@ async def _steps(server: Container, dropoff_id: UUID) -> Counter[str]:
 
 async def test_held_dropoff_survives_a_server_restart(sessions: Sessions, seed: SeedPlan) -> None:
     server = _server()
-    dropoff_id = await _upload(server, seed)
+    dropoff_id = await _upload(server, sessions)
     await server.pipeline.start(dropoff_id)
 
-    # The photo check is real. The models are not ready, so a person has to decide.
+    # The photo and fraud checks are real. The models are not ready, so a person has to decide.
     async with server.uow_factory() as uow:
         held = await uow.dropoffs.get(dropoff_id)
     assert held is not None
     assert held.status is DropoffStatus.HELD
-    assert held.reasons == ("MODEL_ERROR", "CHECK_ERROR")
+    assert held.reasons == ("MODEL_ERROR",)
     assert (await _steps(server, dropoff_id))["detect"] == 1
     await server.shutdown()
 
@@ -156,7 +120,7 @@ async def test_decision_lost_in_a_crash_is_found_by_the_sweeper(
     sessions: Sessions, seed: SeedPlan
 ) -> None:
     server = _server()
-    dropoff_id = await _upload(server, seed)
+    dropoff_id = await _upload(server, sessions)
     await server.pipeline.start(dropoff_id)
     async with sessions() as session:
         admin = await session.scalar(select(UserOrm.id).where(UserOrm.role == "admin").limit(1))
@@ -182,9 +146,8 @@ async def test_detections_and_analysis_are_stored(sessions: Sessions, seed: Seed
     brand_id = seed.brands[0]["id"]
     nodes._detector = FakeDetector(MAT_ITEMS)
     nodes._brand_recognizer = FakeBrandRecognizer([brand(brand_id)] * 10 + [brand(None)] * 5)
-    nodes._integrity_checker = FakeIntegrityChecker()
 
-    dropoff_id = await _upload(server, seed)
+    dropoff_id = await _upload(server, sessions)
     await server.pipeline.start(dropoff_id)
 
     assert await _status(server, dropoff_id) is DropoffStatus.PAID

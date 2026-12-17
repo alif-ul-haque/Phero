@@ -18,6 +18,11 @@ from phero.presentation.api.v1._stubs import (
 )
 from phero.presentation.deps import get_container, optional_bearer_token, require_roles
 from phero.presentation.schemas.brand import (
+    AskCitation,
+    AskFact,
+    AskGuard,
+    AskRequest,
+    AskResponse,
     BrandProgressResponse,
     BrandShopsResponse,
     BrandSkusResponse,
@@ -168,22 +173,33 @@ async def get_brand_skus(
     "/report.pdf",
     responses={
         200: {
-            "description": "EPR compliance report PDF (WeasyPrint wired in BE-13)",
+            "description": "EPR compliance report PDF with ledger references (FR-EPR-04, AT-09)",
             "content": {"application/pdf": {}},
         },
         **PROBLEM_RESPONSES,
     },
 )
 async def download_report_pdf(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     year: Annotated[int, Query(ge=1, le=10)] = 1,
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> Response:
-    """Download the brand's EPR compliance report in PDF format."""
-    stub_pdf = b"%PDF-1.4\n% Phero EPR Report stub\n%%EOF\n"
+    """Download the brand's verified EPR compliance report in PDF format."""
+    report = await container.generate_epr_report_use_case().generate_pdf(
+        principal,
+        year=year,
+        company_id=company_id,
+    )
     return Response(
-        content=stub_pdf,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="phero-epr-year-{year}.pdf"'},
+        content=report.content,
+        media_type=report.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{report.filename}"',
+            "X-Report-SHA256": report.sha256,
+            "X-Ledger-Latest-Seq": str(report.ledger_latest_seq),
+            "X-Ledger-Latest-Hash": report.ledger_latest_hash,
+        },
     )
 
 
@@ -191,25 +207,64 @@ async def download_report_pdf(
     "/report.csv",
     responses={
         200: {
-            "description": "EPR compliance report CSV with ledger references",
+            "description": "EPR compliance report CSV with ledger references (FR-EPR-04, AT-09)",
             "content": {"text/csv": {}},
         },
         **PROBLEM_RESPONSES,
     },
 )
 async def download_report_csv(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
     year: Annotated[int, Query(ge=1, le=10)] = 1,
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> Response:
-    """Download the brand's EPR compliance report in CSV format."""
-    csv_body = (
-        "epr_category,placed_on_market_kg,target_kg,collected_kg,ledger_latest_seq\n"
-        "flexible,20000.000,3000.000,945.200,24881\n"
+    """Download the brand's verified EPR compliance report in CSV format."""
+    report = await container.generate_epr_report_use_case().generate_csv(
+        principal,
+        year=year,
+        company_id=company_id,
     )
     return Response(
-        content=csv_body,
-        media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="phero-epr-year-{year}.csv"'},
+        content=report.content,
+        media_type=report.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{report.filename}"',
+            "X-Report-SHA256": report.sha256,
+            "X-Ledger-Latest-Seq": str(report.ledger_latest_seq),
+            "X-Ledger-Latest-Hash": report.ledger_latest_hash,
+        },
+    )
+
+
+@router.post("/ask", response_model=AskResponse, responses=PROBLEM_RESPONSES)
+async def ask_epr_assistant(
+    body: AskRequest,
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    company_id: Annotated[UUID | None, Query()] = None,
+) -> AskResponse:
+    """Answer a question about the EPR guideline or the brand's own progress (FR-QA-01..05)."""
+    answer = await container.ask_epr_assistant_use_case().execute(
+        principal,
+        question=body.question,
+        lang=body.lang,
+        company_id=company_id,
+    )
+    return AskResponse(
+        answer=answer.text,
+        citations=[
+            AskCitation(ref=c.ref, heading=c.heading, excerpt=c.text, source=c.source)
+            for c in answer.citations
+        ],
+        facts=[AskFact(name=f.name, value=f.value, unit=f.unit) for f in answer.facts],
+        guard=AskGuard(
+            numbers_ok=answer.numbers_ok,
+            citations_ok=answer.citations_ok,
+            attempts=answer.attempts,
+            fallback=answer.fallback,
+        ),
+        refused=answer.refused,
     )
 
 
