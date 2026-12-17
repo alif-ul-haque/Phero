@@ -89,6 +89,7 @@ from phero.infrastructure.ai.models import (
     open_detector,
     open_llm,
 )
+from phero.infrastructure.ai.models.manifest import ModelsReadinessCheck
 from phero.infrastructure.ai.tools.clauses import HybridClauseRetriever
 from phero.infrastructure.ai.tools.epr_facts import EprFacts
 from phero.infrastructure.ai.tools.integrity import RuleIntegrityChecker
@@ -310,6 +311,9 @@ class Container:
             if report_narrator is None and uow_factory is None and settings.app_env != "test":
                 report_narrator = LlmReportNarrator(llm, budget_s=settings.report_llm_budget_s)
 
+        default_readiness: dict[str, ReadinessCheck] = (
+            {"models": ModelsReadinessCheck(settings)} if settings.app_env != "test" else {}
+        )
         container = cls(
             settings=settings,
             auth_repo=resolved_auth_repo,
@@ -335,7 +339,9 @@ class Container:
             qa_log=qa_log or SqlAlchemyQaLogRepository(_get_session_factory()),
             question_limiter=RateLimiter(limit=settings.qa_questions_per_min),
             report_narrator=report_narrator,
-            readiness_checks=dict(readiness_checks) if readiness_checks is not None else {},
+            readiness_checks=(
+                dict(readiness_checks) if readiness_checks is not None else default_readiness
+            ),
             clock=clock,
             sse_poll_interval_s=sse_poll_interval_s,
             sse_max_polls=sse_max_polls,

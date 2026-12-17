@@ -19,11 +19,7 @@ seed:
 	$(COMPOSE) run --rm api python -m phero.infrastructure.db.seed
 
 models:
-	@if [ -x infra/scripts/fetch_models.sh ]; then \
-		./infra/scripts/fetch_models.sh; \
-	else \
-		echo "infra/scripts/fetch_models.sh not present yet (OPS-04)"; \
-	fi
+	MODELS_DIR="$${MODELS_DIR:-./models}" ./infra/scripts/fetch_models.sh
 
 lint:
 	cd backend && ruff check . && ruff format --check . && lint-imports && mypy src

@@ -11,6 +11,7 @@ from phero.presentation.api.v1.brand import router as brand_router
 from phero.presentation.api.v1.collectors import router as collectors_router
 from phero.presentation.api.v1.dropoffs import router as dropoffs_router
 from phero.presentation.api.v1.ledger import router as ledger_router
+from phero.presentation.api.v1.meta import router as meta_router
 from phero.presentation.api.v1.shops import router as shops_router
 
 router = APIRouter(prefix="/api/v1")
@@ -22,3 +23,4 @@ router.include_router(admin_router)
 router.include_router(ledger_router)
 router.include_router(brand_router)
 router.include_router(audit_router)
+router.include_router(meta_router)
