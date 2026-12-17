@@ -286,6 +286,7 @@ Only the scripts in `ml/` use these. They are installed separately and are not p
 | Name | Use | Licence |
 |---|---|---|
 | [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/), with its weights trained on [COCO](https://cocodataset.org) | Plastic detector | AGPL-3.0 |
+| [MobileSAM](https://github.com/ChaoningZhang/MobileSAM) | Cut single items out of the public photos, for artificial mat photos | Apache-2.0 |
 | [PyTorch](https://pytorch.org), torchvision | Training | BSD-3-Clause |
 | [ONNX](https://onnx.ai), [OnnxSlim](https://github.com/inisis/OnnxSlim) | Turn the trained detector into the file that the app loads | Apache-2.0, MIT |
 | [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) | Free graphics cards for the training | Service |
