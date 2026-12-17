@@ -3,6 +3,7 @@ x-backend-base: &backend-base
   build:
     context: .
     dockerfile: infra/docker/backend.Dockerfile
+    network: host
   env_file:
     - .env
 
