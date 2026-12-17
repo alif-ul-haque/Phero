@@ -108,6 +108,14 @@ jobs:
       - name: Run pytest
         run: pytest
 
+      - name: ML scripts (lint, types, pytest)
+        working-directory: ml
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy src
+          pytest
+
   frontend:
     name: Frontend (typecheck, build)
     needs: changes

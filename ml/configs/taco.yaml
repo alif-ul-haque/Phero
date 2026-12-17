@@ -1,0 +1,31 @@
+# TACO, real litter photos, used only to TEST the detector (ML-08), never to train it.
+# The labels are CC BY 4.0. Photos: CC BY 4.0 unless the label file names another licence
+# (http://tacodataset.org), and some come from OpenLitterMap under the ODbL.
+# `python eval/eval_taco.py` downloads what it needs into data/raw/taco/. Nothing goes into git.
+page: http://tacodataset.org
+annotations:
+  url: https://raw.githubusercontent.com/pedropro/TACO/master/data/annotations.json
+  sha256: 812c2e3f0d336b437f276597715de2abb08bb8a641599c45f593d233ec66457b
+
+# These two rules were fixed before the detector saw the photos.
+min_items: 3  # A photo with fewer plastic items is nothing like our mat.
+min_side: 0.03  # Longer side of an item, as a part of the photo. A bottle cap on the mat has 0.04.
+
+classes:
+  sachet_packet: [Crisp packet, Other plastic wrapper]
+  polythene_film: [Plastic film, Single-use carrier bag, Polypropylene bag, Garbage bag]
+  pet_bottle: [Clear plastic bottle, Other plastic bottle]
+  cup_container:
+    - Disposable plastic cup
+    - Other plastic cup
+    - Disposable food container
+    - Other plastic container
+    - Tupperware
+    - Spread tub
+  straw_cutlery: [Plastic straw, Plastic utensils]
+  other_hard: [Plastic bottle cap, Plastic lid, Squeezable tube]
+
+# It may be one of our classes, but the label does not say which: neither right nor wrong.
+# Items below `min_side` are treated in the same way.
+unclear: [Unlabeled litter, Other plastic, Plastic glooves, Six pack rings]
+# Every other label (cigarettes, cans, paper, styrofoam ...) is not for us: a box there is a mistake.
