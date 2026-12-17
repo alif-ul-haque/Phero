@@ -1,0 +1,15 @@
+{
+  "photos": "drawn displays, not real scales",
+  "model": "ocr-da2d61aa80af",
+  "conf_min": "0.95",
+  "displays": 400,
+  "typed_weight_is_right": {
+    "confirmed": 258,
+    "not readable": 141,
+    "held": 1
+  },
+  "typed_weight_is_20_to_200_percent_too_high": {
+    "held": 312,
+    "not readable": 88
+  }
+}
