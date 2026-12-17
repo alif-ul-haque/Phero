@@ -25,6 +25,7 @@ from phero.application.ports.network import (
     CompanyRepository,
     ShopRepository,
 )
+from phero.application.ports.passport import PassportQueryRepository
 from phero.application.ports.payout import PayoutProvider
 from phero.application.ports.pipeline import (
     AgentTelemetryRepository,
@@ -70,6 +71,10 @@ from phero.application.use_cases.network import (
     RegisterCollector,
 )
 from phero.application.use_cases.outbox_processor import ProcessOutboxBatch
+from phero.application.use_cases.passport import (
+    GetPickerPassport,
+    GetShareablePickerPassport,
+)
 from phero.application.use_cases.payouts import ExecutePayout
 from phero.application.use_cases.reviews import (
     ListHeldReviews,
@@ -124,6 +129,7 @@ from phero.infrastructure.db.repositories.network import (
     SqlAlchemyCompanyRepository,
     SqlAlchemyShopRepository,
 )
+from phero.infrastructure.db.repositories.passport import SqlAlchemyPassportQueryRepository
 from phero.infrastructure.db.repositories.share_links import SqlAlchemyShareLinkRepository
 from phero.infrastructure.db.repositories.telemetry import SqlAlchemyAgentTelemetryRepository
 from phero.infrastructure.db.run_lock import PostgresRunLock
@@ -160,6 +166,7 @@ class Container:
     company_repo: CompanyRepository
     dropoff_query_repo: DropoffQueryRepository
     brand_query_repo: BrandQueryRepository
+    passport_query_repo: PassportQueryRepository
     share_link_repo: ShareLinkRepository
     integrity_query_repo: IntegrityQueryRepository
     uow_factory: Callable[[], UnitOfWork]
@@ -197,6 +204,7 @@ class Container:
         company_repo: CompanyRepository | None = None,
         dropoff_query_repo: DropoffQueryRepository | None = None,
         brand_query_repo: BrandQueryRepository | None = None,
+        passport_query_repo: PassportQueryRepository | None = None,
         share_link_repo: ShareLinkRepository | None = None,
         integrity_query_repo: IntegrityQueryRepository | None = None,
         uow_factory: Callable[[], UnitOfWork] | None = None,
@@ -238,6 +246,9 @@ class Container:
             _get_session_factory()
         )
         resolved_brand_query_repo = brand_query_repo or SqlAlchemyBrandQueryRepository(
+            _get_session_factory()
+        )
+        resolved_passport_query_repo = passport_query_repo or SqlAlchemyPassportQueryRepository(
             _get_session_factory()
         )
         resolved_share_link_repo = share_link_repo or SqlAlchemyShareLinkRepository(
@@ -337,6 +348,7 @@ class Container:
             company_repo=resolved_company_repo,
             dropoff_query_repo=resolved_dropoff_query_repo,
             brand_query_repo=resolved_brand_query_repo,
+            passport_query_repo=resolved_passport_query_repo,
             share_link_repo=resolved_share_link_repo,
             integrity_query_repo=resolved_integrity_query_repo,
             uow_factory=resolved_uow_factory,
@@ -591,6 +603,22 @@ class Container:
             collector_repo=self.collector_repo,
             sms_sender=self.sms_sender,
             execute_payout=self.execute_payout_use_case(),
+        )
+
+    # Picker Passport use cases (BE-11)
+    def get_picker_passport_use_case(self) -> GetPickerPassport:
+        return GetPickerPassport(
+            collector_repo=self.collector_repo,
+            passport_query_repo=self.passport_query_repo,
+            clock=self.clock,
+        )
+
+    def get_shareable_picker_passport_use_case(self) -> GetShareablePickerPassport:
+        return GetShareablePickerPassport(
+            collector_repo=self.collector_repo,
+            passport_query_repo=self.passport_query_repo,
+            uow_factory=self.uow_factory,
+            clock=self.clock,
         )
 
     # Brand EPR progress use cases (BE-12)
