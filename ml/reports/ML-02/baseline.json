@@ -1,0 +1,103 @@
+{
+  "name": "baseline",
+  "recipe": {
+    "model": "yolo26s.pt",
+    "imgsz": 640,
+    "epochs": 40,
+    "patience": 10,
+    "batch": 16,
+    "workers": 4,
+    "seed": 0,
+    "optimizer": "auto",
+    "mosaic": 1.0,
+    "close_mosaic": 10,
+    "fliplr": 0.5,
+    "flipud": 0.5,
+    "degrees": 10.0,
+    "perspective": 0.0005,
+    "hsv_h": 0.015,
+    "hsv_s": 0.6,
+    "hsv_v": 0.4
+  },
+  "epochs_done": 40,
+  "training": {
+    "minutes_of_last_run": 65.1,
+    "resumed": false
+  },
+  "training_set_sha256": "6498b889dc82d29015a958f834c99f6df39f0bea303d0e2f16d39a74081e88d7",
+  "device": "Tesla T4",
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "ultralytics": "8.4.243"
+  },
+  "test": {
+    "all": {
+      "photos": 1454,
+      "map50": 0.6735,
+      "map50_95": 0.474,
+      "precision": 0.6879,
+      "recall": 0.6487,
+      "ap50_per_class": {
+        "sachet_packet": 0.7394,
+        "polythene_film": 0.6627,
+        "pet_bottle": 0.915,
+        "cup_container": 0.8698,
+        "straw_cutlery": 0.8542,
+        "other_hard": 0.0
+      }
+    },
+    "bwisd": {
+      "photos": 180,
+      "map50": 0.6905,
+      "map50_95": 0.4861,
+      "precision": 0.7163,
+      "recall": 0.6368,
+      "ap50_per_class": {
+        "polythene_film": 0.6905
+      }
+    },
+    "coxpwd": {
+      "photos": 404,
+      "map50": 0.6806,
+      "map50_95": 0.4636,
+      "precision": 0.6952,
+      "recall": 0.6268,
+      "ap50_per_class": {
+        "sachet_packet": 0.8368,
+        "polythene_film": 0.7233,
+        "pet_bottle": 0.996,
+        "cup_container": 0.859,
+        "straw_cutlery": 0.6682,
+        "other_hard": 0.0
+      }
+    },
+    "plasticvision_bd": {
+      "photos": 633,
+      "map50": 0.9106,
+      "map50_95": 0.682,
+      "precision": 0.9193,
+      "recall": 0.8587,
+      "ap50_per_class": {
+        "sachet_packet": 0.9327,
+        "polythene_film": 0.765,
+        "pet_bottle": 0.9583,
+        "cup_container": 0.9558,
+        "straw_cutlery": 0.9413
+      }
+    },
+    "ugv_nbwaste": {
+      "photos": 237,
+      "map50": 0.5433,
+      "map50_95": 0.3135,
+      "precision": 0.5355,
+      "recall": 0.5188,
+      "ap50_per_class": {
+        "sachet_packet": 0.7726,
+        "polythene_film": 0.6451,
+        "pet_bottle": 0.7555,
+        "other_hard": 0.0
+      }
+    }
+  }
+}
