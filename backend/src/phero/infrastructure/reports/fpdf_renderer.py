@@ -99,8 +99,8 @@ class FpdfEprReportPdfRenderer:
         )
         pdf.ln(3)
 
-        # Deterministic narrative (FR-EPR-05)
-        narrative = build_deterministic_narrative(doc)
+        # Checked text of the language model, else the deterministic template (FR-EPR-05)
+        narrative = doc.narrative or build_deterministic_narrative(doc)
         _set_font(9)
         pdf.multi_cell(0, 5, _t(narrative))
         pdf.ln(3)
