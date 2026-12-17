@@ -1,6 +1,6 @@
-"""Train both stage 1 models on Kaggle in one go and pack the results (ML-02).
+"""Train both models of a stage on Kaggle in one go and pack the results (ML-02, ML-03).
 
-    python -m phero_ml.kaggle
+    python -m phero_ml.kaggle --stage 2
 
 With two graphics cards both models train at the same time, with one card one after the other.
 Kaggle ends a session after 12 hours and then throws everything away, so we stop before that.
@@ -13,15 +13,15 @@ import subprocess
 import sys
 import time
 import zipfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
 from phero_ml.paths import PROCESSED, REPO, REPORTS
-from phero_ml.train_det import RUNS, SETS, recipe, state_of
+from phero_ml.train_det import RUNS, STAGES, recipe, report_file, state_of
 
 ML = REPO / "ml"
-RESULT = "phero_det_stage1.zip"
 EVERY_S = 120.0  # Time between two progress reports.
 
 
@@ -56,10 +56,11 @@ def progress(run: Path, epochs: int) -> str:
     return f"{run.name}: epoch {done}/{epochs}, mAP50 {score:.3f}, at most {left:.0f} min left"
 
 
-def train_all(cards: int, max_hours: float, every_s: float | None = None) -> bool:
+def train_all(
+    names: Sequence[str], cards: int, max_hours: float, every_s: float | None = None
+) -> bool:
     """Train every model that is not finished. False when one failed or the time was up."""
-    epochs = recipe()["epochs"]
-    waiting = [name for name in SETS if state_of(RUNS / name) != "finished"]
+    waiting = [name for name in names if state_of(RUNS / name) != "finished"]
     running: dict[int, Job] = {}
     deadline = time.monotonic() + max_hours * 3600
     good = True
@@ -70,7 +71,7 @@ def train_all(cards: int, max_hours: float, every_s: float | None = None) -> boo
                 print(f"{running[card].name}: started on card {card}", flush=True)
         time.sleep(every_s or EVERY_S)
         for card, job in list(running.items()):
-            print(progress(RUNS / job.name, epochs), flush=True)
+            print(progress(RUNS / job.name, recipe(job.name)["epochs"]), flush=True)
             if (code := job.process.poll()) is None:
                 continue
             job.log.close()
@@ -89,18 +90,20 @@ def train_all(cards: int, max_hours: float, every_s: float | None = None) -> boo
     return good
 
 
-def pack(target: Path) -> list[str]:
+def pack(names: Sequence[str], target: Path) -> list[str]:
     """Everything we need later, without the photos."""
     files: dict[str, Path] = {}
-    for name in SETS:
+    for name in names:
         run = RUNS / name
         wanted = ["weights/best.pt", "results.csv", "results.png", "args.yaml", "finished.json"]
         if state_of(run) == "stopped":
             wanted.append("weights/last.pt")  # Needed to go on with the training.
         files |= {f"runs/{name}/{part}": run / part for part in wanted}
         files[f"runs/{name}.log"] = RUNS / f"{name}.log"
-        files[f"reports/ML-02/{name}.json"] = REPORTS / "ML-02" / f"{name}.json"
-    files["reports/ML-01/stats.json"] = REPORTS / "ML-01" / "stats.json"
+        report = report_file(name)
+        files[f"reports/{report.parent.name}/{report.name}"] = report
+    for made in ("ML-01/stats.json", "ML-03/mats.json"):
+        files[f"reports/{made}"] = REPORTS / made
     files["manifest.csv"] = PROCESSED / "detector" / "manifest.csv"
     found = {inside: path for inside, path in files.items() if path.exists()}
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as bundle:
@@ -113,9 +116,11 @@ def main() -> int:
     import torch
 
     parser = argparse.ArgumentParser(description="Train both detectors on Kaggle.")
+    parser.add_argument("--stage", type=int, choices=STAGES, default=1)
     parser.add_argument("--max-hours", type=float, default=10.0)
     parser.add_argument("--out", type=Path, default=Path("/kaggle/working"))
     args = parser.parse_args()
+    names = STAGES[args.stage]
     cards = torch.cuda.device_count()
     if cards == 0:
         print("No graphics card. Choose Settings > Accelerator > GPU T4 x2 and run again.")
@@ -124,14 +129,14 @@ def main() -> int:
 
     settings.update({"sync": False})
     os.chdir(ML)
-    YOLO(recipe()["model"])  # Download once, before two processes want the same file.
+    YOLO(recipe(names[0])["model"])  # Download once, before two processes want the same file.
 
-    good = train_all(cards, args.max_hours)
-    for name in SETS:
+    good = train_all(names, cards, args.max_hours)
+    for name in names:
         if state_of(RUNS / name) == "finished":  # One after the other: they share files.
             command = [sys.executable, "-m", "phero_ml.train_det", name, "--step", "test"]
             good &= subprocess.run([*command, "--device", "0"], cwd=ML).returncode == 0
-    print("packed:", *pack(args.out / RESULT), sep="\n  ")
+    print("packed:", *pack(names, args.out / f"phero_det_stage{args.stage}.zip"), sep="\n  ")
     return 0 if good else 1
 
 

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from phero_ml import kaggle
-from phero_ml.train_det import exam_lists, recipe, scores, state_of
+from phero_ml.train_det import PLANS, STAGES, exam_lists, recipe, scores, state_of
 
 
 def make_run(run: Path, state: str) -> None:
@@ -34,6 +34,17 @@ def test_recipe_follows_the_build_plan() -> None:
     assert settings["flipud"] == settings["fliplr"] == 0.5
 
 
+def test_stage_2_differs_only_where_we_want_it() -> None:
+    first, second = recipe("merged"), recipe("mats640")
+    assert {key for key in first if first[key] != second[key]} == {"degrees", "perspective"}
+    larger = recipe("mats960")
+    assert {key for key in larger if larger[key] != second[key]} == {"imgsz", "batch"}
+
+
+def test_every_plan_belongs_to_one_stage() -> None:
+    assert sorted(name for names in STAGES.values() for name in names) == sorted(PLANS)
+
+
 def test_scores_name_the_right_class() -> None:
     box = SimpleNamespace(
         map50=0.81234, map=0.5, mp=0.9, mr=0.7, ap_class_index=[0, 5], ap50=[0.9, 0.4]
@@ -48,6 +59,14 @@ def test_exam_is_scored_together_and_per_dataset(tmp_path: Path) -> None:
     (tmp_path / "test.txt").write_text("\n".join(lines) + "\n")
     lists = exam_lists(tmp_path)
     assert lists == {"all": lines, "coxpwd": [lines[0], lines[2]], "bwisd": [lines[1]]}
+
+
+def test_mats_are_an_exam_of_their_own(tmp_path: Path) -> None:
+    (tmp_path / "test.txt").write_text("./images/coxpwd/1.jpg\n")
+    (tmp_path / "mats_test.txt").write_text("./images/mats/test-00000.jpg\n")
+    lists = exam_lists(tmp_path)
+    assert lists["mats"] == ["./images/mats/test-00000.jpg"]
+    assert lists["all"] == ["./images/coxpwd/1.jpg"]
 
 
 def test_progress_line(tmp_path: Path) -> None:
@@ -86,14 +105,14 @@ def fake_training(monkeypatch: pytest.MonkeyPatch, code: str) -> list[tuple[str,
 
 def test_two_cards_train_at_the_same_time(runs: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     started = fake_training(monkeypatch, "import time; time.sleep(1)")
-    assert kaggle.train_all(cards=2, max_hours=1, every_s=0.1)
+    assert kaggle.train_all(STAGES[1], cards=2, max_hours=1, every_s=0.1)
     assert [(name, card) for name, card, _ in started] == [("merged", 0), ("baseline", 1)]
     assert started[1][2] - started[0][2] < 0.9
 
 
 def test_one_card_trains_one_after_the_other(runs: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     started = fake_training(monkeypatch, "import time; time.sleep(1)")
-    assert kaggle.train_all(cards=1, max_hours=1, every_s=0.1)
+    assert kaggle.train_all(STAGES[1], cards=1, max_hours=1, every_s=0.1)
     assert [(name, card) for name, card, _ in started] == [("merged", 0), ("baseline", 0)]
     assert started[1][2] - started[0][2] >= 1
 
@@ -101,7 +120,7 @@ def test_one_card_trains_one_after_the_other(runs: Path, monkeypatch: pytest.Mon
 def test_finished_model_is_not_trained_again(runs: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     make_run(runs / "merged", "finished")
     started = fake_training(monkeypatch, "pass")
-    assert kaggle.train_all(cards=2, max_hours=1, every_s=0.1)
+    assert kaggle.train_all(STAGES[1], cards=2, max_hours=1, every_s=0.1)
     assert [name for name, _, _ in started] == ["baseline"]
 
 
@@ -109,7 +128,7 @@ def test_failed_training_is_shown(
     runs: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     fake_training(monkeypatch, "raise SystemExit('card is on fire')")
-    assert not kaggle.train_all(cards=2, max_hours=1, every_s=0.1)
+    assert not kaggle.train_all(STAGES[1], cards=2, max_hours=1, every_s=0.1)
     assert "card is on fire" in capsys.readouterr().out
 
 
@@ -118,14 +137,14 @@ def test_training_stops_before_the_session_ends(
 ) -> None:
     fake_training(monkeypatch, "import time; time.sleep(60)")
     before = time.monotonic()
-    assert not kaggle.train_all(cards=2, max_hours=0.3 / 3600, every_s=0.1)
+    assert not kaggle.train_all(STAGES[1], cards=2, max_hours=0.3 / 3600, every_s=0.1)
     assert time.monotonic() - before < 10
 
 
 def test_pack_keeps_what_is_needed_to_go_on(runs: Path, tmp_path: Path) -> None:
     make_run(runs / "merged", "stopped")
     make_run(runs / "baseline", "finished")
-    kaggle.pack(tmp_path / "out.zip")
+    kaggle.pack(STAGES[1], tmp_path / "out.zip")
     names = zipfile.ZipFile(tmp_path / "out.zip").namelist()
     assert "runs/merged/weights/last.pt" in names
     assert "runs/baseline/weights/best.pt" in names
@@ -161,7 +180,7 @@ def test_whole_kaggle_run(runs: Path, tmp_path: Path, monkeypatch: pytest.Monkey
 
     assert kaggle.main() == 0
     assert exams == [[name, "--step", "test", "--device", "0"] for name in ("merged", "baseline")]
-    names = zipfile.ZipFile(tmp_path / kaggle.RESULT).namelist()
+    names = zipfile.ZipFile(tmp_path / "phero_det_stage1.zip").namelist()
     assert {"runs/merged/weights/best.pt", "runs/baseline/weights/best.pt"} <= set(names)
 
 
