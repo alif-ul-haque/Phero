@@ -1,8 +1,11 @@
 """Comparing the exported detector with the original (ML-03)."""
 
-import numpy as np
+from pathlib import Path
 
-from phero_ml.export_det import compare, square
+import numpy as np
+import pytest
+
+from phero_ml.export_det import compare, side_of, square
 
 
 def rows(*items: list[float]) -> np.ndarray:
@@ -35,3 +38,11 @@ def test_a_photo_is_put_in_the_middle_of_a_grey_square() -> None:
     assert image.shape == (1, 3, 640, 640)
     assert abs(float(image[0, 0, 79, 5]) - 114 / 255) < 1e-6
     assert image[0, 0, 80, 5] == 0
+
+
+def test_the_photo_size_comes_from_the_training(tmp_path: Path) -> None:
+    weights = tmp_path / "weights" / "best.pt"
+    with pytest.raises(SystemExit, match="--imgsz"):
+        side_of(weights)
+    (tmp_path / "args.yaml").write_text("imgsz: 960\n")
+    assert side_of(weights) == 960

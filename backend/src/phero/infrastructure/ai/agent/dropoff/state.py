@@ -53,6 +53,7 @@ class DropoffState(DropoffInput, total=False):
     brand_predictions: tuple[BrandPrediction, ...]
     shares: tuple[BrandShareRecord, ...]
     expected_kg: Decimal
+    scale_kg: Decimal | None
     anomaly_score: float | None
     photo_hash: int | None
     gps_distance_m: float | None

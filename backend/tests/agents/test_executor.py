@@ -41,8 +41,10 @@ async def test_start_pays_and_saves_steps_and_evidence() -> None:
     assert (await world.record()).model_versions == {
         "detector": "fake-detector-1",
         "brand": "fake-brand-1",
+        "scale": "fake-scale-1",
     }
     assert str(world.dropoffs.get_analysis(world.dropoff_id)["expected_kg"]) == "0.0725"
+    assert str(world.dropoffs.get_analysis(world.dropoff_id)["scale_kg"]) == "2.00"
 
 
 async def test_held_dropoff_survives_a_restart_and_is_paid_once() -> None:

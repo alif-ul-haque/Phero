@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +36,7 @@ _MAX_LINE_RATIO = 20
 class TextLine:
     text: str
     conf: float
+    height: float = 0.0  # Pixels in the resized photo, to compare lines of one photo.
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,20 +48,30 @@ class TextReader:
     find: Callable[[Array], Array]
     read: Callable[[Array], Array]
 
-    def lines(self, photo: Array) -> tuple[TextLine, ...]:
-        """The largest text lines of a photo. Brand names are printed large."""
+    def lines(self, photo: Array, *, upright: bool = False) -> tuple[TextLine, ...]:
+        """The largest text lines of a photo. Brand names are printed large.
+
+        With `upright`, the photo has a right way up: steep lines are skipped, and no line is read
+        upside down. Block digits need this, because 2, 5 and 8 stay digits when they are turned.
+        """
         scale = _SIDE_PX / max(photo.shape[:2])
         way = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
         photo = cv2.resize(photo, None, fx=scale, fy=scale, interpolation=way)
         height, width = (max(round(side / _STEP_PX), 1) * _STEP_PX for side in photo.shape[:2])
         photo = cv2.resize(photo, (width, height))
         boxes = find_boxes(self.find(_scaled(photo)[None])[0, 0])
-        found = (self._read(straighten(photo, box)) for box in boxes[:_MAX_LINES])
+        if upright:
+            boxes = [box for box in boxes if not is_steep(box)]
+        found = (
+            replace(self._read(straighten(photo, box), upright), height=line_height(box))
+            for box in boxes[:_MAX_LINES]
+        )
         return tuple(line for line in found if line.text)
 
-    def _read(self, line: Array) -> TextLine:
-        both = np.stack([_scaled(line), _scaled(np.rot90(line, 2))])
-        return max((decode(row, self.letters) for row in self.read(both)), key=lambda r: r.conf)
+    def _read(self, line: Array, upright: bool) -> TextLine:
+        ways = [line] if upright else [line, np.rot90(line, 2)]
+        rows = self.read(np.stack([_scaled(way) for way in ways]))
+        return max((decode(row, self.letters) for row in rows), key=lambda r: r.conf)
 
 
 def open_reader(folder: Path, *, threads: int) -> TextReader:
@@ -123,12 +134,23 @@ def find_boxes(text_map: Array) -> list[Array]:
     return [box for _, box in sorted(found, key=lambda pair: -pair[0])]
 
 
+def line_height(box: Array) -> float:
+    return float(min(np.linalg.norm(box[1] - box[0]), np.linalg.norm(box[2] - box[1])))
+
+
+def is_steep(box: Array) -> bool:
+    """The line runs more up and down than from left to right."""
+    along = max(box[1] - box[0], box[2] - box[1], key=lambda side: float(np.linalg.norm(side)))
+    return bool(abs(along[1]) > abs(along[0]))
+
+
 def straighten(photo: Array, box: Array) -> Array:
     """Cut one line out of the photo and lay it flat, at the height that the model reads."""
-    along, up = box[1] - box[0], box[2] - box[1]
-    if np.linalg.norm(along) < np.linalg.norm(up):
+    if np.linalg.norm(box[1] - box[0]) < np.linalg.norm(box[2] - box[1]):
         box = np.roll(box, -1, axis=0)
-        along, up = box[1] - box[0], box[2] - box[1]
+    if box[1][0] < box[0][0]:
+        box = np.roll(box, -2, axis=0)  # From left to right, as the line lies in the photo.
+    along, up = box[1] - box[0], box[2] - box[1]
     ratio = float(np.linalg.norm(along) / max(float(np.linalg.norm(up)), 1.0))
     width = round(_LINE_HEIGHT_PX * min(max(ratio, 1.0), _MAX_LINE_RATIO))
     right, bottom = width - 1, _LINE_HEIGHT_PX - 1

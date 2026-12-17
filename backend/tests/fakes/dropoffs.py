@@ -130,6 +130,7 @@ class FakeDropoffRepository:
         expected_kg: Decimal | None,
         anomaly_score: float | None,
         gps_distance_m: float | None = None,
+        scale_kg: Decimal | None = None,
         model_versions: dict[str, str],
     ) -> None:
         self._dropoffs[dropoff_id] = replace(
@@ -137,7 +138,11 @@ class FakeDropoffRepository:
             gps_distance_m=gps_distance_m,
             model_versions=dict(model_versions),
         )
-        self._analysis[dropoff_id] = {"expected_kg": expected_kg, "anomaly_score": anomaly_score}
+        self._analysis[dropoff_id] = {
+            "expected_kg": expected_kg,
+            "anomaly_score": anomaly_score,
+            "scale_kg": scale_kg,
+        }
 
     async def find_review(self, dropoff_id: UUID) -> ReviewRecord | None:
         return self._reviews.get(dropoff_id)

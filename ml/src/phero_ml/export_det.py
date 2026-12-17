@@ -21,10 +21,11 @@ from typing import Any
 
 import cv2
 import numpy as np
+import yaml
 
 from phero_ml.fetch_models import MODELS
 from phero_ml.paths import PROCESSED, REPO, REPORTS
-from phero_ml.train_det import evaluate, recipe
+from phero_ml.train_det import evaluate
 
 # Items below this confidence are noise and may differ.
 CONF = 0.05
@@ -113,15 +114,24 @@ def export(weights: Path, side: int) -> Path:
     return Path(YOLO(weights).export(format="onnx", imgsz=side, opset=17, nms=False, device="cpu"))
 
 
+def side_of(weights: Path) -> int:
+    """The photo size of the training. It is in args.yaml, in the folder of the run."""
+    settings = weights.resolve().parents[1] / "args.yaml"
+    if not settings.exists():
+        raise SystemExit(f"{settings} is missing: give the photo size with --imgsz")
+    return int(yaml.safe_load(settings.read_text(encoding="utf-8"))["imgsz"])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export the detector to ONNX and check it")
     parser.add_argument("weights", type=Path)
     parser.add_argument("--to", type=Path, default=MODELS / "detector")
-    parser.add_argument("--imgsz", type=int, default=recipe()["imgsz"])
+    parser.add_argument("--imgsz", type=int, help="default: as in training")
     parser.add_argument("--photos", type=int, default=20)
     parser.add_argument("--score", action="store_true", help="test the ONNX file on all photos")
     args = parser.parse_args()
 
+    args.imgsz = args.imgsz or side_of(args.weights)
     onnx = export(args.weights, args.imgsz)
     report = check(args.weights, onnx, sample_photos(args.photos), args.imgsz)
     print(json.dumps(report, indent=2))

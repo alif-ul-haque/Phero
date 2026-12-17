@@ -66,3 +66,18 @@ def test_a_photo_without_plastic() -> None:
     result = ev.score([photo([], [])], 0.25)
     assert result["items"] == 0 and result["found_and_right"] is None
     assert ev.score([photo([], [ev.Item("pet_bottle", LEFT, 0.9)])], 0.25)["f1"] == 0
+
+
+def test_mats_are_never_mixed_with_real_photos() -> None:
+    item = ev.Item("pet_bottle", LEFT)
+    real = ev.Photo("coxpwd", (item,) * 4, ())
+    mat = ev.Photo("mats", (item,), (item,))
+    result = ev.report([real, mat], 0.25)
+    assert result["all"]["photos"] == result["4 or more items"]["photos"] == 1
+    assert result["all"]["found_and_right"] == 0
+    assert (
+        result["mats"]["found_and_right"]
+        == result["mats with 1 to 3 items"]["found_and_right"]
+        == 1
+    )
+    assert "mats" not in ev.report([real], 0.25)

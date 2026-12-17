@@ -305,6 +305,7 @@ class SqlAlchemyDropoffRepository:
         expected_kg: Decimal | None,
         anomaly_score: float | None,
         gps_distance_m: float | None = None,
+        scale_kg: Decimal | None = None,
         model_versions: dict[str, str],
     ) -> None:
         row = await self._session.get(DropoffOrm, dropoff_id)
@@ -313,6 +314,7 @@ class SqlAlchemyDropoffRepository:
         row.expected_kg = expected_kg
         row.anomaly_score = anomaly_score
         row.gps_distance_m = gps_distance_m
+        row.scale_kg = scale_kg
         row.model_versions = dict(model_versions)
         await self._session.flush()
 

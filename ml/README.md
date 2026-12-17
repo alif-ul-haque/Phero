@@ -107,7 +107,39 @@ This scores the detector **as the app uses it**, with one confidence limit, and 
 
 Data, scores and limits are in the [model card](models/detector.md).
 
-**For stage 2:** set `degrees` and `perspective` to 0. Turning a photo by a few degrees makes the label boxes 7 to 9% bigger, and the detector has learned to draw boxes that are too big.
+## Stage 2: artificial mats (ML-03)
+
+**The problem.** 77% of the training photos show exactly one item, but a mat shows many small ones. Stage 1, as the app uses it, from [in_app_mats.json](reports/ML-03/in_app_mats.json):
+
+| Test photos | Photos | Items | Found with the right class |
+|---|---|---|---|
+| All real photos | 1,454 | 1,665 | 82.9% |
+| Real photos with 4 or more items | 26 | 170 | 48.2% |
+| Artificial mats, items never seen in training | 400 | 3,807 | 5.0% |
+
+**What we do.** Until we have enough real mat photos, we make our own:
+
+1. `python -m phero_ml.cutouts` finds the outlines of single items with MobileSAM. We ran it once. The outlines are in [configs/cutouts.jsonl.gz](configs/cutouts.jsonl.gz), so nobody has to run it again. Items that touch another item, are cut off, or have an unclear outline are left out.
+2. `python -m phero_ml.mats` lays these items on drawn A2 mats, in about their real size, up to 40 on one mat. It draws shadows, covered items, different mat colours, the corner markers, and light, blur and noise of a phone camera. It takes about 6 minutes after `phero_ml.build`.
+3. Paper, glass, sandals, masks and medicine strips lie on some mats too, without a box. Otherwise the detector could learn that everything on a mat is plastic.
+
+| | Train | Val | Test |
+|---|---|---|---|
+| Mats | 4,000 | 400 | 400 |
+| Plastic items on them | 39,166 | 3,924 | 3,807 |
+| Different cut-outs used | 4,087 | 542 | 533 |
+
+Items keep their split: a pack on a test mat was never in training. Compare `sha256` in [mats.json](reports/ML-03/mats.json).
+
+**Train** with [notebooks/kaggle_det2.ipynb](notebooks/kaggle_det2.ipynb), in the same way as stage 1. The result is `phero_det_stage2.zip`. Both models learn from the photos of stage 1 and the mats, with [configs/det_stage2.yaml](configs/det_stage2.yaml): `mats640`, and `mats960` with larger photos for small items. Stage 2 does not turn photos (`degrees` and `perspective` are 0), because turning makes the label boxes 7 to 9% bigger, and stage 1 has learned to draw boxes that are too big.
+
+**Compare** a new model with stage 1:
+
+```bash
+python eval/eval_det.py --mats --model models/detector/model.onnx --to reports/ML-03/in_app_mats.json
+```
+
+**Be careful with the mat scores.** The test mats are drawn by the same program as the training mats, so a good score there is expected. The real photos with 4 or more items are a fairer test, but there are only 26. Only real mat photos can show if AI-01 is reached. The item sizes are estimates, and old ground is still visible through some clear items.
 
 ## Model files for the app
 
@@ -138,6 +170,14 @@ We looked at 270 sachets from the public photos and wrote down the brand that a 
 - The reader does not know Bangla letters, and it misses decorated logos. Both are the job of the brand model (ML-04).
 - Rules against wrong names: short names need a second word ("SUN" was read on a dirty ZISUN pack), and a name must be 90% the same (Kurmure and Kurkure are two brands). A product name is no proof either: two companies sell "Lexus" biscuits.
 - The packs were labelled by one reader (Claude, from the photos). `eval/ocr_lexicon.csv` was written with these packs in view, so a real lexicon may fit less well.
+
+## Read the scale display (ML-07)
+
+```bash
+python eval/eval_scale.py   # from ml/, backend environment, about a minute
+```
+
+The reader uses the same two text models as the brand reader. We have no photos of real scales, so this draws 400 displays with block digits and compares them with a right and with a wrong typed weight ([reports/ML-07/scale.json](reports/ML-07/scale.json)). It shows that the rules are careful. **It does not show how well a real scale is read.** The rules are explained in the [AI README](../backend/src/phero/infrastructure/ai/README.md#the-scale-photo).
 
 ## Test the EPR assistant (E6, AG-08)
 

@@ -1,0 +1,22 @@
+# Plastic detector, stage 2 (ML-03): the photos of stage 1 and artificial mats (phero_ml.mats).
+# Real mat photos come later, in the same way.
+model: yolo26s.pt  # From the start again: stage 1 has learned boxes that are too big.
+imgsz: 640  # mats960 uses 960 instead (train_det.py), for small items.
+epochs: 40
+patience: 10
+batch: 16
+workers: 4
+seed: 0
+optimizer: auto
+
+mosaic: 1.0
+close_mosaic: 10
+fliplr: 0.5
+flipud: 0.5
+# Turning a photo makes the straight box around an item 7 to 9% too big. The items on the mats
+# already lie at every angle, so stage 2 does not need it.
+degrees: 0.0
+perspective: 0.0
+hsv_h: 0.015
+hsv_s: 0.6
+hsv_v: 0.4

@@ -1,15 +1,18 @@
-"""Train the plastic detector, stage 1 (ML-02).
+"""Train the plastic detector (ML-02, ML-03).
 
-    python -m phero_ml.train_det merged       # all four datasets
-    python -m phero_ml.train_det baseline     # PlasticVision-BD only, for experiment E1
+    python -m phero_ml.train_det merged       # stage 1: all four datasets
+    python -m phero_ml.train_det baseline     # stage 1: PlasticVision-BD only, for experiment E1
+    python -m phero_ml.train_det mats640      # stage 2: all four datasets and artificial mats
+    python -m phero_ml.train_det mats960      # stage 2: the same with larger photos
 
-On Kaggle, `phero_ml.kaggle` starts both. After a stop, run the same command again: it goes on
-from the last finished epoch.
+On Kaggle, `phero_ml.kaggle` starts both models of a stage. After a stop, run the same command
+again: it goes on from the last finished epoch.
 """
 
 import argparse
 import json
 import platform
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -20,7 +23,23 @@ from phero_ml.paths import CONFIGS, PROCESSED, REPO, REPORTS
 
 RUNS = REPO / "ml" / "runs"
 DATA = PROCESSED / "detector"
-SETS = ("merged", "baseline")
+
+
+@dataclass(frozen=True)
+class Plan:
+    recipe: str  # File in configs/.
+    data: str  # Training set: <data>.yaml in data/processed/detector/.
+    report: str  # Folder in ml/reports/.
+    changes: dict[str, Any] = field(default_factory=dict)
+
+
+PLANS = {
+    "merged": Plan("det_stage1.yaml", "merged", "ML-02"),
+    "baseline": Plan("det_stage1.yaml", "baseline", "ML-02"),
+    "mats640": Plan("det_stage2.yaml", "mats", "ML-03"),
+    "mats960": Plan("det_stage2.yaml", "mats", "ML-03", {"imgsz": 960, "batch": 8}),
+}
+STAGES = {1: ("merged", "baseline"), 2: ("mats640", "mats960")}
 
 
 def pick_device(wanted: str | None = None) -> str:
@@ -43,9 +62,14 @@ def state_of(run: Path) -> str:
     return "stopped" if (run / "weights" / "last.pt").exists() else "new"
 
 
-def recipe(path: Path = CONFIGS / "det_stage1.yaml") -> dict[str, Any]:
-    settings: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
-    return settings
+def recipe(name: str = "merged") -> dict[str, Any]:
+    plan = PLANS[name]
+    settings: dict[str, Any] = yaml.safe_load((CONFIGS / plan.recipe).read_text(encoding="utf-8"))
+    return settings | plan.changes
+
+
+def report_file(name: str) -> Path:
+    return REPORTS / PLANS[name].report / f"{name}.json"
 
 
 def train(name: str, device: str, runs: Path = RUNS, **changes: Any) -> None:
@@ -63,10 +87,10 @@ def train(name: str, device: str, runs: Path = RUNS, **changes: Any) -> None:
         model = YOLO(run / "weights" / "last.pt")
         model.train(resume=True, device=device)
     else:
-        options = recipe() | changes
+        options = recipe(name) | changes
         model = YOLO(options.pop("model"))
         model.train(
-            data=str(DATA / f"{name}.yaml"),
+            data=str(DATA / f"{PLANS[name].data}.yaml"),
             device=device,
             project=str(runs),
             name=name,
@@ -94,11 +118,13 @@ def scores(result: Any, classes: dict[int, str]) -> dict[str, Any]:
 
 
 def exam_lists(data: Path = DATA) -> dict[str, list[str]]:
-    """The test photos: all together, and for every dataset alone."""
+    """The test photos: all real ones together, every dataset alone, and the artificial mats."""
     lines = (data / "test.txt").read_text(encoding="utf-8").splitlines()
     lists = {"all": lines}
     for line in lines:
         lists.setdefault(line.split("/")[2], []).append(line)
+    if (mats := data / "mats_test.txt").exists():
+        lists["mats"] = mats.read_text(encoding="utf-8").splitlines()
     return lists
 
 
@@ -135,12 +161,17 @@ def describe(name: str, run: Path, device: str) -> dict[str, Any]:
     elif device != "cpu":
         card = torch.cuda.get_device_name(0)
     stats = json.loads((REPORTS / "ML-01" / "stats.json").read_text(encoding="utf-8"))
+    mats = {}
+    if PLANS[name].data == "mats":
+        made = json.loads((REPORTS / "ML-03" / "mats.json").read_text(encoding="utf-8"))
+        mats = {"mats_sha256": made["sha256"]}
     return {
         "name": name,
-        "recipe": recipe(),
+        "recipe": recipe(name),
         "epochs_done": len(rows) - 1,
         "training": json.loads((run / "finished.json").read_text(encoding="utf-8")),
         "training_set_sha256": stats["manifest_sha256"],
+        **mats,
         "device": card,
         "versions": {
             "python": platform.python_version(),
@@ -151,8 +182,8 @@ def describe(name: str, run: Path, device: str) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train the plastic detector, stage 1.")
-    parser.add_argument("name", choices=SETS)
+    parser = argparse.ArgumentParser(description="Train the plastic detector.")
+    parser.add_argument("name", choices=PLANS)
     parser.add_argument("--device", help="for example xpu:0, 0 (NVIDIA) or cpu")
     parser.add_argument("--step", choices=("train", "test", "both"), default="both")
     args = parser.parse_args()
@@ -165,11 +196,11 @@ def main() -> None:
         return
     if state_of(run) != "finished":
         raise SystemExit(f"{args.name}: the training is not finished")
-    options = {key: recipe()[key] for key in ("imgsz", "batch", "workers")}
+    options = {key: recipe(args.name)[key] for key in ("imgsz", "batch", "workers")}
     report = describe(args.name, run, device)
     best = run / "weights" / "best.pt"
     report["test"] = evaluate(args.name, best, device, **options)
-    target = REPORTS / "ML-02" / f"{args.name}.json"
+    target = report_file(args.name)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(report, indent=2))
