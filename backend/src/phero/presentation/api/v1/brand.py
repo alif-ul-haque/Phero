@@ -2,21 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from phero.application.ports.auth import Principal
 from phero.container import Container
 from phero.domain.values import UserRole
-from phero.presentation.api.v1._stubs import (
-    STUB_COMPANY_ID,
-    STUB_NOW,
-    STUB_SHARE_LINK_ID,
-)
-from phero.presentation.deps import get_container, optional_bearer_token, require_roles
+from phero.presentation.deps import get_container, require_roles
 from phero.presentation.schemas.brand import (
     AskCitation,
     AskFact,
@@ -270,20 +264,27 @@ async def ask_epr_assistant(
 
 @router.get("/share-links", response_model=ShareLinkListResponse, responses=PROBLEM_RESPONSES)
 async def list_share_links(
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> ShareLinkListResponse:
-    """List active and revoked auditor share links for the brand's company."""
+    """List active and revoked auditor share links for the brand's company (FR-LED-06)."""
+    links = await container.list_share_links_use_case().execute(
+        principal,
+        company_id=company_id,
+    )
     return ShareLinkListResponse(
         items=[
             ShareLinkResponse(
-                id=STUB_SHARE_LINK_ID,
-                company_id=STUB_COMPANY_ID,
+                id=link.id,
+                company_id=link.company_id,
                 token=None,
                 audit_path=None,
-                expires_at=STUB_NOW + timedelta(days=14),
-                created_at=STUB_NOW,
-                revoked_at=None,
-            ),
+                expires_at=link.expires_at,
+                created_at=link.created_at,
+                revoked_at=link.revoked_at,
+            )
+            for link in links
         ],
     )
 
@@ -296,19 +297,24 @@ async def list_share_links(
 )
 async def create_share_link(
     body: ShareLinkCreateRequest,
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> ShareLinkResponse:
-    """Create a time-limited read-only audit share link (expiry <= 30 days)."""
-    now = datetime.now(UTC)
-    token = "demo-audit-token"
+    """Create a time-limited read-only audit share link (expiry <= 30 days, FR-LED-06)."""
+    created = await container.create_share_link_use_case().execute(
+        principal,
+        expires_in_days=body.expires_in_days,
+        company_id=company_id,
+    )
     return ShareLinkResponse(
-        id=uuid4(),
-        company_id=STUB_COMPANY_ID,
-        token=token,
-        audit_path=f"/verify/{token}",
-        expires_at=now + timedelta(days=body.expires_in_days),
-        created_at=now,
-        revoked_at=None,
+        id=created.link.id,
+        company_id=created.link.company_id,
+        token=created.token,
+        audit_path=created.audit_path,
+        expires_at=created.link.expires_at,
+        created_at=created.link.created_at,
+        revoked_at=created.link.revoked_at,
     )
 
 
@@ -319,8 +325,14 @@ async def create_share_link(
 )
 async def revoke_share_link(
     link_id: UUID,
-    _token: Annotated[str | None, Depends(optional_bearer_token)],
+    principal: Annotated[Principal, Depends(require_roles(UserRole.BRAND, UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    company_id: Annotated[UUID | None, Query()] = None,
 ) -> Response:
-    """Revoke an existing auditor share link immediately."""
-    _ = link_id
+    """Revoke an existing auditor share link immediately (FR-LED-06)."""
+    await container.revoke_share_link_use_case().execute(
+        principal,
+        link_id=link_id,
+        company_id=company_id,
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

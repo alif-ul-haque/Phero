@@ -33,6 +33,7 @@ from phero.application.ports.pipeline import (
 )
 from phero.application.ports.readiness import CheckStatus, ReadinessCheck
 from phero.application.ports.reports import EprReportPdfRenderer, ReportNarrator
+from phero.application.ports.share_links import ShareLinkRepository
 from phero.application.ports.sms import SmsSender
 from phero.application.ports.storage import ObjectStorage
 from phero.application.ports.uow import UnitOfWork
@@ -75,6 +76,13 @@ from phero.application.use_cases.reviews import (
     ReviewDropoff,
     SubmitRetake,
 )
+from phero.application.use_cases.share_links import (
+    CreateShareLink,
+    GetAuditDropoffDetail,
+    GetAuditOverview,
+    ListShareLinks,
+    RevokeShareLink,
+)
 from phero.config import Settings
 from phero.domain.services.integrity import IntegrityLimits
 from phero.domain.services.plausibility import PlausibilityLimits
@@ -116,6 +124,7 @@ from phero.infrastructure.db.repositories.network import (
     SqlAlchemyCompanyRepository,
     SqlAlchemyShopRepository,
 )
+from phero.infrastructure.db.repositories.share_links import SqlAlchemyShareLinkRepository
 from phero.infrastructure.db.repositories.telemetry import SqlAlchemyAgentTelemetryRepository
 from phero.infrastructure.db.run_lock import PostgresRunLock
 from phero.infrastructure.db.session import create_engine, create_session_factory
@@ -151,6 +160,7 @@ class Container:
     company_repo: CompanyRepository
     dropoff_query_repo: DropoffQueryRepository
     brand_query_repo: BrandQueryRepository
+    share_link_repo: ShareLinkRepository
     integrity_query_repo: IntegrityQueryRepository
     uow_factory: Callable[[], UnitOfWork]
     telemetry_repo: AgentTelemetryRepository
@@ -187,6 +197,7 @@ class Container:
         company_repo: CompanyRepository | None = None,
         dropoff_query_repo: DropoffQueryRepository | None = None,
         brand_query_repo: BrandQueryRepository | None = None,
+        share_link_repo: ShareLinkRepository | None = None,
         integrity_query_repo: IntegrityQueryRepository | None = None,
         uow_factory: Callable[[], UnitOfWork] | None = None,
         telemetry_repo: AgentTelemetryRepository | None = None,
@@ -227,6 +238,9 @@ class Container:
             _get_session_factory()
         )
         resolved_brand_query_repo = brand_query_repo or SqlAlchemyBrandQueryRepository(
+            _get_session_factory()
+        )
+        resolved_share_link_repo = share_link_repo or SqlAlchemyShareLinkRepository(
             _get_session_factory()
         )
         resolved_integrity_query_repo = integrity_query_repo or SqlAlchemyIntegrityQueryRepository(
@@ -323,6 +337,7 @@ class Container:
             company_repo=resolved_company_repo,
             dropoff_query_repo=resolved_dropoff_query_repo,
             brand_query_repo=resolved_brand_query_repo,
+            share_link_repo=resolved_share_link_repo,
             integrity_query_repo=resolved_integrity_query_repo,
             uow_factory=resolved_uow_factory,
             telemetry_repo=resolved_telemetry_repo,
@@ -608,4 +623,35 @@ class Container:
             brand_query_repo=self.brand_query_repo,
             qa_log=self.qa_log,
             limiter=self.question_limiter,
+        )
+
+    # Auditor share-link & public audit use cases (BE-14)
+    def list_share_links_use_case(self) -> ListShareLinks:
+        return ListShareLinks(share_link_repo=self.share_link_repo)
+
+    def create_share_link_use_case(self) -> CreateShareLink:
+        return CreateShareLink(
+            share_link_repo=self.share_link_repo,
+            brand_query_repo=self.brand_query_repo,
+            clock=self.clock,
+        )
+
+    def revoke_share_link_use_case(self) -> RevokeShareLink:
+        return RevokeShareLink(share_link_repo=self.share_link_repo, clock=self.clock)
+
+    def get_audit_overview_use_case(self) -> GetAuditOverview:
+        return GetAuditOverview(
+            share_link_repo=self.share_link_repo,
+            brand_query_repo=self.brand_query_repo,
+            uow_factory=self.uow_factory,
+            clock=self.clock,
+        )
+
+    def get_audit_dropoff_detail_use_case(self) -> GetAuditDropoffDetail:
+        return GetAuditDropoffDetail(
+            share_link_repo=self.share_link_repo,
+            brand_query_repo=self.brand_query_repo,
+            dropoff_query_repo=self.dropoff_query_repo,
+            storage=self.storage,
+            clock=self.clock,
         )

@@ -16,11 +16,12 @@ from phero.application.ports.brand_queries import (
     SkuBreakdownRow,
     ThanaBreakdownRow,
 )
+from phero.application.ports.dropoff_queries import DropoffSummaryView
 from phero.domain.values import DropoffStatus, EprCategory, PackType
 from tests.fakes.auth import DEMO_COMPANY_A_ID, DEMO_COMPANY_B_ID
 from tests.fakes.dropoffs import FakeDropoffRepository
 from tests.fakes.ledger import FakeLedgerRepository
-from tests.fakes.network import FakeCompanyRepository, FakeShopRepository
+from tests.fakes.network import FakeCollectorRepository, FakeCompanyRepository, FakeShopRepository
 
 _DHAKA_TZ = timezone(timedelta(hours=6))
 _KG_QUANT = Decimal("0.001")
@@ -73,11 +74,13 @@ class FakeBrandQueryRepository:
         shops: FakeShopRepository,
         dropoffs: FakeDropoffRepository,
         ledger: FakeLedgerRepository | None = None,
+        collectors: FakeCollectorRepository | None = None,
     ) -> None:
         self._companies = companies
         self._shops = shops
         self._dropoffs = dropoffs
         self._ledger = ledger
+        self._collectors = collectors
         self._brands: dict[UUID, FakeBrand] = {}
         self._skus: dict[UUID, FakeSku] = {}
         self._obligations: dict[tuple[UUID, int], list[ObligationRow]] = {}
@@ -90,8 +93,15 @@ class FakeBrandQueryRepository:
         shops: FakeShopRepository,
         dropoffs: FakeDropoffRepository,
         ledger: FakeLedgerRepository | None = None,
+        collectors: FakeCollectorRepository | None = None,
     ) -> FakeBrandQueryRepository:
-        repo = cls(companies=companies, shops=shops, dropoffs=dropoffs, ledger=ledger)
+        repo = cls(
+            companies=companies,
+            shops=shops,
+            dropoffs=dropoffs,
+            ledger=ledger,
+            collectors=collectors,
+        )
         repo.add_brand(FakeBrand(DEMO_BRAND_SUNSILK_ID, DEMO_COMPANY_A_ID, "sunsilk"))
         repo.add_brand(FakeBrand(DEMO_BRAND_PRAN_ID, DEMO_COMPANY_A_ID, "pran"))
         repo.add_brand(FakeBrand(DEMO_BRAND_B_ID, DEMO_COMPANY_B_ID, "other_co"))
@@ -357,3 +367,67 @@ class FakeBrandQueryRepository:
         ]
         refs.sort(key=lambda r: r.seq, reverse=True)
         return refs[:limit]
+
+    async def list_verified_batches(
+        self,
+        company_id: UUID,
+        *,
+        limit: int = 50,
+    ) -> list[DropoffSummaryView]:
+        brand_ids = self._company_brand_ids(company_id)
+        matching = [
+            d
+            for d in self._dropoffs.list_all()
+            if d.status in _VERIFIED_STATUSES
+            and any(s.brand_id in brand_ids for s in self._dropoffs.get_shares(d.id))
+        ]
+        matching.sort(key=lambda d: d.received_at, reverse=True)
+        batches: list[DropoffSummaryView] = []
+        for dropoff in matching[:limit]:
+            shop = await self._shops.get(dropoff.shop_id)
+            if shop is None:
+                continue
+            collector = (
+                await self._collectors.get(dropoff.collector_id)
+                if self._collectors is not None
+                else None
+            )
+            batches.append(
+                DropoffSummaryView(
+                    id=dropoff.id,
+                    code=dropoff.code,
+                    status=dropoff.status,
+                    typed_kg=dropoff.typed_kg.value,
+                    reward=dropoff.reward,
+                    payout_bdt=(
+                        dropoff.payout_bdt.value if dropoff.payout_bdt is not None else None
+                    ),
+                    commission_bdt=(
+                        dropoff.commission_bdt.value if dropoff.commission_bdt is not None else None
+                    ),
+                    reasons=dropoff.reasons,
+                    shop_id=shop.id,
+                    shop_code=shop.code,
+                    shop_name=shop.name,
+                    collector_id=dropoff.collector_id,
+                    collector_code=collector.code if collector is not None else "P-0000",
+                    collector_name=collector.name if collector is not None else "Collector",
+                    collector_msisdn_masked=(
+                        collector.payout_msisdn.masked if collector is not None else "erased"
+                    ),
+                    received_at=dropoff.received_at,
+                    decided_at=dropoff.decided_at,
+                )
+            )
+        return batches
+
+    async def is_verified_dropoff_for_company(
+        self,
+        company_id: UUID,
+        dropoff_id: UUID,
+    ) -> bool:
+        dropoff = await self._dropoffs.get(dropoff_id)
+        if dropoff is None or dropoff.status not in _VERIFIED_STATUSES:
+            return False
+        brand_ids = self._company_brand_ids(company_id)
+        return any(s.brand_id in brand_ids for s in self._dropoffs.get_shares(dropoff_id))

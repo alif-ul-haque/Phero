@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from phero.application.ports.dropoff_queries import DropoffSummaryView
 from phero.domain.values import EprCategory, PackType
 
 
@@ -117,3 +118,16 @@ class BrandQueryRepository(Protocol):
         *,
         limit: int = 100,
     ) -> list[BrandLedgerRefRow]: ...
+
+    async def list_verified_batches(
+        self,
+        company_id: UUID,
+        *,
+        limit: int = 50,
+    ) -> list[DropoffSummaryView]: ...
+
+    async def is_verified_dropoff_for_company(
+        self,
+        company_id: UUID,
+        dropoff_id: UUID,
+    ) -> bool: ...
