@@ -230,9 +230,10 @@ We changed the labels of these datasets to our six classes, removed repeated pho
 | [CoxPWD 2025](https://doi.org/10.17632/bdzg4tjy63.3) (T. H. S. Tamim et al.) | Plastic detector training | CC BY 4.0 |
 | [UGV-NBWASTE](https://doi.org/10.17632/fv28xxn4f3.3) (Islam et al.) | Plastic detector training, medicine strips and styrofoam as items to ignore | CC BY 4.0 |
 | [BWISD](https://doi.org/10.17632/9s7tbyg9h2.1) (Chowdhury et al.) | Shopping bags; glass and paper as items to ignore | CC BY 4.0 |
+| [TACO](http://tacodataset.org) ([Proença and Simões](https://arxiv.org/abs/2003.06975)) | Only to test the detector, never for training | Labels CC BY 4.0; photos CC BY 4.0 or the licence in the label file, some from [OpenLitterMap](https://openlittermap.com) under the ODbL |
 | Phero-Sachet-BD (ours) | Planned: brand classifier. We will publish it under CC BY 4.0 after the event. | |
 
-Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10879810/) (no boxes, 7 GB) and [TACO](https://arxiv.org/abs/2003.06975) (its label file names no licence for the single photos).
+Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10879810/) (no boxes, 7 GB).
 
 ### Libraries and services used by the mockup
 

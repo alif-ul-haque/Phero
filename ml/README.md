@@ -141,6 +141,27 @@ python eval/eval_det.py --mats --model models/detector/model.onnx --to reports/M
 
 **Be careful with the mat scores.** The test mats are drawn by the same program as the training mats, so a good score there is expected. The real photos with 4 or more items are a fairer test, but there are only 26. Only real mat photos can show if AI-01 is reached. The item sizes are estimates, and old ground is still visible through some clear items.
 
+## Test on real photos from another source (ML-08)
+
+```bash
+python eval/eval_taco.py   # from ml/, backend environment
+python eval/eval_taco.py --model other.onnx --to reports/ML-08/taco_other.json
+```
+
+Only 26 of our own test photos show 4 or more items. [TACO](http://tacodataset.org) has more of them, and **no photo of it is used for training**. The test takes the 125 photos with 3 or more plastic items of our classes (604 items) and downloads them on the first run. The rules are in [configs/taco.yaml](configs/taco.yaml) and were fixed before the detector saw the photos. Items with an unclear label, or smaller than 3% of the photo, are neither right nor wrong.
+
+Stage 1, as the app uses it ([taco_s1.json](reports/ML-08/taco_s1.json)):
+
+| Size of the item (longer side, part of the photo) | Items | Found with the right class |
+|---|---|---|
+| 3% to 8% | 264 | 0.4% |
+| 8% to 12% | 113 | 8.8% |
+| 12% to 20% (a sachet on our mat) | 115 | 13.9% |
+| 20% and more | 112 | 18.8% |
+| **All** | 604 | **8.0%** |
+
+**This is a weak result, and it is a warning:** the 82.9% on our own test photos does not hold on photos from other places. TACO is harder than our mat in some ways (grass, roads, items far away, foreign packs), so this is not the accuracy to expect on the mat either. We use it to compare detectors with each other. Only real mat photos can show the accuracy in a shop.
+
 ## Model files for the app
 
 ```bash

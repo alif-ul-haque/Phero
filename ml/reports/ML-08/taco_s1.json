@@ -1,0 +1,95 @@
+{
+  "model": "detector-257b9228a82d",
+  "photos_sha256": "83bf857af4c9a28addb64782fdd859801ca5c6c1daa10c8975680f09d6e71d6a",
+  "skipped": {},
+  "min_overlap": 0.5,
+  "limit_in_app": 0.25,
+  "3 or more items": {
+    "photos": 125,
+    "items": 604,
+    "found_and_right": 0.0795,
+    "wrong_class": 0.0265,
+    "missed": 0.894,
+    "of_its_boxes_right": 0.4211,
+    "f1": 0.1337
+  },
+  "4 or more items": {
+    "photos": 62,
+    "items": 415,
+    "found_and_right": 0.0578,
+    "wrong_class": 0.012,
+    "missed": 0.9301,
+    "of_its_boxes_right": 0.4211,
+    "f1": 0.1017
+  },
+  "8 or more items": {
+    "photos": 13,
+    "items": 177,
+    "found_and_right": 0.0395,
+    "wrong_class": 0.0113,
+    "missed": 0.9492,
+    "of_its_boxes_right": 0.5385,
+    "f1": 0.0737
+  },
+  "by_size": {
+    "from 0.03": {
+      "items": 264,
+      "found_and_right": 0.0038
+    },
+    "from 0.08": {
+      "items": 113,
+      "found_and_right": 0.0885
+    },
+    "from 0.12": {
+      "items": 115,
+      "found_and_right": 0.1391
+    },
+    "from 0.20": {
+      "items": 112,
+      "found_and_right": 0.1875
+    }
+  },
+  "classes": {
+    "cup_container": {
+      "missed": 38,
+      "other_hard": 4,
+      "cup_container": 2,
+      "pet_bottle": 2,
+      "polythene_film": 1
+    },
+    "nothing there": {
+      "pet_bottle": 14,
+      "polythene_film": 10,
+      "other_hard": 9,
+      "sachet_packet": 8,
+      "cup_container": 5,
+      "straw_cutlery": 4
+    },
+    "other_hard": {
+      "missed": 52,
+      "other_hard": 1
+    },
+    "pet_bottle": {
+      "missed": 76,
+      "pet_bottle": 18,
+      "sachet_packet": 2,
+      "other_hard": 1,
+      "polythene_film": 1
+    },
+    "polythene_film": {
+      "missed": 198,
+      "polythene_film": 16,
+      "other_hard": 2,
+      "cup_container": 1,
+      "sachet_packet": 1
+    },
+    "sachet_packet": {
+      "missed": 91,
+      "sachet_packet": 11,
+      "pet_bottle": 1
+    },
+    "straw_cutlery": {
+      "missed": 85
+    }
+  }
+}
