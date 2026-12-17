@@ -76,6 +76,21 @@ services:
       disable: true
     restart: "no"
 
+  # The EPR assistant answers only from these clauses. Loading them again replaces the old ones.
+  clauses-init:
+    <<: *backend-base
+    command: ["python", "-m", "phero.infrastructure.ai.load_clauses"]
+    volumes:
+      - models:/models:ro
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      models-init:
+        condition: service_completed_successfully
+    restart: "no"
+
   api:
     <<: *backend-base
     ports:

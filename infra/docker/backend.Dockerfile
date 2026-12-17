@@ -49,6 +49,8 @@ COPY --chown=phero:phero backend/alembic.ini /app/backend/alembic.ini
 COPY --chown=phero:phero backend/migrations /app/backend/migrations
 COPY --chown=phero:phero backend/src /app/backend/src
 COPY --chown=phero:phero ml/models/manifest.json /app/ml/models/manifest.json
+COPY --chown=phero:phero data/brands/lexicon.csv /app/data/brands/lexicon.csv
+COPY --chown=phero:phero data/epr/clauses.jsonl /app/data/epr/clauses.jsonl
 COPY --chown=phero:phero infra/scripts/fetch_models.py /app/infra/scripts/fetch_models.py
 COPY --chown=phero:phero infra/scripts/fetch_models.sh /app/infra/scripts/fetch_models.sh
 

@@ -13,6 +13,8 @@ services:
     <<: *backend-build
   models-init:
     <<: *backend-build
+  clauses-init:
+    <<: *backend-build
   api:
     <<: *backend-build
   worker:
