@@ -23,16 +23,16 @@
     },
     "detector": {
       "task": "find plastic items in a photo (ML-03)",
-      "version": "s1",
+      "version": "s2",
       "licence": "AGPL-3.0",
-      "page": "https://github.com/alif-ul-haque/Phero/releases/tag/detector-s1",
+      "page": "https://github.com/alif-ul-haque/Phero/releases/tag/detector-s2",
       "note": "Our own model, see detector.md",
       "files": [
         {
           "path": "model.onnx",
-          "url": "https://github.com/alif-ul-haque/Phero/releases/download/detector-s1/detector-s1.onnx",
-          "size": 38175428,
-          "sha256": "257b9228a82d52f826085695712ffb5edcb3d80e631014aa31092bb98b067c3c"
+          "url": "https://github.com/alif-ul-haque/Phero/releases/download/detector-s2/detector-s2.onnx",
+          "size": 38385457,
+          "sha256": "0845c567d8e8c6ada30fdb4d3563e0401e015ec18af9a8829c9cb5a03e804c93"
         }
       ]
     },
