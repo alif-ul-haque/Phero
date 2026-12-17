@@ -1,8 +1,5 @@
 x-backend-base: &backend-base
-  image: ghcr.io/${GHCR_OWNER:-mist-dreamers}/phero-backend:${TAG:-local}
-  build:
-    context: .
-    dockerfile: infra/docker/backend.Dockerfile
+  image: ghcr.io/${GHCR_OWNER:-alif-ul-haque}/phero-backend:${TAG:-main}
   env_file:
     - .env
 

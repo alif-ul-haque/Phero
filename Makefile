@@ -1,9 +1,10 @@
 .PHONY: up down logs migrate seed models lint test test-backend test-frontend e2e load demo-reset offline
 
 COMPOSE := docker compose
+COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 
 up:
-	$(COMPOSE) up -d --build
+	$(COMPOSE_DEV) up -d --build
 
 down:
 	$(COMPOSE) down
@@ -58,4 +59,4 @@ demo-reset:
 	fi
 
 offline:
-	$(COMPOSE) --profile offline up -d --build
+	$(COMPOSE_DEV) --profile offline up -d --build
