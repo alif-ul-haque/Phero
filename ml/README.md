@@ -171,6 +171,14 @@ We looked at 270 sachets from the public photos and wrote down the brand that a 
 - Rules against wrong names: short names need a second word ("SUN" was read on a dirty ZISUN pack), and a name must be 90% the same (Kurmure and Kurkure are two brands). A product name is no proof either: two companies sell "Lexus" biscuits.
 - The packs were labelled by one reader (Claude, from the photos). `eval/ocr_lexicon.csv` was written with these packs in view, so a real lexicon may fit less well.
 
+## Read the scale display (ML-07)
+
+```bash
+python eval/eval_scale.py   # from ml/, backend environment, about a minute
+```
+
+The reader uses the same two text models as the brand reader. We have no photos of real scales, so this draws 400 displays with block digits and compares them with a right and with a wrong typed weight ([reports/ML-07/scale.json](reports/ML-07/scale.json)). It shows that the rules are careful. **It does not show how well a real scale is read.** The rules are explained in the [AI README](../backend/src/phero/infrastructure/ai/README.md#the-scale-photo).
+
 ## Test the EPR assistant (E6, AG-08)
 
 From `backend/`, with a database that has the clauses in it (see the [AI README](../backend/src/phero/infrastructure/ai/README.md)):
