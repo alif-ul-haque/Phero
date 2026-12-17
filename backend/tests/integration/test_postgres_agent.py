@@ -16,6 +16,7 @@ from phero.container import Container
 from phero.domain.model.verification import DetectorClass
 from phero.domain.values import DropoffStatus, LedgerEventType
 from phero.infrastructure.ai.agent.executor import DropoffAgentExecutor
+from phero.infrastructure.ai.tools.brand_names import SqlBrandNames
 from phero.infrastructure.ai.tools.weights import SqlWeightTableSource
 from phero.infrastructure.db.orm import (
     AgentRunOrm,
@@ -191,3 +192,16 @@ async def test_weight_table_uses_the_seeded_products(sessions: Sessions, seed: S
         sku = (await session.execute(select(SkuOrm).limit(1))).scalar_one()
     item = table.item(DetectorClass(sku.detector_class), sku.brand_id)
     assert (item.sku_id, item.unit_weight_g) == (sku.id, sku.unit_weight_g)
+
+
+async def test_brand_names_come_from_the_database_and_the_lexicon(
+    sessions: Sessions, seed: SeedPlan
+) -> None:
+    brand = next(brand for brand in seed.brands if brand["key"] == "radhuni")
+    lexicon = {"radhuni": ["Radhuni Masala"], "not-in-the-database": ["Somebody Else"]}
+    known = await SqlBrandNames(sessions, lexicon).load()
+    words = {spelling.words for spelling in known if spelling.brand_id == brand["id"]}
+    assert {("radhuni",), ("radhuni", "masala"), ("রাঁধুনী",)} <= words
+    assert ("somebody", "else") not in {spelling.words for spelling in known}
+    # "Lux" is too short to prove a brand.
+    assert ("lux",) not in {spelling.words for spelling in known}

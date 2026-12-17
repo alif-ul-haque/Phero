@@ -83,8 +83,12 @@ from phero.infrastructure.ai.agent.epr import EprNodes, LangGraphEprAssistant
 from phero.infrastructure.ai.agent.epr.narrative import LlmReportNarrator
 from phero.infrastructure.ai.agent.executor import DropoffAgentExecutor
 from phero.infrastructure.ai.agent.memory import postgres_checkpointer
-from phero.infrastructure.ai.models import LazyEmbedder, open_detector, open_llm
-from phero.infrastructure.ai.models.not_ready import BrandRecognizerNotReady
+from phero.infrastructure.ai.models import (
+    LazyEmbedder,
+    open_brand_recognizer,
+    open_detector,
+    open_llm,
+)
 from phero.infrastructure.ai.tools.clauses import HybridClauseRetriever
 from phero.infrastructure.ai.tools.epr_facts import EprFacts
 from phero.infrastructure.ai.tools.integrity import RuleIntegrityChecker
@@ -354,7 +358,7 @@ class Container:
                 mat_required=settings.mat_required,
             ),
             detector=open_detector(settings, self.storage),
-            brand_recognizer=BrandRecognizerNotReady(),
+            brand_recognizer=open_brand_recognizer(settings, self.storage, session_factory),
             weight_tables=SqlWeightTableSource(session_factory),
             integrity_checker=RuleIntegrityChecker(
                 storage=self.storage,

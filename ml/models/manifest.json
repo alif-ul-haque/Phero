@@ -20,6 +20,42 @@
           "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
         }
       ]
+    },
+    "detector": {
+      "task": "find plastic items in a photo (ML-03)",
+      "version": "s1",
+      "licence": "AGPL-3.0",
+      "page": "https://github.com/alif-ul-haque/Phero/releases/tag/detector-s1",
+      "note": "Our own model, see detector.md",
+      "files": [
+        {
+          "path": "model.onnx",
+          "url": "https://github.com/alif-ul-haque/Phero/releases/download/detector-s1/detector-s1.onnx",
+          "size": 38175428,
+          "sha256": "257b9228a82d52f826085695712ffb5edcb3d80e631014aa31092bb98b067c3c"
+        }
+      ]
+    },
+    "brand-ocr": {
+      "task": "read brand names from packs (ML-05)",
+      "version": "PP-OCRv6 small",
+      "licence": "Apache-2.0",
+      "page": "https://github.com/RapidAI/RapidOCR",
+      "note": "PaddleOCR models, ONNX version by RapidOCR. No Bangla",
+      "files": [
+        {
+          "path": "det.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+          "size": 9929594,
+          "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
+        },
+        {
+          "path": "rec.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+          "size": 21234383,
+          "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884"
+        }
+      ]
     }
   }
 }
