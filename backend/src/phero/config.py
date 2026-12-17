@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     ollama_writes: list[Literal["bn", "en"]] = ["en"]
     embedding_model: str = "multilingual-e5-small"
     detector_model: str = "detector"
+    ocr_model: str = "brand-ocr"
+    brand_lexicon_file: str = "../data/brands/lexicon.csv"
     llm_timeout_s: float = Field(default=20.0, gt=0)
     epr_clauses_file: str = "../data/epr/clauses.jsonl"
     # After this many seconds the assistant answers without the LLM
@@ -97,6 +99,10 @@ class Settings(BaseSettings):
     max_retakes: int = Field(default=2, ge=0)
     det_conf_min: Decimal = Field(default=Decimal("0.25"), gt=0, lt=1)
     brand_conf_min: Decimal = Decimal("0.70")
+    # Reading brand names from packs (ML-05). "Kurmure" and "Kurkure" are 0.86 alike.
+    ocr_match_min: Decimal = Field(default=Decimal("0.90"), gt=0, le=1)
+    ocr_conf_min: Decimal = Field(default=Decimal("0.70"), gt=0, lt=1)
+    ocr_budget_s: float = Field(default=3.0, gt=0)
     velocity_collector_day: int = Field(default=5, ge=1)
     velocity_shop_hour: int = Field(default=20, ge=1)
     exif_max_skew_min: int = Field(default=15, ge=1)

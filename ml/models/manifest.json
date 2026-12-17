@@ -35,6 +35,27 @@
           "sha256": "257b9228a82d52f826085695712ffb5edcb3d80e631014aa31092bb98b067c3c"
         }
       ]
+    },
+    "brand-ocr": {
+      "task": "read brand names from packs (ML-05)",
+      "version": "PP-OCRv6 small",
+      "licence": "Apache-2.0",
+      "page": "https://github.com/RapidAI/RapidOCR",
+      "note": "PaddleOCR models, ONNX version by RapidOCR. No Bangla",
+      "files": [
+        {
+          "path": "det.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+          "size": 9929594,
+          "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
+        },
+        {
+          "path": "rec.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+          "size": 21234383,
+          "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884"
+        }
+      ]
     }
   }
 }

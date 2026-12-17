@@ -21,7 +21,10 @@ This folder holds two agents:
 | `tools/mat.py` | Finds the mat, straightens it and takes a fingerprint of the pile | Done |
 | `tools/integrity.py` | Runs all fraud checks for one drop-off | Done; anomaly score later |
 | `tools/weights.py` | Loads the weight of each product from the database | Done |
-| `models/not_ready.py` | Stand-ins that raise, so a person decides | Brand model until ML-04 |
+| `models/not_ready.py` | Stand-ins that raise when a model file is missing | Done |
+| `models/ocr.py` | Reads printed text at any angle (PaddleOCR, ONNX) | Done; Latin letters only |
+| `tools/brand_names.py` | Finds a known brand in that text; in doubt "unknown" | Done; needs rows in `lexicon.csv` |
+| `tools/brands.py` | Names the brand of each item within a time limit | Done; the trained model (ML-04) will go first |
 | `models/detector.py` | Finds the plastic items in a photo (YOLO26, ONNX) | Done; not trained on mat photos yet ([model card](../../../../../ml/models/detector.md)) |
 | `agent/epr/` | The EPR assistant (`nodes.py`, `plan.py`, `agent.py`) and the report text (`narrative.py`) | Done |
 | `tools/clauses.py` | Finds guideline clauses by meaning and by words | Done |
@@ -120,8 +123,16 @@ still being checked has no stored fingerprint yet, so the later run computes it 
 The photo check and the fraud checks are real. The detector is used as soon as its file is there:
 `<MODELS_DIR>/detector/model.onnx` ([how to get it](../../../../../ml/README.md#model-files-for-the-app)).
 Without it, or with a file for other classes, every good photo ends as `held` with `MODEL_ERROR` and
-is paid only after an admin approves it. The same is true for the brand model, which does not exist
-yet (ML-04), so every good photo is still held for now. Fraud is still blocked.
+is paid only after an admin approves it. Fraud is still blocked.
+
+**With the detector file, a good photo is paid without a person** when all checks pass. The brand
+does not matter for that: when no brand can be read, or the brand reader is missing, the collector is
+paid and the weight is shown as "unattributed".
+
+The brand reader starts when `<MODELS_DIR>/brand-ocr/` holds its two files. It knows the names in the
+`brands` table and the extra spellings in `data/brands/lexicon.csv` (`BRAND_LEXICON_FILE`). A name
+with fewer than five letters, such as Lux, needs a second word there, for example "Lux Soap".
+[How well it reads](../../../../../ml/README.md#read-brand-names-from-packs-ml-05).
 
 `DET_CONF_MIN` (0.25) is the confidence an item needs. It is a common starting value and must be set
 again on photos of our mat.
