@@ -152,3 +152,27 @@ class ShareablePickerPassportResponse(PickerPassportResponse):
     ledger_ok: bool
     latest_seq: int = Field(ge=0)
     latest_hash: str
+
+
+class BinForecastItem(BaseModel):
+    shop_id: UUID
+    shop_code: str = Field(examples=["S-014"])
+    shop_name: str
+    thana: str
+    lat: float
+    lng: float
+    bin_capacity_kg: DecimalStr
+    bin_current_kg: DecimalStr
+    fill_pct: DecimalStr
+    ewma_daily_kg: DecimalStr
+    projected_24h_kg: DecimalStr
+    projected_24h_fill_pct: DecimalStr
+    hours_to_threshold: DecimalStr | None = None
+    due_for_pickup: bool
+
+
+class BinForecastListResponse(BaseModel):
+    total_shops: int = Field(ge=0)
+    due_count: int = Field(ge=0)
+    items: list[BinForecastItem]
+    generated_at: datetime

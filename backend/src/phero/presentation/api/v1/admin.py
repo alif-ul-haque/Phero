@@ -32,6 +32,8 @@ from phero.presentation.schemas.dropoffs import (
     ReviewQueueResponse,
 )
 from phero.presentation.schemas.shops import (
+    BinForecastItem,
+    BinForecastListResponse,
     BrandUserCreateRequest,
     BrandUserResponse,
     CompanyCreateRequest,
@@ -202,4 +204,38 @@ async def create_brand_user(
         email=user.email,
         display_name=user.display_name,
         created_at=datetime.now(UTC),
+    )
+
+
+@router.get("/bins", response_model=BinForecastListResponse, responses=PROBLEM_RESPONSES)
+async def list_admin_bins(
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    due_only: Annotated[bool, Query(description="Return only shops due within 24 h")] = False,
+) -> BinForecastListResponse:
+    """Return approved shop bin fill levels and 24h EWMA pickup forecasts (FR-PICK-01)."""
+    overview = await container.get_bin_forecasts_use_case().execute(due_only=due_only)
+    return BinForecastListResponse(
+        total_shops=overview.total_shops,
+        due_count=overview.due_count,
+        items=[
+            BinForecastItem(
+                shop_id=item.shop_id,
+                shop_code=item.shop_code,
+                shop_name=item.shop_name,
+                thana=item.thana,
+                lat=item.lat,
+                lng=item.lng,
+                bin_capacity_kg=item.bin_capacity_kg,
+                bin_current_kg=item.bin_current_kg,
+                fill_pct=item.fill_pct,
+                ewma_daily_kg=item.ewma_daily_kg,
+                projected_24h_kg=item.projected_24h_kg,
+                projected_24h_fill_pct=item.projected_24h_fill_pct,
+                hours_to_threshold=item.hours_to_threshold,
+                due_for_pickup=item.due_for_pickup,
+            )
+            for item in overview.items
+        ],
+        generated_at=overview.generated_at,
     )
