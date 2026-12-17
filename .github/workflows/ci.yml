@@ -1,3 +1,8 @@
+# Path-filtered CI for the Phero monorepo.
+# Only runs backend or frontend jobs when relevant paths change; the final "ci" job
+# is the single required status check on main (passing when all executed jobs pass
+# and treating path-skipped jobs as passing).
+
 name: CI
 
 on:
@@ -11,11 +16,43 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect changed paths
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'ml/**'
+              - 'data/**'
+              - 'infra/**'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'mockup/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.github/workflows/ci.yml'
+
   backend:
     name: Backend (lint, types, architecture, pytest)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -73,6 +110,8 @@ jobs:
 
   frontend:
     name: Frontend (typecheck, build)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -110,3 +149,17 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  ci:
+    name: CI
+    if: always()
+    needs: [changes, backend, frontend, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All jobs passed or were skipped
+        run: |
+          results='${{ toJSON(needs.*.result) }}'
+          echo "$results"
+          if echo "$results" | grep -Eq '"(failure|cancelled)"'; then
+            exit 1
+          fi

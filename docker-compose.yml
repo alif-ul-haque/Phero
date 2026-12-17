@@ -2,6 +2,8 @@ x-backend-base: &backend-base
   image: ghcr.io/${GHCR_OWNER:-alif-ul-haque}/phero-backend:${TAG:-main}
   env_file:
     - .env
+  environment:
+    MODEL_MANIFEST: ${MODEL_MANIFEST:-/app/ml/models/manifest.json}
 
 services:
   db:
@@ -65,6 +67,15 @@ services:
         condition: service_healthy
     restart: "no"
 
+  models-init:
+    <<: *backend-base
+    command: ["bash", "/app/infra/scripts/fetch_models.sh"]
+    volumes:
+      - models:/models
+    healthcheck:
+      disable: true
+    restart: "no"
+
   api:
     <<: *backend-base
     ports:
@@ -77,6 +88,8 @@ services:
       minio-init:
         condition: service_completed_successfully
       migrate:
+        condition: service_completed_successfully
+      models-init:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/readyz"]
@@ -99,6 +112,8 @@ services:
       minio-init:
         condition: service_completed_successfully
       migrate:
+        condition: service_completed_successfully
+      models-init:
         condition: service_completed_successfully
     restart: unless-stopped
 

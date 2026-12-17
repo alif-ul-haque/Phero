@@ -48,6 +48,9 @@ COPY --chown=phero:phero backend/pyproject.toml /app/backend/pyproject.toml
 COPY --chown=phero:phero backend/alembic.ini /app/backend/alembic.ini
 COPY --chown=phero:phero backend/migrations /app/backend/migrations
 COPY --chown=phero:phero backend/src /app/backend/src
+COPY --chown=phero:phero ml/models/manifest.json /app/ml/models/manifest.json
+COPY --chown=phero:phero infra/scripts/fetch_models.py /app/infra/scripts/fetch_models.py
+COPY --chown=phero:phero infra/scripts/fetch_models.sh /app/infra/scripts/fetch_models.sh
 
 USER phero
 

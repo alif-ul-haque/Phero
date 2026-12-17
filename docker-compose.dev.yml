@@ -11,6 +11,8 @@ x-backend-build: &backend-build
 services:
   migrate:
     <<: *backend-build
+  models-init:
+    <<: *backend-build
   api:
     <<: *backend-build
   worker:
