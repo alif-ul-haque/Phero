@@ -22,7 +22,7 @@ class NotReadyError(RuntimeError):
 
 class DetectorNotReady:
     async def detect(self, image: ImageRef) -> DetectionResult:
-        raise NotReadyError("The detector is not trained yet (ML-03)")
+        raise NotReadyError("The detector is not installed (ML-03)")
 
 
 class BrandRecognizerNotReady:

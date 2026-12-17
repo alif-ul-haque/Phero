@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from phero.application.ports.auth import Principal
 from phero.application.ports.brand_queries import BrandQueryRepository
-from phero.application.ports.reports import EprReportPdfRenderer
+from phero.application.ports.reports import EprReportPdfRenderer, ReportNarrator
 from phero.application.ports.uow import UnitOfWork
 from phero.application.use_cases.brand_progress import GetBrandProgress, resolve_brand_company_id
 from phero.domain.services.epr_progress import destination_for_pack_type
@@ -53,11 +53,13 @@ class GenerateEprReport:
         brand_query_repo: BrandQueryRepository,
         uow_factory: Callable[[], UnitOfWork],
         pdf_renderer: EprReportPdfRenderer,
+        narrator: ReportNarrator | None = None,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._brand_query_repo = brand_query_repo
         self._uow_factory = uow_factory
         self._pdf_renderer = pdf_renderer
+        self._narrator = narrator
         self._clock = clock
         self._progress_uc = GetBrandProgress(brand_query_repo=brand_query_repo, clock=clock)
 
@@ -120,6 +122,8 @@ class GenerateEprReport:
     ) -> GeneratedReport:
         resolved_company_id = resolve_brand_company_id(principal, company_id)
         doc = await self._build_document(resolved_company_id, year=year)
+        if self._narrator is not None:
+            doc = replace(doc, narrative=await self._narrator.write(doc))
         pdf_bytes = self._pdf_renderer.render(doc)
         return GeneratedReport(
             content=pdf_bytes,

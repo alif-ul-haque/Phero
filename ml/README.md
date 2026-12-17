@@ -67,6 +67,40 @@ On a computer with a graphics card: `python -m phero_ml.train_det merged`, then 
 
 Weights (`*.pt`) never go into git.
 
+## Export the detector (ML-03)
+
+Needs the training tools: `pip install -e ".[train]"`.
+
+```bash
+python -m phero_ml.export_det runs/merged/weights/best.pt --score
+```
+
+This writes `ml/models/detector/model.onnx`, the file that the app loads, and `reports/ML-03/export.json`. It runs the original and the ONNX file on 20 test photos and stops if they find different items. `--score` also tests the ONNX file on all test photos, because the app uses another output of YOLO26 than the training scores do.
+
+## Model files for the app
+
+```bash
+python -m phero_ml.fetch_models                # into ml/models/
+python -m phero_ml.fetch_models --to /models   # into another folder
+```
+
+[models/manifest.json](models/manifest.json) lists every file with its source, fixed version and SHA-256. A file with another SHA-256 is refused. So far it holds the search model of the EPR assistant; our own detector will follow (ML-03).
+
+## Test the EPR assistant (E6, AG-08)
+
+From `backend/`, with a database that has the clauses in it (see the [AI README](../backend/src/phero/infrastructure/ai/README.md)):
+
+```bash
+python ../ml/eval/eval_qa.py --provider cache --name no-model
+python ../ml/eval/eval_qa.py --provider ollama --name qwen2.5-7b --budget 60
+```
+
+- [eval/epr_golden.jsonl](eval/epr_golden.jsonl) holds 58 questions: 38 `dev` questions that we used while building, and 20 `test` questions that we wrote afterwards. Only the `test` score tells how good the assistant is.
+- `refs` are the right clauses, `say` the numbers and `match` the words that must be in the answer.
+- Results with all answers are in [reports/E6/](reports/E6/). **Read the answers too.** Our first score was 92%, but two "correct" answers said the opposite of the law. That is why `match` exists.
+- After the first `test` run we corrected one wrong pattern in `plan-bn` and stopped the model from choosing a plastic category that the question does not name. Both were run again.
+- The first version of this test used clauses from news reports. Its scores cannot be compared with these.
+
 ## Known limits
 
 - These are street and beach photos, not our mat. Real accuracy can only be measured on mat photos (ML-03, E1).

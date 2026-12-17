@@ -1,7 +1,11 @@
 # Phero AI agents
 
-This folder holds the drop-off agent: it takes one drop-off (two photos and a typed weight), checks
-it step by step, and ends in **pay**, **hold for a person**, **block** or **ask for a new photo**.
+This folder holds two agents:
+
+- The **drop-off agent** takes one drop-off (two photos and a typed weight), checks it step by step,
+  and ends in **pay**, **hold for a person**, **block** or **ask for a new photo**.
+- The **EPR assistant** answers questions of brands about the EPR guideline and their own progress,
+  and writes the summary in the EPR report. [Jump to it](#the-epr-assistant).
 
 ## Folder map
 
@@ -17,9 +21,15 @@ it step by step, and ends in **pay**, **hold for a person**, **block** or **ask 
 | `tools/mat.py` | Finds the mat, straightens it and takes a fingerprint of the pile | Done |
 | `tools/integrity.py` | Runs all fraud checks for one drop-off | Done; anomaly score later |
 | `tools/weights.py` | Loads the weight of each product from the database | Done |
-| `models/not_ready.py` | Stand-ins that raise, so a person decides | Until ML-03, ML-04 |
-| `models/` | Detector and brand models, LLM and embedding clients | ML-03, ML-04, AG-05 |
-| `prompts/` | Prompts for the EPR assistant | AG-06 |
+| `models/not_ready.py` | Stand-ins that raise, so a person decides | Brand model until ML-04 |
+| `models/detector.py` | Finds the plastic items in a photo (YOLO26, ONNX) | Code done; waits for the trained model |
+| `agent/epr/` | The EPR assistant (`nodes.py`, `plan.py`, `agent.py`) and the report text (`narrative.py`) | Done |
+| `tools/clauses.py` | Finds guideline clauses by meaning and by words | Done |
+| `tools/epr_facts.py` | Looks up the company's own figures | Done |
+| `models/embedder.py` | Runs multilingual-e5-small on the CPU (ONNX) | Done |
+| `models/llm.py` | Gemini and Ollama clients, with retries and stored answers | Done; Gemini not tried with a real key |
+| `load_clauses.py` | Loads `data/epr/clauses.jsonl` into the database | Done |
+| `prompts/` | Prompts, one file per version | Done |
 | `utils/telemetry.py` | Measures the time and result of each step | Done |
 
 Parts that live elsewhere, because the whole backend shares them:
@@ -34,7 +44,7 @@ Parts that live elsewhere, because the whole backend shares them:
 | Training code and class list | `ml/` |
 | Libraries | `backend/pyproject.toml` |
 
-## The steps
+## The steps of the drop-off agent
 
 ```mermaid
 flowchart TD
@@ -107,9 +117,75 @@ still being checked has no stored fingerprint yet, so the later run computes it 
 
 ## Until the models are ready
 
-The photo check and the fraud checks are real. The detector and the brand model raise
-`NotReadyError`, so every good photo ends as `held` with `MODEL_ERROR` and is paid only after an admin
-approves it. Fraud is still blocked. To add a real model, replace its stand-in in `container.py`.
+The photo check and the fraud checks are real. The detector is used as soon as its file is there:
+`<MODELS_DIR>/detector/model.onnx` ([how to make it](../../../../../ml/README.md#export-the-detector-ml-03)).
+Without it, or with a file for other classes, every good photo ends as `held` with `MODEL_ERROR` and
+is paid only after an admin approves it. The same is true for the brand model, which does not exist
+yet (ML-04). Fraud is still blocked.
+
+`DET_CONF_MIN` (0.25) is the confidence an item needs. It is a common starting value and must be set
+again on photos of our mat.
+
+## The EPR assistant
+
+```mermaid
+flowchart TD
+    P[plan] -->|not about EPR| RF[refuse]
+    P --> T[run_tools: clauses and figures] --> DR[draft]
+    DR --> C[check: numbers, citations, language]
+    C -->|about a rule| CO[compare with the clauses] --> F[finish]
+    C -->|only figures| F
+    C -->|wrong| DR
+    CO -->|says something else| DR
+    DR -->|no model, or 3 bad drafts| FB[fallback: clauses and figures as they are]
+```
+
+Example: a brand asks "Does plastic collected by the city count for us?" The search finds clause 10(1).
+The model writes "No, it does not count [EPR-10(1)]." Every number must be in the clause or in the
+company's figures, the citation must exist, and a second look compares the answer with the clause.
+
+**Rules to keep**
+
+1. **The model never gets a company id or name.** The company comes from the login, so a question
+   cannot open the figures of another company. Phone numbers, e-mails and NIDs are masked first.
+2. **What fails a check is not shown.** The person then gets the clause word for word.
+3. **The clauses are copied from the gazette**, never from memory or news. `EPR-10(1)` means article
+   10, sub-article 1; `EPR-চ` is annex চ. English texts are our own unofficial translation.
+4. **The local model writes only English** (`OLLAMA_WRITES`). See the scores below.
+
+**Set it up**
+
+```
+python -m phero_ml.fetch_models                      # from ml/, search model, 135 MB
+python -m phero.infrastructure.ai.load_clauses       # from backend/, after alembic upgrade head
+```
+
+Run the second one again after every change of `clauses.jsonl`.
+
+| `LLM_PROVIDER` | What happens |
+|---|---|
+| `cache` (default) | No model. Answers that were stored before are used again, all others show the clauses |
+| `gemini` | Needs `GEMINI_API_KEY`. Set `LLM_MODEL` to a model that Google still offers |
+| `ollama` | Local model, `OLLAMA_MODEL`. Needs a graphics card with about 6 GB |
+
+**How good it is** (experiment E6, [answers](../../../../../ml/reports/E6/), 20 questions it had not seen)
+
+| | Correct | Numbers right | Typical time |
+|---|---|---|---|
+| Qwen2.5 7B, English only | 80% | 100% | 1.2 s |
+| No model, clauses as they are | 95% | 100% | under 0.1 s |
+
+**Known limits**
+
+- Without a model the answer is right but long: the whole clause in legal language. "Correct" only
+  means that the right clause is shown.
+- Qwen2.5 7B sometimes turns a rule around, although the second look catches most of it. In the practice
+  questions it still says that the guideline applies to export firms. Always show the cited clause next
+  to the answer, and prefer `cache` over `ollama` for real brands.
+- In Bangla it wrote that city collections count, and used wrong words. So it writes no Bangla.
+- For the report summary it was never good enough: the checks rejected all its drafts and the fixed
+  sentences were used.
+- We wrote the questions and their answers ourselves. 20 questions are few.
 
 ## Run it
 

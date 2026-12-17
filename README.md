@@ -264,6 +264,19 @@ Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles
 | [Hypothesis](https://hypothesis.works) | Property tests for the weight split (tests only) | MPL-2.0 |
 | [PyYAML](https://pyyaml.org), types-PyYAML | Reads the detector class list and the training settings | MIT, Apache-2.0 |
 
+### Libraries and models used by the EPR assistant
+
+ONNX Runtime also runs the plastic detector.
+
+| Name | Use | Licence |
+|---|---|---|
+| [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) (Wang et al.), [8-bit ONNX version](https://huggingface.co/Xenova/multilingual-e5-small) by Xenova | Finds the guideline clauses that fit a question | MIT |
+| [ONNX Runtime](https://onnxruntime.ai) | Runs the model on the CPU | MIT |
+| [Tokenizers](https://github.com/huggingface/tokenizers) | Splits text for the model | Apache-2.0 |
+| [Ollama](https://ollama.com) with [Qwen2.5 7B](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Optional: plans and writes answers on our own computer | MIT, Apache-2.0 |
+| [Gemini API](https://ai.google.dev) | Optional: plans and writes answers | Google API terms |
+| [EPR guideline 2026](https://www.dpp.gov.bd/bgpress/bangla/index.php/document/get_extraordinary/62642), S.R.O. No. 293-Law/2026 | The clauses in `data/epr/clauses.jsonl`, copied from the gazette. The English text is our own unofficial translation. | Government gazette |
+
 ### Tools used to train the models
 
 Only the scripts in `ml/` use these. They are installed separately and are not part of the app.
@@ -272,6 +285,7 @@ Only the scripts in `ml/` use these. They are installed separately and are not p
 |---|---|---|
 | [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/), with its weights trained on [COCO](https://cocodataset.org) | Plastic detector | AGPL-3.0 |
 | [PyTorch](https://pytorch.org), torchvision | Training | BSD-3-Clause |
+| [ONNX](https://onnx.ai), [OnnxSlim](https://github.com/inisis/OnnxSlim) | Turn the trained detector into the file that the app loads | Apache-2.0, MIT |
 | [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) | Free graphics cards for the training | Service |
 
 We drew the mockup illustrations (the mat photo, the scale display and the logo) as SVG by hand. None of them is a photo or an AI-generated image.
@@ -285,7 +299,9 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 | Claude Code (Anthropic) | Helped write the React mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
-**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), and the dataset and training scripts (`ml/`).
+**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), and the EPR assistant with its test questions. It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`).
+
+**AI inside the app.** The EPR assistant can use a language model (Gemini or Qwen2.5) to write answers and the summary of the EPR report. Every number and citation is checked before anyone sees it. No language model decides about money, kilograms or payouts.
 
 ## License
 

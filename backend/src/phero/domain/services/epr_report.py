@@ -64,6 +64,8 @@ class EprReportDocument:
     ledger_latest_seq: int
     ledger_latest_hash: str
     ledger_refs: tuple[EprReportLedgerRef, ...]
+    # Checked text of the language model; without it the template is printed (FR-EPR-05).
+    narrative: str | None = None
 
 
 def build_deterministic_narrative(doc: EprReportDocument) -> str:
