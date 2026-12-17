@@ -33,6 +33,7 @@ mAP@0.5 of the same ONNX file is 0.862 ([export.json](../reports/ML-03/export.js
 ## Limits
 
 - **The target of AI-01 (mAP@0.5 of at least 0.75 on mat photos from other shops) is not tested.** These are street, beach and table photos, mostly with one or two items. A mat with twenty items is harder.
+- **Many items on a plain mat are a problem.** In a quick test we cut packs out of the photos and placed them on one colour. With four or more packs, the detector found fewer than half of them. Such pictures are not real mats, but it is a clear warning: stage 2 must come before real use.
 - Clear bags and films are the weakest common class: one in four is missed or mixed up.
 - The boxes are about 5% too wide and 6% too high (median of a sample). The recipe turns photos by up to 10 degrees, and a straight box around a turned box is bigger. That step alone makes boxes 7 to 9% bigger. Stage 2 should train without it.
 - The BWISD score (mAP@0.5 of 1.00) is too good to mean much. 109 of its 180 test photos come from one evening, and the photos taken on the same table shortly before are in training.

@@ -116,7 +116,28 @@ python -m phero_ml.fetch_models                # into ml/models/
 python -m phero_ml.fetch_models --to /models   # into another folder
 ```
 
-[models/manifest.json](models/manifest.json) lists every file with its source, fixed version and SHA-256. A file with another SHA-256 is refused. It holds the search model of the EPR assistant and our own detector, which is a file in a GitHub release.
+[models/manifest.json](models/manifest.json) lists every file with its source, fixed version and SHA-256. A file with another SHA-256 is refused. It holds the search model of the EPR assistant, the text models of the brand reader, and our own detector, which is a file in a GitHub release.
+
+## Read brand names from packs (ML-05)
+
+```bash
+python eval/eval_ocr.py   # from ml/, backend environment, under a minute
+```
+
+We looked at 270 sachets from the public photos and wrote down the brand that a person can see ([eval/ocr_packs.csv](eval/ocr_packs.csv)). 120 of them (`dev`) were used to choose the settings. The other 150 (`test`) were labelled before the reader saw them. Result in [reports/ML-05/brand_ocr.json](reports/ML-05/brand_ocr.json):
+
+| `test` packs | Number | Named correctly |
+|---|---|---|
+| Name in Latin letters | 37 | 11 (30%) |
+| Name only in Bangla letters | 20 | 0 |
+| No readable name | 93 | none was given a name |
+
+**No pack got a wrong brand.** One pack takes about 0.12 seconds (median, 2 threads).
+
+- We planned to use Tesseract. In a first try on the `dev` packs it read none of the 18 names that we looked for, and needed 3 to 9 seconds for a pack. PaddleOCR's small models read text at any angle and run in the ONNX Runtime that we already use.
+- The reader does not know Bangla letters, and it misses decorated logos. Both are the job of the brand model (ML-04).
+- Rules against wrong names: short names need a second word ("SUN" was read on a dirty ZISUN pack), and a name must be 90% the same (Kurmure and Kurkure are two brands). A product name is no proof either: two companies sell "Lexus" biscuits.
+- The packs were labelled by one reader (Claude, from the photos). `eval/ocr_lexicon.csv` was written with these packs in view, so a real lexicon may fit less well.
 
 ## Test the EPR assistant (E6, AG-08)
 
