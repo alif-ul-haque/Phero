@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -113,3 +113,42 @@ class BrandUserResponse(BaseModel):
     email: str
     display_name: str
     created_at: datetime
+
+
+class PassportDailyItem(BaseModel):
+    day: date
+    dropoffs_count: int = Field(ge=0)
+    verified_kg: DecimalStr
+    income_bdt: DecimalStr
+
+
+class PassportShopItem(BaseModel):
+    shop_id: UUID
+    shop_code: str = Field(examples=["S-014"])
+    shop_name: str
+    thana: str
+    dropoffs_count: int = Field(ge=0)
+    verified_kg: DecimalStr
+
+
+class PickerPassportResponse(BaseModel):
+    collector_id: UUID
+    collector_code: str = Field(examples=["P-0217"])
+    collector_name: str
+    msisdn_masked: str = Field(examples=["01712-••4521"])
+    first_seen_at: datetime
+    days: int = Field(examples=[30])
+    can_share: bool
+    consent_at: datetime | None = None
+    total_dropoffs: int = Field(ge=0)
+    total_verified_kg: DecimalStr
+    total_income_bdt: DecimalStr
+    daily: list[PassportDailyItem]
+    shops_used: list[PassportShopItem]
+    generated_at: datetime
+
+
+class ShareablePickerPassportResponse(PickerPassportResponse):
+    ledger_ok: bool
+    latest_seq: int = Field(ge=0)
+    latest_hash: str
