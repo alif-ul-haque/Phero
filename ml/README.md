@@ -97,7 +97,7 @@ python -m phero_ml.export_det runs/merged/weights/best.pt --score
 
 This writes `ml/models/detector/model.onnx`, the file that the app loads, and `reports/ML-03/export.json`. It runs the original and the ONNX file on 20 test photos and stops if they find different items. `--score` also tests the ONNX file on all test photos, because the app uses another output of YOLO26 than the training scores do.
 
-Result for stage 1: the same 85 items on 60 photos, with boxes at most 0.0003 pixels apart. On all test photos the ONNX file has an mAP@0.5 of 0.862, against 0.884 in training.
+Result for stage 1 ([export_s1.json](reports/ML-03/export_s1.json)): the same 85 items on 60 photos, with boxes at most 0.0003 pixels apart. On all test photos the ONNX file has an mAP@0.5 of 0.862, against 0.884 in training.
 
 ```bash
 python eval/eval_det.py   # backend environment, about 6 minutes
@@ -139,7 +139,20 @@ Items keep their split: a pack on a test mat was never in training. Compare `sha
 python eval/eval_det.py --mats --model models/detector/model.onnx --to reports/ML-03/in_app_mats.json
 ```
 
-**Be careful with the mat scores.** The test mats are drawn by the same program as the training mats, so a good score there is expected. The real photos with 4 or more items are a fairer test, but there are only 26. Only real mat photos can show if AI-01 is reached. The item sizes are estimates, and old ground is still visible through some clear items.
+**Result.** Items found with the right class, as the app uses the detector (confidence of at least 0.25):
+
+| Test photos | Photos | Stage 1 | `mats640` | `mats960` |
+|---|---|---|---|---|
+| All real photos | 1,454 | 82.9% | 84.0% | **85.4%** |
+| Real photos with 4 or more items | 26 | 48.2% | 47.6% | **50.6%** |
+| Artificial mats | 400 | 5.0% | 86.3% | **87.4%** |
+| TACO, a source never used for training ([below](#test-on-real-photos-from-another-source-ml-08)) | 125 | 8.0% | 12.6% | **15.9%** |
+
+Of the boxes of `mats960` on the real photos, 84.6% are right, against 85.9% for stage 1. The app uses `mats960`. It needs about 0.27 seconds for a photo instead of 0.12 (2 threads on a PC).
+
+Files: [in_app_mats640.json](reports/ML-03/in_app_mats640.json), [in_app_mats960.json](reports/ML-03/in_app_mats960.json), and the training scores [mats640.json](reports/ML-03/mats640.json) and [mats960.json](reports/ML-03/mats960.json).
+
+**Be careful with the mat scores.** The test mats are drawn by the same program as the training mats, so a good score there is expected. The real photos with 4 or more items are a fairer test, but there are only 26, and they hardly got better: 2 points are 4 items. Only real mat photos can show if AI-01 is reached. The item sizes are estimates, and old ground is still visible through some clear items.
 
 ## Test on real photos from another source (ML-08)
 
@@ -150,17 +163,17 @@ python eval/eval_taco.py --model other.onnx --to reports/ML-08/taco_other.json
 
 Only 26 of our own test photos show 4 or more items. [TACO](http://tacodataset.org) has more of them, and **no photo of it is used for training**. The test takes the 125 photos with 3 or more plastic items of our classes (604 items) and downloads them on the first run. The rules are in [configs/taco.yaml](configs/taco.yaml) and were fixed before the detector saw the photos. Items with an unclear label, or smaller than 3% of the photo, are neither right nor wrong.
 
-Stage 1, as the app uses it ([taco_s1.json](reports/ML-08/taco_s1.json)):
+Items found with the right class, as the app uses the detector ([stage 1](reports/ML-08/taco_s1.json), [mats640](reports/ML-08/taco_mats640.json), [mats960](reports/ML-08/taco_mats960.json)):
 
-| Size of the item (longer side, part of the photo) | Items | Found with the right class |
-|---|---|---|
-| 3% to 8% | 264 | 0.4% |
-| 8% to 12% | 113 | 8.8% |
-| 12% to 20% (a sachet on our mat) | 115 | 13.9% |
-| 20% and more | 112 | 18.8% |
-| **All** | 604 | **8.0%** |
+| Size of the item (longer side, part of the photo) | Items | Stage 1 | `mats640` | `mats960` |
+|---|---|---|---|---|
+| 3% to 8% | 264 | 0.4% | 1.9% | 6.4% |
+| 8% to 12% | 113 | 8.8% | 14.2% | 19.5% |
+| 12% to 20% (a sachet on our mat) | 115 | 13.9% | 23.5% | 25.2% |
+| 20% and more | 112 | 18.8% | 25.0% | 25.0% |
+| **All** | 604 | **8.0%** | **12.6%** | **15.9%** |
 
-**This is a weak result, and it is a warning:** the 82.9% on our own test photos does not hold on photos from other places. TACO is harder than our mat in some ways (grass, roads, items far away, foreign packs), so this is not the accuracy to expect on the mat either. We use it to compare detectors with each other. Only real mat photos can show the accuracy in a shop.
+**All three are weak here, and that is a warning:** the 83% to 85% on our own test photos does not hold on photos from other places. TACO is harder than our mat in some ways (grass, roads, items far away, foreign packs), so this is not the accuracy to expect on the mat either. We use it to compare detectors with each other. Only real mat photos can show the accuracy in a shop.
 
 ## Model files for the app
 
