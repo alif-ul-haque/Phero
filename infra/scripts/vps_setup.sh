@@ -9,9 +9,6 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-DEPLOY_USER="${DEPLOY_USER:-deploy}"
-APP_DIR="${APP_DIR:-/opt/phero}"
-
 echo "==> Updating apt packages and installing prerequisites"
 apt-get update
 apt-get install -y --no-install-recommends \
@@ -45,23 +42,6 @@ apt-get install -y --no-install-recommends \
 
 systemctl enable --now docker
 
-echo "==> Creating non-root deploy user (${DEPLOY_USER})"
-if ! id -u "${DEPLOY_USER}" >/dev/null 2>&1; then
-  useradd --create-home --shell /bin/bash "${DEPLOY_USER}"
-fi
-usermod -aG docker "${DEPLOY_USER}"
-
-DEPLOY_HOME="$(getent passwd "${DEPLOY_USER}" | cut -d: -f6)"
-install -d -m 700 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${DEPLOY_HOME}/.ssh"
-
-SOURCE_USER="${SUDO_USER:-root}"
-SOURCE_HOME="$(getent passwd "${SOURCE_USER}" | cut -d: -f6)"
-if [[ ! -f "${DEPLOY_HOME}/.ssh/authorized_keys" && -f "${SOURCE_HOME}/.ssh/authorized_keys" ]]; then
-  cp "${SOURCE_HOME}/.ssh/authorized_keys" "${DEPLOY_HOME}/.ssh/authorized_keys"
-  chown "${DEPLOY_USER}:${DEPLOY_USER}" "${DEPLOY_HOME}/.ssh/authorized_keys"
-  chmod 600 "${DEPLOY_HOME}/.ssh/authorized_keys"
-fi
-
 echo "==> Configuring UFW firewall (22, 80, 443)"
 ufw default deny incoming
 ufw default allow outgoing
@@ -73,10 +53,7 @@ ufw --force enable
 echo "==> Enabling unattended security upgrades"
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
-echo "==> Creating application directory (${APP_DIR})"
-install -d -m 755 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${APP_DIR}"
-
-echo "==> Done. Next steps:"
-echo "  1. Verify SSH login as ${DEPLOY_USER}"
-echo "  2. Clone the repo into ${APP_DIR} and create ${APP_DIR}/.env (chmod 600)"
-echo "  3. See infra/deploy.md for Azure NSG, DNS, GitHub Secrets, and Vercel setup."
+echo "==> Done. Docker is ready for root-managed backend deployment."
+echo "Next steps:"
+echo "  1. Clone the backend repository (e.g., under /root)"
+echo "  2. Configure its .env file (chmod 600)"
