@@ -20,11 +20,13 @@ from phero.application.ports.auth import (
 from phero.application.ports.brand_queries import BrandQueryRepository
 from phero.application.ports.dropoff_queries import DropoffQueryRepository
 from phero.application.ports.integrity_queries import IntegrityQueryRepository
+from phero.application.ports.logistics import LogisticsQueryRepository
 from phero.application.ports.network import (
     CollectorRepository,
     CompanyRepository,
     ShopRepository,
 )
+from phero.application.ports.passport import PassportQueryRepository
 from phero.application.ports.payout import PayoutProvider
 from phero.application.ports.pipeline import (
     AgentTelemetryRepository,
@@ -33,6 +35,7 @@ from phero.application.ports.pipeline import (
 )
 from phero.application.ports.readiness import CheckStatus, ReadinessCheck
 from phero.application.ports.reports import EprReportPdfRenderer, ReportNarrator
+from phero.application.ports.share_links import ShareLinkRepository
 from phero.application.ports.sms import SmsSender
 from phero.application.ports.storage import ObjectStorage
 from phero.application.ports.uow import UnitOfWork
@@ -44,6 +47,7 @@ from phero.application.use_cases.auth import (
     RequestOtp,
     VerifyOtp,
 )
+from phero.application.use_cases.bins import GetBinForecasts
 from phero.application.use_cases.brand_progress import (
     GetBrandProgress,
     GetBrandShops,
@@ -69,11 +73,22 @@ from phero.application.use_cases.network import (
     RegisterCollector,
 )
 from phero.application.use_cases.outbox_processor import ProcessOutboxBatch
+from phero.application.use_cases.passport import (
+    GetPickerPassport,
+    GetShareablePickerPassport,
+)
 from phero.application.use_cases.payouts import ExecutePayout
 from phero.application.use_cases.reviews import (
     ListHeldReviews,
     ReviewDropoff,
     SubmitRetake,
+)
+from phero.application.use_cases.share_links import (
+    CreateShareLink,
+    GetAuditDropoffDetail,
+    GetAuditOverview,
+    ListShareLinks,
+    RevokeShareLink,
 )
 from phero.config import Settings
 from phero.domain.services.integrity import IntegrityLimits
@@ -111,11 +126,14 @@ from phero.infrastructure.db.repositories.integrity import SqlAlchemyIntegrityHi
 from phero.infrastructure.db.repositories.integrity_queries import (
     SqlAlchemyIntegrityQueryRepository,
 )
+from phero.infrastructure.db.repositories.logistics import SqlAlchemyLogisticsQueryRepository
 from phero.infrastructure.db.repositories.network import (
     SqlAlchemyCollectorRepository,
     SqlAlchemyCompanyRepository,
     SqlAlchemyShopRepository,
 )
+from phero.infrastructure.db.repositories.passport import SqlAlchemyPassportQueryRepository
+from phero.infrastructure.db.repositories.share_links import SqlAlchemyShareLinkRepository
 from phero.infrastructure.db.repositories.telemetry import SqlAlchemyAgentTelemetryRepository
 from phero.infrastructure.db.run_lock import PostgresRunLock
 from phero.infrastructure.db.session import create_engine, create_session_factory
@@ -151,6 +169,9 @@ class Container:
     company_repo: CompanyRepository
     dropoff_query_repo: DropoffQueryRepository
     brand_query_repo: BrandQueryRepository
+    passport_query_repo: PassportQueryRepository
+    share_link_repo: ShareLinkRepository
+    logistics_query_repo: LogisticsQueryRepository
     integrity_query_repo: IntegrityQueryRepository
     uow_factory: Callable[[], UnitOfWork]
     telemetry_repo: AgentTelemetryRepository
@@ -187,6 +208,9 @@ class Container:
         company_repo: CompanyRepository | None = None,
         dropoff_query_repo: DropoffQueryRepository | None = None,
         brand_query_repo: BrandQueryRepository | None = None,
+        passport_query_repo: PassportQueryRepository | None = None,
+        share_link_repo: ShareLinkRepository | None = None,
+        logistics_query_repo: LogisticsQueryRepository | None = None,
         integrity_query_repo: IntegrityQueryRepository | None = None,
         uow_factory: Callable[[], UnitOfWork] | None = None,
         telemetry_repo: AgentTelemetryRepository | None = None,
@@ -227,6 +251,15 @@ class Container:
             _get_session_factory()
         )
         resolved_brand_query_repo = brand_query_repo or SqlAlchemyBrandQueryRepository(
+            _get_session_factory()
+        )
+        resolved_passport_query_repo = passport_query_repo or SqlAlchemyPassportQueryRepository(
+            _get_session_factory()
+        )
+        resolved_share_link_repo = share_link_repo or SqlAlchemyShareLinkRepository(
+            _get_session_factory()
+        )
+        resolved_logistics_query_repo = logistics_query_repo or SqlAlchemyLogisticsQueryRepository(
             _get_session_factory()
         )
         resolved_integrity_query_repo = integrity_query_repo or SqlAlchemyIntegrityQueryRepository(
@@ -323,6 +356,9 @@ class Container:
             company_repo=resolved_company_repo,
             dropoff_query_repo=resolved_dropoff_query_repo,
             brand_query_repo=resolved_brand_query_repo,
+            passport_query_repo=resolved_passport_query_repo,
+            share_link_repo=resolved_share_link_repo,
+            logistics_query_repo=resolved_logistics_query_repo,
             integrity_query_repo=resolved_integrity_query_repo,
             uow_factory=resolved_uow_factory,
             telemetry_repo=resolved_telemetry_repo,
@@ -578,6 +614,22 @@ class Container:
             execute_payout=self.execute_payout_use_case(),
         )
 
+    # Picker Passport use cases (BE-11)
+    def get_picker_passport_use_case(self) -> GetPickerPassport:
+        return GetPickerPassport(
+            collector_repo=self.collector_repo,
+            passport_query_repo=self.passport_query_repo,
+            clock=self.clock,
+        )
+
+    def get_shareable_picker_passport_use_case(self) -> GetShareablePickerPassport:
+        return GetShareablePickerPassport(
+            collector_repo=self.collector_repo,
+            passport_query_repo=self.passport_query_repo,
+            uow_factory=self.uow_factory,
+            clock=self.clock,
+        )
+
     # Brand EPR progress use cases (BE-12)
     def get_brand_progress_use_case(self) -> GetBrandProgress:
         return GetBrandProgress(brand_query_repo=self.brand_query_repo, clock=self.clock)
@@ -608,4 +660,42 @@ class Container:
             brand_query_repo=self.brand_query_repo,
             qa_log=self.qa_log,
             limiter=self.question_limiter,
+        )
+
+    # Auditor share-link & public audit use cases (BE-14)
+    def list_share_links_use_case(self) -> ListShareLinks:
+        return ListShareLinks(share_link_repo=self.share_link_repo)
+
+    def create_share_link_use_case(self) -> CreateShareLink:
+        return CreateShareLink(
+            share_link_repo=self.share_link_repo,
+            brand_query_repo=self.brand_query_repo,
+            clock=self.clock,
+        )
+
+    def revoke_share_link_use_case(self) -> RevokeShareLink:
+        return RevokeShareLink(share_link_repo=self.share_link_repo, clock=self.clock)
+
+    def get_audit_overview_use_case(self) -> GetAuditOverview:
+        return GetAuditOverview(
+            share_link_repo=self.share_link_repo,
+            brand_query_repo=self.brand_query_repo,
+            uow_factory=self.uow_factory,
+            clock=self.clock,
+        )
+
+    def get_audit_dropoff_detail_use_case(self) -> GetAuditDropoffDetail:
+        return GetAuditDropoffDetail(
+            share_link_repo=self.share_link_repo,
+            brand_query_repo=self.brand_query_repo,
+            dropoff_query_repo=self.dropoff_query_repo,
+            storage=self.storage,
+            clock=self.clock,
+        )
+
+    # Logistics bin forecast use case (BE-15)
+    def get_bin_forecasts_use_case(self) -> GetBinForecasts:
+        return GetBinForecasts(
+            logistics_query_repo=self.logistics_query_repo,
+            clock=self.clock,
         )

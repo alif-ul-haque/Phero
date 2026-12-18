@@ -18,9 +18,11 @@ from phero.application.ports.brand_queries import (
     SkuBreakdownRow,
     ThanaBreakdownRow,
 )
-from phero.domain.values import DropoffStatus, EprCategory, PackType
+from phero.application.ports.dropoff_queries import DropoffSummaryView
+from phero.domain.values import DropoffStatus, EprCategory, PackType, Phone, RewardType
 from phero.infrastructure.db.orm import (
     BrandOrm,
+    CollectorOrm,
     CompanyOrm,
     DropoffOrm,
     DropoffShareOrm,
@@ -305,3 +307,75 @@ class SqlAlchemyBrandQueryRepository:
                 )
                 for seq, event_type, dropoff_id, dropoff_code, entry_hash, created_at in rows
             ]
+
+    async def list_verified_batches(
+        self,
+        company_id: UUID,
+        *,
+        limit: int = 50,
+    ) -> list[DropoffSummaryView]:
+        async with self._session_factory() as session:
+            company_dropoffs = (
+                select(DropoffShareOrm.dropoff_id)
+                .join(BrandOrm, BrandOrm.id == DropoffShareOrm.brand_id)
+                .where(BrandOrm.company_id == company_id)
+                .distinct()
+                .subquery()
+            )
+            stmt = (
+                select(DropoffOrm, ShopOrm, CollectorOrm)
+                .join(ShopOrm, ShopOrm.id == DropoffOrm.shop_id)
+                .join(CollectorOrm, CollectorOrm.id == DropoffOrm.collector_id)
+                .where(
+                    DropoffOrm.id.in_(select(company_dropoffs.c.dropoff_id)),
+                    DropoffOrm.status.in_(_VERIFIED_STATUSES),
+                )
+                .order_by(DropoffOrm.received_at.desc())
+                .limit(limit)
+            )
+            rows = (await session.execute(stmt)).all()
+            return [
+                DropoffSummaryView(
+                    id=dropoff.id,
+                    code=dropoff.code,
+                    status=DropoffStatus(dropoff.status),
+                    typed_kg=_to_kg(dropoff.typed_kg),
+                    reward=RewardType(dropoff.reward),
+                    payout_bdt=dropoff.payout_bdt,
+                    commission_bdt=dropoff.commission_bdt,
+                    reasons=tuple(dropoff.reasons),
+                    shop_id=shop.id,
+                    shop_code=shop.code,
+                    shop_name=shop.name,
+                    collector_id=collector.id,
+                    collector_code=collector.code,
+                    collector_name=collector.name or "Erased collector",
+                    collector_msisdn_masked=(
+                        Phone(collector.payout_msisdn).masked
+                        if collector.payout_msisdn
+                        else "erased"
+                    ),
+                    received_at=dropoff.received_at,
+                    decided_at=dropoff.decided_at,
+                )
+                for dropoff, shop, collector in rows
+            ]
+
+    async def is_verified_dropoff_for_company(
+        self,
+        company_id: UUID,
+        dropoff_id: UUID,
+    ) -> bool:
+        async with self._session_factory() as session:
+            stmt = (
+                select(DropoffOrm.id)
+                .join(DropoffShareOrm, DropoffShareOrm.dropoff_id == DropoffOrm.id)
+                .join(BrandOrm, BrandOrm.id == DropoffShareOrm.brand_id)
+                .where(
+                    DropoffOrm.id == dropoff_id,
+                    BrandOrm.company_id == company_id,
+                    DropoffOrm.status.in_(_VERIFIED_STATUSES),
+                )
+                .limit(1)
+            )
+            return (await session.execute(stmt)).scalar_one_or_none() is not None

@@ -23,6 +23,7 @@ from tests.fakes.network import (
 )
 from tests.fakes.outbox import FakeOutboxRepository
 from tests.fakes.pipeline import FakeAgentTelemetryRepository, FakeDropoffPipeline
+from tests.fakes.share_links import FakeShareLinkRepository
 from tests.fakes.sms import FakeSmsSender
 from tests.fakes.storage import FakeObjectStorage
 from tests.fakes.uow import FakeUnitOfWork
@@ -192,11 +193,13 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
     outbox_repo = FakeOutboxRepository()
     shops_repo = FakeShopRepository.with_demo_shop()
     companies_repo = FakeCompanyRepository.with_demo_company()
+    collectors_repo = FakeCollectorRepository.with_demo_collector()
     brand_query_repo = FakeBrandQueryRepository.with_demo_catalog(
         companies=companies_repo,
         shops=shops_repo,
         dropoffs=dropoffs_repo,
         ledger=ledger_repo,
+        collectors=collectors_repo,
     )
 
     def _uow_factory() -> FakeUnitOfWork:
@@ -206,9 +209,10 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
         settings,
         auth_repo=FakeAuthRepository.with_demo_users(),
         shop_repo=shops_repo,
-        collector_repo=FakeCollectorRepository.with_demo_collector(),
+        collector_repo=collectors_repo,
         company_repo=companies_repo,
         brand_query_repo=brand_query_repo,
+        share_link_repo=FakeShareLinkRepository(),
         uow_factory=_uow_factory,
         storage=FakeObjectStorage(),
         password_hasher=FakePasswordHasher(),
@@ -251,5 +255,20 @@ async def test_stub_brand_progress_reports_and_ledger_verify() -> None:
             assert verify_resp.status_code == 200
             assert verify_resp.json()["ok"] is True
 
-            revoke_resp = await client.delete(f"/api/v1/brand/share-links/{uuid4()}")
+            create_link = await client.post(
+                "/api/v1/brand/share-links",
+                headers=brand_headers,
+                json={"expires_in_days": 7},
+            )
+            assert create_link.status_code == 201
+            link_data = create_link.json()
+
+            audit_resp = await client.get(f"/api/v1/audit/{link_data['token']}")
+            assert audit_resp.status_code == 200
+            assert audit_resp.json()["ledger_ok"] is True
+
+            revoke_resp = await client.delete(
+                f"/api/v1/brand/share-links/{link_data['id']}",
+                headers=brand_headers,
+            )
             assert revoke_resp.status_code == 204
