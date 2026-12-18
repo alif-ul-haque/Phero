@@ -209,6 +209,7 @@ async def submit_dropoff(
 ) -> DropoffAcceptedResponse:
     """Validate, sanitize, store photos, persist drop-off idempotently, start pipeline (BE-05)."""
     _ = gps_accuracy_m
+    container.upload_limiter.use(principal.shop_id)
     mat_bytes = await mat_photo.read(MAX_IMAGE_BYTES + 1)
     scale_bytes = await scale_photo.read(MAX_IMAGE_BYTES + 1)
 
@@ -380,6 +381,7 @@ async def submit_retake(
     exif_taken_at: Annotated[datetime | None, Form()] = None,
 ) -> DropoffAcceptedResponse:
     """Upload a replacement mat photo and resume the paused pipeline (BE-08, FR-DROP-07)."""
+    container.upload_limiter.use(principal.shop_id)
     mat_bytes = await mat_photo.read(MAX_IMAGE_BYTES + 1)
     outcome = await container.submit_retake_use_case().execute(
         principal=principal,

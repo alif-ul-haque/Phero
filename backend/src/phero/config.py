@@ -61,6 +61,10 @@ class Settings(BaseSettings):
     # After this many seconds the assistant answers without the LLM
     qa_budget_s: float = Field(default=40.0, gt=0)
     qa_questions_per_min: int = Field(default=10, ge=1)
+    # Limits against guessing and flooding (NFR-SEC-03)
+    otp_per_min: int = Field(default=3, ge=1)  # per phone number
+    logins_per_min: int = Field(default=10, ge=1)  # per internet address
+    uploads_per_min: int = Field(default=30, ge=1)  # per shop
     report_llm_budget_s: float = Field(default=15.0, gt=0)
 
     # Payout adapter

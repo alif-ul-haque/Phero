@@ -90,6 +90,10 @@ def create_app(
         finally:
             structlog.contextvars.clear_contextvars()
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if resolved_settings.app_env == "prod":
+            # Browsers then refuse plain HTTP for a year (NFR-SEC-01).
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
 
     register_exception_handlers(application)
