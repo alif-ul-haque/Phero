@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
+import { Failure } from "@/components/Failure";
 import { cn } from "@/lib/utils";
 
 /** Page container. `phone` renders the narrow, phone-sized column used by the shop app. */
@@ -56,8 +57,10 @@ export function RouteOutlet() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <Suspense fallback={<Loading />}>
-      <Outlet />
-    </Suspense>
+    <Failure key={pathname}>
+      <Suspense fallback={<Loading />}>
+        <Outlet />
+      </Suspense>
+    </Failure>
   );
 }

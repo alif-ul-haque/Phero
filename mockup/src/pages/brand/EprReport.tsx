@@ -1,17 +1,17 @@
 import { Link } from "react-router";
-import { ArrowLeft, Printer } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { ArrowLeft, Download, Printer } from "lucide-react";
+import { api } from "@/api";
+import { useErrorText } from "@/api/hooks";
 import { Page } from "@/components/layout/Page";
 import { Cite } from "@/components/Cite";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { DATA } from "@/data/sample";
-import { YEAR_ELAPSED, pctOfTarget, targetT, totalCollected } from "@/lib/epr";
-import { fmt } from "@/lib/format";
-import { Onboarding, useBrand } from "./common";
+import { download } from "@/lib/download";
+import { fmt, weight } from "@/lib/format";
+import { CATEGORIES, yearElapsed, yearName } from "@/lib/plastic";
+import { BrandPage, PACKS, useBrandData } from "./common";
 
-/* EPR report: the document a brand or PRO files. Printable (Save as PDF). */
-
-const C = DATA.company;
-const EV = C.evidence;
+/* EPR report: the document a brand or PRO files. The server makes the PDF; this page shows the same numbers. */
 
 const th = "border-b px-2 py-1.5 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase";
 const td = "border-b px-2 py-2 align-top";
@@ -34,12 +34,15 @@ function Meta({ items }: { items: [string, React.ReactNode, boolean?][] }) {
   );
 }
 
-export default function EprReport() {
-  const brand = useBrand();
-  if (!brand.hasData) return <Onboarding company={brand.company} />;
-  const flex = C.categories[0];
-  const recycled = C.destinations.find((d) => d.kind === "Recycling")!.t;
-  const energy = C.destinations.find((d) => d.kind === "Energy recovery")!.t;
+function Report() {
+  const d = useBrandData();
+  const errorText = useErrorText();
+  const pdf = useMutation({ mutationFn: () => api.report("pdf"), onSuccess: download });
+  const sum = (key: "placed_on_market_kg" | "target_kg") => d.categories.reduce((s, c) => s + Number(c[key]), 0);
+  const main = d.categories[0];
+  const num = `${th} text-right`;
+  const right = `${td} text-right tabular-nums`;
+  const foot = "border-t-2 border-foreground px-2 py-2";
 
   return (
     <Page className="max-w-[900px]">
@@ -48,40 +51,44 @@ export default function EprReport() {
           <ArrowLeft /> Dashboard
         </Link>
         <span className="flex-1" />
-        <Button size="sm" onClick={() => window.print()}>
-          <Printer /> Save as PDF
-        </Button>
+        {pdf.error && <span className="text-sm font-semibold text-danger">{errorText(pdf.error)}</span>}
+        {api.mode === "api" ? (
+          <Button size="sm" onClick={() => pdf.mutate()} disabled={pdf.isPending}>
+            <Download /> {pdf.isPending ? "Making the PDF…" : "Download PDF"}
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => window.print()}>
+            <Printer /> Save as PDF
+          </Button>
+        )}
       </div>
 
       <article className="relative rounded-md border bg-card px-5 py-7 text-[15px] shadow-card sm:px-13 sm:py-11 print:border-0 print:p-0 print:shadow-none">
-
         <header className="flex items-start justify-between gap-5 border-b-[3px] border-primary pb-3.5">
           <div>
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Extended Producer Responsibility · plastic packaging</p>
             <h1 className="my-1 text-[1.6rem] font-bold">Collection and recycling report</h1>
-            <p className="text-muted-foreground">
-              Prepared by Phero for {C.name}, through {C.pro}
-            </p>
+            <p className="text-muted-foreground">Prepared by Phero for {d.company}</p>
           </div>
           <img src="/favicon.svg" alt="Phero" className="size-12" />
         </header>
 
         <Meta
           items={[
-            ["Producer", C.name],
-            ["EPR year", `${C.year} (to ${C.asOf})`],
-            ["Collection area", `${C.thanas.map((t) => t.name).join(", ")}, Dhaka`],
-            ["Report ID", "EPR-SCP-2026-12-03", true],
+            ["Producer", d.company],
+            ["EPR year", `${yearName(d.year)} (to ${d.updated})`],
+            ["Collection area", `${d.thanas.map((t) => t.thana).join(", ")}, Dhaka`],
+            ["Verified drop-offs", `${fmt(d.dropoffs)} at ${d.shops.length} partner shops`],
           ]}
         />
 
         <H2>1. Summary</H2>
         <p className="leading-relaxed">
-          From the start of the EPR year to {C.asOf}, Phero collected <b>{fmt(totalCollected(), 2)} t</b> of {C.name}'s plastic packaging through{" "}
-          <b>{EV.shops}</b> partner shops and <b>{fmt(EV.dropoffs)}</b> verified drop-offs by <b>{EV.pickers}</b> paid collectors. Flexible packaging,
-          the hardest category to collect, reached <b>{fmt(pctOfTarget(flex), 1)}%</b> of its {C.targetPct}% collection target <Cite>G-1</Cite>, while{" "}
-          {YEAR_ELAPSED}% of the year has passed. None of this material came from city-corporation collection, which does not count toward the target{" "}
-          <Cite>G-2</Cite>.
+          From the start of the EPR year to {d.updated}, Phero collected <b>{weight(d.total)}</b> of {d.company}'s plastic packaging through{" "}
+          <b>{d.shops.length}</b> partner shops and <b>{fmt(d.dropoffs)}</b> verified drop-offs. {CATEGORIES[main.category].en} packaging reached{" "}
+          <b>{fmt(Number(main.progress_pct), 1)}%</b> of its {Number(main.collect_target_pct)}% collection target <Cite>G-1</Cite>, while{" "}
+          {fmt(yearElapsed(), 1)}% of the year has passed. None of this material came from city-corporation collection, which does not count toward the
+          target <Cite>G-2</Cite>.
         </p>
 
         <H2>2. Collection against target, by EPR category</H2>
@@ -90,61 +97,61 @@ export default function EprReport() {
             <thead>
               <tr>
                 <th className={th}>Category</th>
-                <th className={`${th} text-right`}>Placed on market</th>
-                <th className={`${th} text-right`}>Target ({C.targetPct}%)</th>
-                <th className={`${th} text-right`}>Collected</th>
-                <th className={`${th} text-right`}>% of target</th>
+                <th className={num}>Placed on market</th>
+                <th className={num}>Target</th>
+                <th className={num}>Collected</th>
+                <th className={num}>% of target</th>
               </tr>
             </thead>
             <tbody>
-              {C.categories.map((c) => (
-                <tr key={c.key}>
+              {d.categories.map((c) => (
+                <tr key={c.category}>
                   <td className={td}>
-                    {c.key}
-                    <small className="block text-muted-foreground">{c.desc}</small>
+                    {CATEGORIES[c.category].en}
+                    <small className="block text-muted-foreground">{CATEGORIES[c.category].desc}</small>
                   </td>
-                  <td className={`${td} text-right`}>{fmt(c.placedT)} t</td>
-                  <td className={`${td} text-right`}>{fmt(targetT(c), 1)} t</td>
-                  <td className={`${td} text-right`}>{fmt(c.collectedT, 2)} t</td>
-                  <td className={`${td} text-right font-bold`}>{fmt(pctOfTarget(c), 1)}%</td>
+                  <td className={right}>{weight(c.placed_on_market_kg)}</td>
+                  <td className={right}>
+                    {weight(c.target_kg)} <small className="text-muted-foreground">({Number(c.collect_target_pct)}%)</small>
+                  </td>
+                  <td className={right}>{weight(c.collected_kg)}</td>
+                  <td className={`${right} font-bold`}>{fmt(Number(c.progress_pct), 1)}%</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="font-bold">
               <tr>
-                <td className="border-t-2 border-foreground px-2 py-2">Total</td>
-                <td className="border-t-2 border-foreground px-2 py-2 text-right">{fmt(C.categories.reduce((s, c) => s + c.placedT, 0))} t</td>
-                <td className="border-t-2 border-foreground px-2 py-2 text-right">{fmt(C.categories.reduce((s, c) => s + targetT(c), 0), 1)} t</td>
-                <td className="border-t-2 border-foreground px-2 py-2 text-right">{fmt(totalCollected(), 2)} t</td>
-                <td className="border-t-2 border-foreground" />
+                <td className={foot}>Total</td>
+                <td className={`${foot} text-right`}>{weight(sum("placed_on_market_kg"))}</td>
+                <td className={`${foot} text-right`}>{weight(sum("target_kg"))}</td>
+                <td className={`${foot} text-right`}>{weight(d.total)}</td>
+                <td className={foot} />
               </tr>
             </tfoot>
           </table>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">The producer enters its placed-on-market tonnage. Phero supplies the collected tonnage.</p>
+        <p className="mt-2 text-sm text-muted-foreground">The producer enters its placed-on-market weight. Phero supplies the collected weight.</p>
 
-        <H2>3. Where the material went</H2>
+        <H2>3. Where the material goes</H2>
         <table className="w-full text-sm">
           <thead>
             <tr>
-              <th className={th}>Destination</th>
               <th className={th}>Route</th>
-              <th className={`${th} text-right`}>Tonnes</th>
+              <th className={num}>Collected</th>
             </tr>
           </thead>
           <tbody>
-            {C.destinations.map((d) => (
-              <tr key={d.name}>
-                <td className={td}>{d.name}</td>
-                <td className={td}>{d.kind}</td>
-                <td className={`${td} text-right`}>{fmt(d.t, 2)} t</td>
+            {d.routes.map(([name, kg]) => (
+              <tr key={name}>
+                <td className={td}>{name}</td>
+                <td className={right}>{weight(kg)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="mt-2.5">
-          {fmt(recycled, 2)} t went to recycling. Multilayer sachets that cannot be recycled ({fmt(energy, 2)} t) went to energy recovery, which the
-          guidelines accept as an end-of-life route <Cite>G-3</Cite>.
+          The kind of pack decides the route. Multilayer sachets that cannot be recycled go to energy recovery, which the guidelines accept as an
+          end-of-life route <Cite>G-3</Cite>.
         </p>
 
         <H2>4. Collected by SKU</H2>
@@ -154,37 +161,34 @@ export default function EprReport() {
               <th className={th}>SKU</th>
               <th className={th}>Pack</th>
               <th className={th}>Category</th>
-              <th className={`${th} text-right`}>Collected</th>
+              <th className={num}>Collected</th>
             </tr>
           </thead>
           <tbody>
-            {C.skus.map((s) => (
-              <tr key={s.sku}>
-                <td className={td}>{s.sku}</td>
-                <td className={td}>{s.pack}</td>
-                <td className={td}>{s.cat}</td>
-                <td className={`${td} text-right`}>{fmt(s.t, 2)} t</td>
+            {d.skus.map((s) => (
+              <tr key={s.sku_id}>
+                <td className={td}>{s.name}</td>
+                <td className={td}>{PACKS[s.pack_type]}</td>
+                <td className={td}>{CATEGORIES[s.epr_category].en}</td>
+                <td className={right}>{weight(s.kg)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="mt-2 text-sm text-muted-foreground">
           How we attribute weight: each batch is billed by its weight on the scale, and its kg is split across brands by their weight share in the mat
-          sample (item count × unit weight per SKU). Items we cannot attribute are reported as unattributed. We never assign them to a brand by guessing.
+          sample (item count × unit weight per SKU). Items we cannot attribute are reported as unattributed ({weight(d.unattributed)} so far). We never
+          assign them to a brand by guessing.
         </p>
 
         <H2>5. Evidence and audit trail</H2>
-        <Meta
-          items={[
-            ["Verified drop-offs", fmt(EV.dropoffs)],
-            ["Ledger entries", `seq ${fmt(EV.firstSeq)} – ${fmt(EV.lastSeq)}`, true],
-            ["Last entry hash", EV.lastHash, true],
-            ["Published daily root", EV.dailyRoot, true],
-          ]}
-        />
-        <p className="mt-3">
-          Every drop-off links to its photos, GPS position, typed weight and scale-photo reading, the fraud checks it passed and its payout. Anyone can
-          recompute the hash chain with <span className="font-mono text-sm">GET /ledger/verify</span> and check it against the daily root we publish.
+        <p>
+          Every drop-off links to its photos, GPS position, typed weight and scale-photo reading, the checks it passed and its payout, and is written to
+          an append-only, hash-chained ledger. An auditor can open every batch and check the chain through a read-only{" "}
+          <Link to="/brand/share" className="font-semibold text-primary">
+            audit link
+          </Link>
+          .
         </p>
 
         <H2>Sources</H2>
@@ -201,5 +205,13 @@ export default function EprReport() {
         </ol>
       </article>
     </Page>
+  );
+}
+
+export default function EprReport() {
+  return (
+    <BrandPage>
+      <Report />
+    </BrandPage>
   );
 }

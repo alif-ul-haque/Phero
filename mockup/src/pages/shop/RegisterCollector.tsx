@@ -1,41 +1,35 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, PackagePlus } from "lucide-react";
+import { api, type Reward } from "@/api";
+import { q, useChange, useErrorText } from "@/api/hooks";
 import { Page, PhoneFrame } from "@/components/layout/Page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PhoneInput } from "@/components/ui/phone-input";
+import { formatPhone, PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { normPhone } from "@/lib/hash";
 import { cn } from "@/lib/utils";
-import type { Collector, Reward } from "@/state/types";
-import { useMyShop } from "./common";
 
 /** Collectors have no account: the shopkeeper registers them by phone number. */
 export default function RegisterCollector() {
   const { t } = useTranslation();
-  const { shop, store } = useMyShop();
+  const errorText = useErrorText();
   const [f, setF] = useState({ phone: "", name: "", same: true, bkash: "", reward: "bkash" as Reward, consent: false });
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState<Collector | null>(null);
+  const { mutate, data: saved, error: refused, isPending } = useChange(api.registerCollector);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
-  const existing = normPhone(f.phone).length === 11 ? store.collectorByPhone(f.phone) : undefined;
+  const phone = normPhone(f.phone);
+  const { data: existing } = useQuery({ ...q.collector(phone), enabled: phone.length === 11 });
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!f.name.trim() || normPhone(f.phone).length !== 11 || !f.consent || (!f.same && normPhone(f.bkash).length !== 11)) return setError(t("col.error"));
+    if (!f.name.trim() || phone.length !== 11 || !f.consent || (!f.same && normPhone(f.bkash).length !== 11)) return setError(t("col.error"));
     if (existing) return setError(t("col.exists", { name: existing.name }));
-    const c: Collector = {
-      phone: f.phone.trim(),
-      name: f.name.trim(),
-      bkash: f.same ? f.phone.trim() : f.bkash.trim(),
-      reward: f.reward,
-      shopId: shop.id,
-      since: new Date().toISOString(),
-    };
-    store.addCollector(c);
-    setSaved(c);
+    setError("");
+    mutate({ phone, name: f.name.trim(), payout_msisdn: f.same ? phone : normPhone(f.bkash), reward_pref: f.reward });
   }
 
   if (saved)
@@ -44,7 +38,7 @@ export default function RegisterCollector() {
         <PhoneFrame>
           <div className="text-center">
             <CheckCircle2 className="mx-auto size-12 text-primary" />
-            <p className="mt-3 font-semibold">{t("col.saved", { name: saved.name, phone: saved.phone })}</p>
+            <p className="mt-3 font-semibold">{t("col.saved", { name: saved.name, phone: formatPhone(saved.phone) })}</p>
           </div>
           <div className="mt-5 grid gap-2">
             <Link to={`/shop/new?phone=${encodeURIComponent(saved.phone)}`} className={buttonVariants()}>
@@ -102,8 +96,8 @@ export default function RegisterCollector() {
             <input type="checkbox" className="mt-1 size-4 accent-[var(--color-primary)]" checked={f.consent} onChange={(e) => set({ consent: e.target.checked })} />
             {t("col.consent")}
           </label>
-          {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-          <Button type="submit" className="w-full">
+          {(error || refused) && <p className="text-sm font-semibold text-danger" role="alert">{error || errorText(refused)}</p>}
+          <Button type="submit" className="w-full" disabled={isPending}>
             {t("col.save")}
           </Button>
         </form>

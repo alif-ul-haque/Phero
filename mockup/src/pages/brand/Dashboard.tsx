@@ -1,37 +1,23 @@
 import { Link } from "react-router";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Download, FileText, Link2 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { api, type PartnerShop } from "@/api";
+import { q, useErrorText } from "@/api/hooks";
+import { AskEpr } from "@/components/AskEpr";
 import { Page } from "@/components/layout/Page";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Cite } from "@/components/Cite";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { DATA } from "@/data/sample";
-import { CAT_COLORS, YEAR_ELAPSED, pctOfTarget, targetT, totalCollected } from "@/lib/epr";
-import { fmt } from "@/lib/format";
-import { Onboarding, useBrand } from "./common";
+import { download } from "@/lib/download";
+import { fmt, weight } from "@/lib/format";
+import { CATEGORIES, yearElapsed, yearName } from "@/lib/plastic";
+import { BrandPage, PACKS, useBrandData } from "./common";
 
 /* Brand / PRO dashboard (English, B2B). */
-
-const C = DATA.company;
-
-const binColor = (fill: number) => (fill > 85 ? "#d64545" : fill >= 60 ? "#f2a516" : "#0f7b5f");
-
-function downloadCsv() {
-  const rows: (string | number)[][] = [["category", "placed_on_market_t", "target_pct", "target_t", "collected_t", "pct_of_target"]];
-  C.categories.forEach((c) => rows.push([c.key, c.placedT, C.targetPct, targetT(c).toFixed(2), c.collectedT.toFixed(2), pctOfTarget(c).toFixed(1)]));
-  rows.push([], ["sku", "pack", "category", "unit_g", "collected_t"]);
-  C.skus.forEach((s) => rows.push([s.sku, s.pack, s.cat, s.unitG, s.t.toFixed(2)]));
-  const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "phero-epr-progress.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 function Kpi({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
@@ -43,37 +29,27 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub: string 
   );
 }
 
-function ShopMap() {
+function ShopMap({ shops }: { shops: PartnerShop[] }) {
+  const most = Math.max(...shops.map((s) => Number(s.collected_kg)), 1);
   return (
-    <MapContainer
-      bounds={DATA.shops.map((s) => [s.lat, s.lng] as [number, number])}
-      boundsOptions={{ padding: [30, 30] }}
-      scrollWheelZoom={false}
-      className="z-0 h-80 overflow-hidden rounded-[10px] border"
-    >
+    <MapContainer bounds={shops.map((s) => [s.lat, s.lng] as [number, number])} boundsOptions={{ padding: [30, 30] }} scrollWheelZoom={false} className="z-0 h-80 overflow-hidden rounded-[10px] border">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {DATA.shops.map((s) => (
+      {shops.map((s) => (
         <CircleMarker
-          key={s.name}
+          key={s.id}
           center={[s.lat, s.lng]}
-          radius={6 + s.kg / 12}
-          pathOptions={{ color: "#fff", weight: 2, fillColor: binColor(s.fill), fillOpacity: 0.9 }}
+          radius={5 + 9 * Math.sqrt(Number(s.collected_kg) / most)}
+          pathOptions={{ color: "#fff", weight: 2, fillColor: "#0f7b5f", fillOpacity: 0.85 }}
         >
           <Popup>
             <strong>{s.name}</strong>
             <br />
             {s.thana}
             <br />
-            Bin {s.fill}% full · {s.kg} kg this month
-            {s.fill > 85 && (
-              <>
-                <br />
-                <b style={{ color: "#d64545" }}>Pickup due</b>
-              </>
-            )}
+            {weight(s.collected_kg)} of your packaging
           </Popup>
         </CircleMarker>
       ))}
@@ -84,22 +60,31 @@ function ShopMap() {
 const th = "border-b px-2 py-1.5 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase";
 const td = "border-b px-2 py-2 align-top";
 
-export default function BrandDashboard() {
-  const brand = useBrand();
-  if (!brand.hasData) return <Onboarding company={brand.company} />;
-  const flex = C.categories[0];
-  const monthly = C.monthly.map((m) => ({ ...m }));
+function Dashboard() {
+  const d = useBrandData();
+  const errorText = useErrorText();
+  const { data: trend } = useSuspenseQuery(q.trend());
+  const csv = useMutation({ mutationFn: () => api.report("csv"), onSuccess: download });
+  const elapsed = yearElapsed();
+  const main = d.categories[0];
+  const now = new Date().toISOString().slice(0, 7);
+  const monthly = trend.map((m) => ({
+    m: new Date(`${m.month}-01`).toLocaleDateString("en-GB", { month: "short" }) + (m.month === now ? "*" : ""),
+    t: Number(m.collected_kg) / 1000,
+  }));
 
   return (
     <Page>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Brand / PRO dashboard · {C.pro}</p>
-          <h1 className="mt-0.5 mb-1 text-[1.6rem] font-bold">{C.name}</h1>
-          <p className="text-muted-foreground">EPR year {C.year} · as of {C.asOf}</p>
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Brand / PRO dashboard</p>
+          <h1 className="mt-0.5 mb-1 text-[1.6rem] font-bold">{d.company}</h1>
+          <p className="text-muted-foreground">
+            EPR year {yearName(d.year)} · as of {d.updated}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button variant="outline" onClick={downloadCsv}>
+          <Button variant="outline" onClick={() => csv.mutate()} disabled={csv.isPending}>
             <Download /> Export CSV
           </Button>
           <Link to="/brand/share" className={buttonVariants({ variant: "outline" })}>
@@ -110,65 +95,66 @@ export default function BrandDashboard() {
           </Link>
         </div>
       </div>
+      {csv.error && <p className="mb-3 text-sm font-semibold text-danger">{errorText(csv.error)}</p>}
 
       <div className="mb-3.5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Collected this EPR year" value={`${fmt(totalCollected(), 2)} t`} sub="all categories, verified" />
+        <Kpi label="Collected this EPR year" value={weight(d.total)} sub="all categories, verified" />
         <Kpi
-          label="Flexible packaging"
-          value={`${fmt(pctOfTarget(flex), 1)}%`}
-          sub={`of the ${C.targetPct}% target (${fmt(flex.collectedT, 2)} of ${fmt(targetT(flex), 1)} t)`}
+          label={CATEGORIES[main.category].en}
+          value={`${fmt(Number(main.progress_pct), 1)}%`}
+          sub={`of the target (${weight(main.collected_kg)} of ${weight(main.target_kg)})`}
         />
-        <Kpi label="Verified drop-offs" value={fmt(C.evidence.dropoffs)} sub={`${C.evidence.pickers} pickers paid`} />
-        <Kpi label="Partner shops" value={String(C.evidence.shops)} sub={`${C.thanas.length} thanas in Dhaka`} />
+        <Kpi label="Verified drop-offs" value={fmt(d.dropoffs)} sub="with your packaging in them" />
+        <Kpi label="Partner shops" value={fmt(d.shops.length)} sub={`${d.thanas.length} thanas in Dhaka`} />
       </div>
 
-      <div className="grid gap-3.5 lg:grid-cols-3">
+      <div className="grid gap-3.5 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Collection vs target, by EPR category</CardTitle>
-            <CardDescription>Dashed line = {YEAR_ELAPSED}% of the EPR year gone</CardDescription>
+            <CardDescription>Dashed line = {fmt(elapsed, 1)}% of the EPR year gone</CardDescription>
           </CardHeader>
-          {C.categories.map((c) => {
-            const pct = pctOfTarget(c);
-            const behind = pct < YEAR_ELAPSED;
+          {d.categories.map((c) => {
+            const { en, desc, colour } = CATEGORIES[c.category];
+            const pct = Number(c.progress_pct);
             return (
-              <div key={c.key} className="border-b py-3 last:border-b-0">
+              <div key={c.category} className="border-b py-3 last:border-b-0">
                 <div className="flex items-baseline justify-between gap-3">
                   <div>
-                    <strong>{c.key}</strong> <small className="text-muted-foreground">{c.desc}</small>
+                    <strong>{en}</strong> <small className="text-muted-foreground">{desc}</small>
                   </div>
                   <div className="text-right tabular-nums">
-                    <b>{fmt(c.collectedT, 2)} t</b> <small className="text-muted-foreground">of {fmt(targetT(c), 1)} t</small>
+                    <b>{weight(c.collected_kg)}</b> <small className="text-muted-foreground">of {weight(c.target_kg)}</small>
                   </div>
                 </div>
-                <Progress value={pct} color={CAT_COLORS[c.key]} marker={YEAR_ELAPSED} className="my-2" />
+                <Progress value={pct} color={colour} marker={elapsed} className="my-2" />
                 <div className="flex items-center justify-between gap-3 text-[13px]">
                   <span className="text-muted-foreground">
-                    {fmt(pct, 1)}% of the {C.targetPct}% collection target · placed on market {fmt(c.placedT)} t
+                    {fmt(pct, 1)}% of the {Number(c.collect_target_pct)}% collection target · placed on market {weight(c.placed_on_market_kg)}
                   </span>
-                  <Badge variant={behind ? "warning" : "success"}>{behind ? "Behind pace" : "On pace"}</Badge>
+                  <Badge variant={pct < elapsed ? "warning" : "success"}>{pct < elapsed ? "Behind pace" : pct >= 100 ? "Target reached" : "On pace"}</Badge>
                 </div>
               </div>
             );
           })}
+          {d.unattributed > 0 && (
+            <p className="mt-2 text-[13px] text-muted-foreground">{weight(d.unattributed)} more was collected without a brand that we could read. We bill nobody for it.</p>
+          )}
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Collected per month (t)</CardTitle>
-            <CardDescription>*Dec to date</CardDescription>
+            <CardDescription>*this month so far</CardDescription>
           </CardHeader>
-          <div className="h-60">
+          <div className="h-60 lg:h-80">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthly} margin={{ top: 4, right: 4, bottom: 0, left: -18 }}>
                 <CartesianGrid vertical={false} stroke="#eef3f0" />
                 <XAxis dataKey="m" tickLine={false} axisLine={false} fontSize={12} />
                 <YAxis tickLine={false} axisLine={false} fontSize={12} />
-                <Tooltip formatter={(v) => `${fmt(Number(v), 2)} t`} contentStyle={{ borderRadius: 10, fontSize: 12 }} />
-                <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 12 }} />
-                {C.categories.map((c, i) => (
-                  <Bar key={c.key} dataKey={c.key} stackId="t" fill={CAT_COLORS[c.key]} radius={i === C.categories.length - 1 ? [5, 5, 0, 0] : 0} />
-                ))}
+                <Tooltip formatter={(v) => [`${fmt(Number(v), 2)} t`, "Collected"]} contentStyle={{ borderRadius: 10, fontSize: 12 }} />
+                <Bar dataKey="t" fill="#0f7b5f" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -177,20 +163,9 @@ export default function BrandDashboard() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Partner shops</CardTitle>
-            <CardDescription>Circle size = kg this month · colour = bin fill</CardDescription>
+            <CardDescription>A bigger circle collected more of your packaging</CardDescription>
           </CardHeader>
-          <ShopMap />
-          <div className="mt-2.5 flex flex-wrap gap-3 text-[13px] text-muted-foreground">
-            {[
-              ["#0f7b5f", "Bin < 60%"],
-              ["#f2a516", "60–85%"],
-              ["#d64545", "> 85%: pickup due"],
-            ].map(([c, l]) => (
-              <span key={l} className="inline-flex items-center gap-1.5">
-                <i className="inline-block size-2.5 rounded-full" style={{ background: c }} /> {l}
-              </span>
-            ))}
-          </div>
+          {d.shops.length > 0 && <ShopMap shops={d.shops} />}
         </Card>
 
         <Card>
@@ -204,11 +179,11 @@ export default function BrandDashboard() {
               </tr>
             </thead>
             <tbody>
-              {C.thanas.map((t) => (
-                <tr key={t.name}>
-                  <td className={td}>{t.name}</td>
+              {d.thanas.map((t) => (
+                <tr key={t.thana}>
+                  <td className={td}>{t.thana}</td>
                   <td className={`${td} text-right`}>{t.shops}</td>
-                  <td className={`${td} text-right tabular-nums`}>{fmt(t.t, 2)} t</td>
+                  <td className={`${td} text-right tabular-nums`}>{weight(t.collected_kg)}</td>
                 </tr>
               ))}
             </tbody>
@@ -216,13 +191,10 @@ export default function BrandDashboard() {
           <CardTitle className="mt-5 mb-2">End of life</CardTitle>
           <table className="w-full text-sm">
             <tbody>
-              {C.destinations.map((d) => (
-                <tr key={d.name}>
-                  <td className={td}>
-                    {d.name}
-                    <small className="block text-muted-foreground">{d.kind}</small>
-                  </td>
-                  <td className={`${td} text-right whitespace-nowrap tabular-nums`}>{fmt(d.t, 2)} t</td>
+              {d.routes.map(([name, kg]) => (
+                <tr key={name}>
+                  <td className={td}>{name}</td>
+                  <td className={`${td} text-right whitespace-nowrap tabular-nums`}>{weight(kg)}</td>
                 </tr>
               ))}
             </tbody>
@@ -232,30 +204,30 @@ export default function BrandDashboard() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Collected by SKU</CardTitle>
-            <CardDescription>Brand split uses each SKU's unit weight from our weighing table</CardDescription>
+            <CardDescription>The split uses the weight of one empty pack from our weighing table</CardDescription>
           </CardHeader>
-          <div className="overflow-x-auto">
+          <div className="max-h-[520px] overflow-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>
                   <th className={th}>SKU</th>
                   <th className={th}>Pack</th>
                   <th className={th}>EPR category</th>
-                  <th className={`${th} text-right`}>Unit (g)</th>
+                  <th className={`${th} text-right`}>Items</th>
                   <th className={`${th} text-right`}>Collected</th>
                 </tr>
               </thead>
               <tbody>
-                {C.skus.map((s) => (
-                  <tr key={s.sku}>
-                    <td className={td}>{s.sku}</td>
-                    <td className={td}>{s.pack}</td>
+                {d.skus.map((s) => (
+                  <tr key={s.sku_id}>
+                    <td className={td}>{s.name}</td>
+                    <td className={td}>{PACKS[s.pack_type]}</td>
                     <td className={td}>
-                      <i className="mr-1.5 inline-block size-2.5 rounded-[3px]" style={{ background: CAT_COLORS[s.cat] }} />
-                      {s.cat}
+                      <i className="mr-1.5 inline-block size-2.5 rounded-[3px]" style={{ background: CATEGORIES[s.epr_category].colour }} />
+                      {CATEGORIES[s.epr_category].en}
                     </td>
-                    <td className={`${td} text-right`}>{s.unitG}</td>
-                    <td className={`${td} text-right tabular-nums`}>{fmt(s.t, 2)} t</td>
+                    <td className={`${td} text-right tabular-nums`}>{fmt(s.items)}</td>
+                    <td className={`${td} text-right tabular-nums`}>{weight(s.kg)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -263,22 +235,16 @@ export default function BrandDashboard() {
           </div>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Ask the EPR agent</CardTitle>
-            <Badge>Beta</Badge>
-          </CardHeader>
-          <div className="rounded-xl rounded-bl-sm bg-muted px-3 py-2.5 text-sm font-semibold">Do city-corporation collections count toward our target?</div>
-          <div className="my-2 rounded-xl rounded-br-sm bg-primary-soft px-3 py-2.5 text-sm">
-            No. Under the 2026 guidelines, plastic collected by city authorities does not count toward a producer's collection target{" "}
-            <Cite>G-2</Cite>. Your {fmt(totalCollected(), 2)} t this year come from Phero shop drop-offs, so they are eligible.
-          </div>
-          <small className="text-[13px] text-muted-foreground">
-            Answers come from the guideline text with the clause cited. Every number is checked against the ledger.
-          </small>
-        </Card>
+        <AskEpr />
       </div>
     </Page>
   );
 }
 
+export default function BrandDashboard() {
+  return (
+    <BrandPage>
+      <Dashboard />
+    </BrandPage>
+  );
+}

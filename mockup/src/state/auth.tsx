@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
-import type { Role, Session } from "./types";
+import type { Role, Session } from "@/api";
+import { queryClient } from "@/api/hooks";
+import { onSessionEnded, readSession, writeSession } from "@/api/session";
 
 /* Who is signed in. Shopkeepers sign in with phone + OTP, brands and admins with email +
-   password. Collectors never sign in. The session is kept on this device only. */
-
-const KEY = "phero.session";
+   password. Collectors never sign in. */
 
 export const HOME: Record<Role, string> = { shopkeeper: "/shop", brand: "/brand", admin: "/admin" };
 
@@ -18,20 +18,16 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(KEY) ?? "null");
-    } catch {
-      return null;
-    }
-  });
+  const [session, setSession] = useState(readSession);
 
-  useEffect(() => {
-    if (session) localStorage.setItem(KEY, JSON.stringify(session));
-    else localStorage.removeItem(KEY);
-  }, [session]);
+  function change(next: Session | null) {
+    writeSession(next);
+    queryClient.clear(); // nobody sees what the last user loaded
+    setSession(next);
+  }
+  useEffect(() => onSessionEnded(() => change(null)), []);
 
-  return <Ctx.Provider value={{ session, signIn: setSession, signOut: () => setSession(null) }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ session, signIn: change, signOut: () => change(null) }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth() {

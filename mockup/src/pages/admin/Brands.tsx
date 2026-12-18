@@ -6,28 +6,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { dateTimeOf } from "@/lib/dropoff";
-import { useStore } from "@/state/store";
-import type { BrandAccount } from "@/state/types";
+import { api, type BrandAccount } from "@/api";
+import { useChange, useErrorText } from "@/api/hooks";
+import { dateTimeOf } from "@/lib/time";
 
 const th = "border-b px-2 py-1.5 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase";
 const td = "border-b px-2 py-2 align-top";
 
+// The API has no list of accounts yet, so this page shows the ones made since it was opened.
+const made: BrandAccount[] = [];
+
 /** Brand and PRO accounts are created here; brands cannot sign up themselves. */
 export default function Brands() {
-  const store = useStore();
+  const errorText = useErrorText();
   const [f, setF] = useState({ company: "", contact: "", email: "" });
   const [error, setError] = useState("");
-  const [created, setCreated] = useState<BrandAccount | null>(null);
+  const { mutate, data: created, error: refused, isPending } = useChange(async (input: Parameters<typeof api.createBrand>[0]) => {
+    const account = await api.createBrand(input);
+    made.unshift({ ...account, password: undefined });
+    return account;
+  });
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const email = f.email.trim().toLowerCase();
     if (!f.company.trim() || !f.contact.trim() || !/^\S+@\S+\.\S+$/.test(email)) return setError("Fill in the company, a contact name and a valid email.");
-    if (store.brands.some((b) => b.email.toLowerCase() === email)) return setError("An account with this email already exists.");
     setError("");
-    setCreated(store.createBrand({ company: f.company.trim(), contact: f.contact.trim(), email }));
-    setF({ company: "", contact: "", email: "" });
+    mutate({ company: f.company.trim(), contact: f.contact.trim(), email }, { onSuccess: () => setF({ company: "", contact: "", email: "" }) });
   }
 
   return (
@@ -36,8 +41,9 @@ export default function Brands() {
 
       <div className="grid items-start gap-3.5 lg:grid-cols-[1.4fr_1fr]">
         <Card>
-          <CardTitle className="mb-2">Accounts</CardTitle>
-          <div className="overflow-x-auto">
+          <CardTitle className="mb-2">Accounts made today</CardTitle>
+          {made.length === 0 && <p className="text-sm text-muted-foreground">None yet. An account you create shows up here until you reload the page.</p>}
+          <div className="overflow-x-auto" hidden={made.length === 0}>
             <table className="w-full text-sm">
               <thead>
                 <tr>
@@ -48,11 +54,10 @@ export default function Brands() {
                 </tr>
               </thead>
               <tbody>
-                {store.brands.map((b) => (
-                  <tr key={b.id}>
+                {made.map((b) => (
+                  <tr key={b.email}>
                     <td className={td}>
                       <b>{b.company}</b>
-                      <small className="block font-mono text-muted-foreground">{b.id}</small>
                     </td>
                     <td className={td}>{b.contact}</td>
                     <td className={`${td} font-mono text-xs`}>{b.email}</td>
@@ -81,8 +86,8 @@ export default function Brands() {
               <Label htmlFor="bemail">Login email</Label>
               <Input id="bemail" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className="h-10 text-base" />
             </div>
-            {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-            <Button type="submit" className="w-full">
+            {(error || refused) && <p className="text-sm font-semibold text-danger" role="alert">{error || errorText(refused)}</p>}
+            <Button type="submit" className="w-full" disabled={isPending}>
               <Plus /> Create account
             </Button>
           </form>
@@ -96,8 +101,8 @@ export default function Brands() {
                 Email: <span className="font-mono">{created.email}</span>
               </p>
               <p className="flex items-center gap-2">
-                Temporary password: <span className="font-mono font-bold">{created.password}</span>
-                <button type="button" title="Copy" onClick={() => navigator.clipboard?.writeText(created.password)} className="text-primary">
+                Temporary password: <span className="font-mono font-bold" data-testid="new-password">{created.password}</span>
+                <button type="button" title="Copy" onClick={() => navigator.clipboard?.writeText(created.password ?? "")} className="text-primary">
                   <Copy className="size-4" />
                 </button>
               </p>

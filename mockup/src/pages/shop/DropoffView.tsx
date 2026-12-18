@@ -1,283 +1,282 @@
-import { Link, Navigate, useParams } from "react-router";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Page } from "@/components/layout/Page";
-import { MatPhoto, ScalePhoto } from "@/components/art/MatPhoto";
+import { Loader2 } from "lucide-react";
+import { api, type DetectorClass, type Dropoff, type EprCategory, type Photo } from "@/api";
+import { q, useChange, useErrorText, useMyShop } from "@/api/hooks";
 import { Checks } from "@/components/Checks";
+import { DemoRetake } from "@/components/DemoPhotos";
+import { Page } from "@/components/layout/Page";
+import { MatView, PhotoFigure, photoOf } from "@/components/MatView";
+import { PhotoButton } from "@/components/PhotoButton";
 import { StatusBanner } from "@/components/StatusBanner";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { DATA, type ClassKey } from "@/data/sample";
-import { timeOf } from "@/lib/dropoff";
+import { reasonKey } from "@/lib/agent";
+import { brandColour, brandName } from "@/lib/brands";
 import { toBanglaDigits, useFormat } from "@/lib/format";
-import type { DropoffRec } from "@/state/types";
-import { useMyShop } from "./common";
+import { CATEGORIES, CLASSES } from "@/lib/plastic";
 
-const D = DATA.dropoff;
+const BANNER = {
+  paid: "ok",
+  received: "warn",
+  processing: "warn",
+  approved: "warn",
+  retake_requested: "warn",
+  held: "warn",
+  payout_failed: "warn",
+  blocked: "bad",
+  rejected: "bad",
+} as const;
 
-function Chip({ color, label, value }: { color?: string; label: string; value: string }) {
+function Banner({ d }: { d: Dropoff }) {
+  const { t } = useTranslation();
+  const { taka } = useFormat();
+  const { payout, collector, shop, status } = d;
+  if (status === "paid" && payout) {
+    const discount = d.reward === "discount";
+    const values = { amount: taka(Number(payout.amount_bdt)), name: collector.name, shop: shop.name, ref: payout.ref };
+    return (
+      <StatusBanner variant="ok" title={t(discount ? "res.sentDiscount" : "res.sent", values)}>
+        {t(discount ? "res.discountSub" : "res.sentSub", values)}
+        {payout.simulated && <> · {t("res.simulated")}</>}
+        {d.ledger.some((e) => e.event === "REVIEW_DECIDED") && <> · {t("res.approved")}</>}
+      </StatusBanner>
+    );
+  }
+  return (
+    <StatusBanner variant={BANNER[status]} title={t(`view.${status}`)}>
+      {t(`view.${status}Sub`)}
+    </StatusBanner>
+  );
+}
+
+/** Why it stopped, in words, and what to do now. */
+function Reasons({ d }: { d: Dropoff }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const errorText = useErrorText();
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const retake = useChange((mat: Photo) => api.retake(d.id, mat));
+  const send = (mat: Photo) => {
+    setPhoto(mat);
+    retake.mutate(mat, { onSuccess: () => navigate(`/shop/processing/${d.id}`, { state: "retake" }) });
+  };
+  return (
+    <Card data-testid="reasons">
+      <CardTitle className="mb-2">{t("view.why")}</CardTitle>
+      <ul className="list-disc space-y-1 pl-5">
+        {d.decision.reasons.map((r) => (
+          <li key={r}>{t(reasonKey(r))}</li>
+        ))}
+      </ul>
+      {d.status === "retake_requested" ? (
+        <div className="mt-4 space-y-3">
+          {photo && <img src={photo.src} alt="" className="w-full rounded-xl border" />}
+          {retake.isPending ? (
+            <p className="flex items-center gap-2 font-semibold">
+              <Loader2 className="size-4 animate-spin" /> {t("shop.sending")}
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <PhotoButton kind="mat" primary label={t("blk.new")} onPhoto={send} />
+              <DemoRetake onPick={send} />
+            </div>
+          )}
+          {retake.error && <p className="text-sm font-semibold text-danger">{errorText(retake.error)}</p>}
+        </div>
+      ) : (
+        <p className="mt-2.5 text-muted-foreground">{t(d.status === "held" ? "held.next" : "view.nothingSent")}</p>
+      )}
+    </Card>
+  );
+}
+
+function Chip({ colour, label, value }: { colour?: string; label: string; value: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold">
-      {color && <i className="inline-block size-2.5 rounded-[3px]" style={{ background: color }} />}
+      <i className="inline-block size-2.5 rounded-[3px]" style={{ background: colour }} />
       {label} <b>{value}</b>
     </span>
   );
 }
 
-function Actions({ rec }: { rec: DropoffRec }) {
-  const { t } = useTranslation();
-  return (
-    <div className="grid gap-2 pt-1 lg:flex lg:flex-wrap lg:items-center">
-      <Link to="/shop/new" className={buttonVariants()}>
-        {t("res.new")}
-      </Link>
-      <Link to={`/shop/collectors/${encodeURIComponent(rec.collectorPhone)}`} className={buttonVariants({ variant: "outline" })}>
-        {t("res.passport", { name: rec.collectorName })}
-      </Link>
-      <Link to="/shop" className={buttonVariants({ variant: "ghost" })}>
-        {t("res.home")}
-      </Link>
-    </div>
-  );
-}
-
-function Paid({ rec }: { rec: DropoffRec }) {
+function Saw({ d }: { d: Dropoff }) {
   const { t, i18n } = useTranslation();
-  const { num, taka, digits } = useFormat();
-  const { dropoffs } = useMyShop();
-  const lang = i18n.language === "bn" ? "bn" : "en";
-  const kg = rec.status === "paid" && rec.reason === "admin" ? rec.ocr : rec.kg;
-  const discount = rec.reward === "discount";
-  const month = dropoffs.filter((d) => d.collectorPhone === rec.collectorPhone && d.status === "paid").reduce((s, d) => s + d.tk, 0);
-  const counts = D.items.reduce<Partial<Record<ClassKey, number>>>((acc, it) => ({ ...acc, [it.cls]: (acc[it.cls] ?? 0) + 1 }), {});
-  const kgBn = toBanglaDigits(kg.toFixed(2));
-  const sms = discount
-    ? `ফেরো: ${kgBn} কেজি জমা হয়েছে। ${rec.shopName}-এ আপনার ৳${toBanglaDigits(rec.tk)} ছাড় জমা হয়েছে।`
-    : `ফেরো: ${kgBn} কেজি জমা হয়েছে। আপনার বিকাশে ৳${toBanglaDigits(rec.tk)} পাঠানো হয়েছে। এই দোকানে মোট আয়: ৳${toBanglaDigits(month)}।`;
-
-  return (
-    <>
-      <StatusBanner
-        variant="ok"
-        title={discount ? t("res.sentDiscount", { amount: taka(rec.tk), name: rec.collectorName }) : t("res.sent", { amount: taka(rec.tk), name: rec.collectorName })}
-      >
-        {discount ? t("res.discountSub", { shop: rec.shopName, ref: rec.payRef }) : t("res.sentSub", { ref: rec.payRef })}
-        {rec.reason === "admin" && <> · {t("res.approved")}</>}
-      </StatusBanner>
-
-      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
-      <div className="space-y-3.5">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("res.saw")}</CardTitle>
-          <Badge>{rec.id}</Badge>
-        </CardHeader>
-        <MatPhoto boxes variant={rec.photoVariant} className="block w-full overflow-hidden rounded-xl border" />
-        <p className="mt-2 text-sm text-muted-foreground">{t("res.sawSub", { n: digits(D.items.length) })}</p>
-        {!rec.photoKey.startsWith("sample-") && !rec.photoKey.startsWith("seed-") && <p className="mt-1 text-[13px] text-muted-foreground">{t("res.preview")}</p>}
-        <h3 className="mt-3.5 mb-2 text-sm font-bold">{t("res.types")}</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {(Object.keys(counts) as ClassKey[]).map((c) => (
-            <Chip key={c} color={DATA.classes[c].color} label={DATA.classes[c][lang]} value={digits(counts[c] ?? 0)} />
-          ))}
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("res.brands")}</CardTitle>
-          <span className="text-sm text-muted-foreground">{num(kg, 2)} kg</span>
-        </CardHeader>
-        {D.shares.map((s) => {
-          const b = s.brand ? DATA.brands[s.brand] : null;
-          const color = b ? b.color : "#9aa5a0";
-          return (
-            <div key={s.brand ?? "none"} className="grid grid-cols-[1fr_56px_68px] items-center gap-x-2.5 gap-y-1 border-t py-2 text-[15px] first:border-t-0">
-              <div className="flex min-w-0 items-center gap-2">
-                <i className="inline-block size-2.5 shrink-0 rounded-[3px]" style={{ background: color }} />
-                <span>{b ? b.name : t("res.unattributed")}</span>
-              </div>
-              <div className="text-right text-muted-foreground tabular-nums">{num(s.pct, 1)}%</div>
-              <div className="text-right tabular-nums">
-                <b>{num((s.pct / 100) * kg, 2)}</b> kg
-              </div>
-              <div className="col-span-3 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full" style={{ width: `${s.pct}%`, background: color }} />
-              </div>
-            </div>
-          );
-        })}
-      </Card>
-
-      </div>
-
-      <div className="space-y-3.5">
-      <Card>
-        <CardTitle className="mb-2">{t("res.weight")}</CardTitle>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-[15px]">
-          <dt className="text-muted-foreground">{t("res.typed")}</dt>
-          <dd className="text-right font-semibold">{num(rec.kg, 2)} kg</dd>
-          <dt className="text-muted-foreground">{t("res.ocr")}</dt>
-          <dd className="text-right font-semibold">{num(rec.ocr, 2)} kg</dd>
-        </dl>
-        <h3 className="mt-3.5 mb-2 text-sm font-bold">{t("res.cats")}</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {D.byCategory.map((c) => (
-            <Chip key={c.cat} label={c.cat} value={`${num((c.pct / 100) * kg, 2)} kg`} />
-          ))}
-        </div>
-      </Card>
-
-      <Card>
-        <CardTitle className="mb-2">{t("res.checks")}</CardTitle>
-        <Checks items={rec.checks.map(([state, text]) => ({ state, text }))} />
-      </Card>
-
-      <Card>
-        <CardTitle className="mb-2">{t("res.money")}</CardTitle>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-[15px]">
-          <dt className="text-muted-foreground">{t("res.payout", { rate: taka(DATA.rates.pickerPerKg) })}</dt>
-          <dd className="text-right font-semibold">{taka(rec.tk)}</dd>
-          <dt className="text-muted-foreground">{t("res.commission", { rate: taka(DATA.rates.shopPerKg) })}</dt>
-          <dd className="text-right font-semibold">{taka(rec.commission, 2)}</dd>
-        </dl>
-      </Card>
-
-      <Card>
-        <CardTitle className="mb-2">{t("res.sms", { name: rec.collectorName })}</CardTitle>
-        <div className="max-w-[92%] rounded-2xl rounded-bl-sm bg-muted px-3.5 py-3 font-[family-name:var(--font-bangla)] leading-relaxed">{sms}</div>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("res.ledger")}</CardTitle>
-          <Badge variant="success">seq {num(rec.seq)}</Badge>
-        </CardHeader>
-        <div className="font-mono text-xs break-all text-muted-foreground">prev_hash {rec.prev}</div>
-        <div className="mt-1.5 font-mono text-xs break-all">hash {rec.hash}</div>
-      </Card>
-      </div>
-      </div>
-    </>
-  );
-}
-
-function Blocked({ rec }: { rec: DropoffRec }) {
-  const { t } = useTranslation();
   const { digits } = useFormat();
-  const { store } = useMyShop(); // the first use may be at another shop
-  const first = store.dropoffs.find((d) => d.id === rec.dupOf);
-  const time = first ? digits(timeOf(first.at)) : "";
+  const lang = i18n.language === "bn" ? "bn" : "en";
+  const [boxes, setBoxes] = useState(true);
+  const counts = new Map<DetectorClass, number>();
+  for (const { cls } of d.detections) counts.set(cls, (counts.get(cls) ?? 0) + 1);
+  const mat = photoOf(d, "mat");
+  const scale = photoOf(d, "scale");
   return (
-    <>
-      <StatusBanner variant="bad" title={t("blk.title")}>
-        {t("blk.sub", { id: rec.dupOf, time })}
-      </StatusBanner>
-      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
-      <Card>
-        <div className="grid grid-cols-2 gap-2">
-          <figure>
-            <MatPhoto variant={rec.photoVariant} className="block w-full overflow-hidden rounded-xl border" />
-            <figcaption className="mt-1 text-center text-xs text-muted-foreground">{t("blk.this")}</figcaption>
-          </figure>
-          <figure>
-            <MatPhoto variant={first?.photoVariant ?? rec.photoVariant} className="block w-full overflow-hidden rounded-xl border" />
-            <figcaption className="mt-1 text-center text-xs text-muted-foreground">{t("blk.prev", { id: rec.dupOf, time })}</figcaption>
-          </figure>
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("res.saw")}</CardTitle>
+        <Badge>{d.code}</Badge>
+      </CardHeader>
+      {mat && <MatView src={mat.url} detections={boxes ? d.detections : []} />}
+      {d.detections.length > 0 ? (
+        <>
+          <div className="mt-2 flex items-start justify-between gap-3 text-sm text-muted-foreground">
+            <span>{t("res.sawSub", { n: digits(d.detections.length) })}</span>
+            <button type="button" className="shrink-0 font-semibold text-primary" onClick={() => setBoxes((b) => !b)}>
+              {t(boxes ? "res.hideBoxes" : "res.showBoxes")}
+            </button>
+          </div>
+          <h3 className="mt-3.5 mb-2 text-sm font-bold">{t("res.types")}</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {[...counts].map(([c, n]) => (
+              <Chip key={c} colour={CLASSES[c].colour} label={CLASSES[c][lang]} value={digits(n)} />
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">{t(api.mode === "local" ? "res.noServer" : "res.noItems")}</p>
+      )}
+      {scale && (
+        <div className="mt-3.5 max-w-[220px]">
+          <PhotoFigure src={scale.url} caption={t("shop.scale")} />
         </div>
-      </Card>
-      <Card>
-        <CardTitle className="mb-2">{t("blk.why")}</CardTitle>
-        <Checks
-          items={[
-            { state: "bad", text: t("blk.w1") },
-            { state: "bad", text: t("blk.w2", { id: rec.dupOf }) },
-            { state: "warn", text: t("blk.w3") },
-          ]}
-        />
-        <p className="mt-2.5 text-muted-foreground">{t("blk.retry")}</p>
-      </Card>
-      </div>
-      <Link to="/shop/new" className={buttonVariants({ className: "w-full lg:w-auto lg:px-8" })}>
-        {t("blk.new")}
-      </Link>
-    </>
+      )}
+    </Card>
   );
 }
 
-function Held({ rec }: { rec: DropoffRec }) {
-  const { t } = useTranslation();
-  const { num, digits } = useFormat();
-  const mismatch = rec.checks.some(([s, text]) => s === "bad" && text.startsWith("Scale photo"));
-  const overCap = rec.checks.some(([s, text]) => s === "bad" && text.startsWith("Over the daily cap"));
+function Split({ d }: { d: Dropoff }) {
+  const { t, i18n } = useTranslation();
+  const { num } = useFormat();
+  const bn = i18n.language === "bn";
+  const byBrand = new Map<string | null, { pct: number; kg: number; items: number }>();
+  const byCategory = new Map<EprCategory, number>();
+  for (const s of d.shares) {
+    const b = byBrand.get(s.brand ?? null) ?? { pct: 0, kg: 0, items: 0 };
+    byBrand.set(s.brand ?? null, { pct: b.pct + Number(s.share_pct), kg: b.kg + Number(s.kg), items: b.items + s.items });
+    byCategory.set(s.epr_category, (byCategory.get(s.epr_category) ?? 0) + Number(s.kg));
+  }
+  // The biggest first; what nobody is billed for comes last
+  const rows = [...byBrand].sort(([a, x], [b, y]) => Number(a === null) - Number(b === null) || y.kg - x.kg);
   return (
-    <>
-      <StatusBanner variant="warn" title={t("held.title")}>
-        {t("held.sub")}
-      </StatusBanner>
-      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
-      <Card>
-        <div className="grid grid-cols-2 gap-2">
-          <figure>
-            <MatPhoto variant={rec.photoVariant} className="block w-full overflow-hidden rounded-xl border" />
-            <figcaption className="mt-1 text-center text-xs text-muted-foreground">{t("shop.mat")}</figcaption>
-          </figure>
-          <figure>
-            <ScalePhoto kg={rec.ocr} className="block w-full overflow-hidden rounded-xl border" />
-            <figcaption className="mt-1 text-center text-xs text-muted-foreground">{t("shop.scale")}</figcaption>
-          </figure>
+    <Card data-testid="split">
+      <CardHeader>
+        <CardTitle>{t("res.brands")}</CardTitle>
+        <span className="text-sm text-muted-foreground">{num(Number(d.typed_kg), 2)} kg</span>
+      </CardHeader>
+      {rows.map(([brand, { pct, kg }]) => (
+        <div key={brand ?? "none"} className="grid grid-cols-[1fr_56px_68px] items-center gap-x-2.5 gap-y-1 border-t py-2 text-[15px] first-of-type:border-t-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <i className="inline-block size-2.5 shrink-0 rounded-[3px]" style={{ background: brandColour(brand) }} />
+            <span>{brand ? brandName(brand, bn) : t("res.unattributed")}</span>
+          </div>
+          <div className="text-right text-muted-foreground tabular-nums">{num(pct, 1)}%</div>
+          <div className="text-right tabular-nums">
+            <b>{num(kg, 2)}</b> kg
+          </div>
+          <div className="col-span-3 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: brandColour(brand) }} />
+          </div>
         </div>
-      </Card>
-      <Card>
-        <CardTitle className="mb-2">{t("held.why")}</CardTitle>
-        <Checks
-          items={[
-            ...(mismatch ? [{ state: "bad" as const, text: t("held.w1", { typed: num(rec.kg, 2), ocr: num(rec.ocr, 2) }) }] : []),
-            ...(overCap ? [{ state: "bad" as const, text: t("held.w2", { cap: digits(DATA.rates.dailyCapKg) }) }] : []),
-            { state: "warn", text: t("held.w3") },
-          ]}
-        />
-        <p className="mt-2.5 text-muted-foreground">{t("held.next")}</p>
-      </Card>
+      ))}
+      <h3 className="mt-3.5 mb-2 text-sm font-bold">{t("res.cats")}</h3>
+      <div className="flex flex-wrap gap-1.5">
+        {[...byCategory].map(([c, kg]) => (
+          <Chip key={c} colour={CATEGORIES[c].colour} label={CATEGORIES[c][bn ? "bn" : "en"]} value={`${num(kg, 2)} kg`} />
+        ))}
       </div>
-      <Link to="/shop" className={buttonVariants({ className: "w-full lg:w-auto lg:px-8" })}>
-        {t("held.back")}
-      </Link>
-    </>
+    </Card>
   );
 }
 
-function Rejected({ rec }: { rec: DropoffRec }) {
+/** The same words as the server sends (backend: domain/services/sms_templates.py). */
+function smsText(d: Dropoff) {
+  if (d.status === "held") return `ফেরো (${d.code}): আপনার জমাটি যাচাইয়ের জন্য অপেক্ষমাণ আছে। অনুমোদনের পর টাকা পাঠানো হবে।`;
+  if (d.status === "blocked" || d.status === "rejected") return `ফেরো (${d.code}): আপনার জমাটি অনুমোদিত হয়নি। কোনো টাকা পাঠানো হয়নি।`;
+  if (d.status !== "paid" || !d.payout) return null;
+  const kg = toBanglaDigits(Number(d.typed_kg));
+  const taka = toBanglaDigits(Math.round(Number(d.payout.amount_bdt)));
+  return `ফেরো (${d.code}): ${kg} কেজি প্লাস্টিক যাচাই হয়েছে। ${taka} টাকা পাঠানো হয়েছে।${d.payout.simulated ? " [সিমুলেটেড]" : ""}`;
+}
+
+function Money({ d }: { d: Dropoff }) {
   const { t } = useTranslation();
+  const { taka } = useFormat();
+  const shop = useMyShop();
+  const paid = Number(d.payout!.amount_bdt);
   return (
-    <>
-      <StatusBanner variant="bad" title={t("rej.title")}>
-        {t("rej.sub")}
-      </StatusBanner>
-      <Card className="lg:max-w-[560px]">
-        <MatPhoto variant={rec.photoVariant} className="block w-full overflow-hidden rounded-xl border" />
-      </Card>
-      <Actions rec={rec} />
-    </>
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("res.money")}</CardTitle>
+        {d.payout!.simulated && <Badge>{t("res.simulated")}</Badge>}
+      </CardHeader>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-[15px]">
+        <dt className="text-muted-foreground">{t("res.payout", { rate: taka(Math.round(paid / Number(d.typed_kg))) })}</dt>
+        <dd className="text-right font-semibold">{taka(paid)}</dd>
+        <dt className="text-muted-foreground">{t("res.commission", { rate: taka(Number(shop.commission_bdt_per_kg)) })}</dt>
+        <dd className="text-right font-semibold">{taka(Number(d.commission_bdt ?? 0), 2)}</dd>
+      </dl>
+    </Card>
   );
 }
 
 export default function DropoffView() {
-  const { id } = useParams();
-  const { dropoffs } = useMyShop();
-  const rec = dropoffs.find((d) => d.id === id);
-  if (!rec) return <Navigate to="/shop" replace />;
+  const { id = "" } = useParams();
+  const { t } = useTranslation();
+  const { num } = useFormat();
+  const { data: d } = useSuspenseQuery(q.dropoff(id));
+  const sms = smsText(d);
 
   return (
     <Page phone className="space-y-3.5">
-      {rec.status === "paid" && (
-        <>
-          <Paid rec={rec} />
-          <Actions rec={rec} />
-        </>
-      )}
-      {rec.status === "held" && <Held rec={rec} />}
-      {rec.status === "rejected" && (rec.reason === "duplicate" ? <Blocked rec={rec} /> : <Rejected rec={rec} />)}
+      <div data-testid="result" data-status={d.status}>
+        <Banner d={d} />
+      </div>
+      <div className="grid items-start gap-3.5 lg:grid-cols-2 lg:gap-5">
+        <div className="space-y-3.5">
+          <Saw d={d} />
+          {d.shares.length > 0 && <Split d={d} />}
+        </div>
+        <div className="space-y-3.5">
+          {d.decision.reasons.length > 0 && d.status !== "paid" && <Reasons d={d} />}
+          {d.checks.length > 0 && (
+            <Card>
+              <CardTitle className="mb-2">{t("res.checks")}</CardTitle>
+              <Checks items={d.checks} />
+            </Card>
+          )}
+          {d.payout && <Money d={d} />}
+          {sms && (
+            <Card>
+              <CardTitle className="mb-2">{t("res.sms", { name: d.collector.name })}</CardTitle>
+              <div className="max-w-[92%] rounded-2xl rounded-bl-sm bg-muted px-3.5 py-3 font-[family-name:var(--font-bangla)] leading-relaxed">{sms}</div>
+            </Card>
+          )}
+          {d.ledger.length > 0 && (
+            <Card>
+              <CardTitle className="mb-2">{t("res.ledger")}</CardTitle>
+              {d.ledger.map((e) => (
+                <div key={e.seq} className="border-t py-2 first-of-type:border-t-0">
+                  <Badge variant="success">#{num(e.seq)}</Badge> <small>{t(`ledger.${e.event}`)}</small>
+                  <div className="mt-1 font-mono text-xs break-all text-muted-foreground">{e.hash}</div>
+                </div>
+              ))}
+            </Card>
+          )}
+        </div>
+      </div>
+      <div className="grid gap-2 pt-1 lg:flex lg:flex-wrap lg:items-center">
+        <Link to="/shop/new" className={buttonVariants()}>
+          {t("res.new")}
+        </Link>
+        <Link to={`/shop/collectors/${d.collector.id}`} className={buttonVariants({ variant: "outline" })}>
+          {t("res.passport", { name: d.collector.name })}
+        </Link>
+        <Link to="/shop" className={buttonVariants({ variant: "ghost" })}>
+          {t("res.home")}
+        </Link>
+      </div>
     </Page>
   );
 }

@@ -1,78 +1,51 @@
-import { useState } from "react";
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { BadgeCheck, Store } from "lucide-react";
+import { BadgeCheck, Printer, Store } from "lucide-react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { api } from "@/api";
+import { q, startOfMonth, useChange, useErrorText } from "@/api/hooks";
 import { Page, PhoneFrame } from "@/components/layout/Page";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DATA } from "@/data/sample";
 import { useFormat } from "@/lib/format";
-import { normPhone } from "@/lib/hash";
-import { maskPhone, useMyShop } from "./common";
+import { StatusBadge } from "./common";
 
-/* Picker Passport: a collector's verified 30-day income record, built from the ledger.
-   The pilot collector Rokeya also carries her history from before this device's records. */
-
-const PP = DATA.passport;
-const DAY = 86_400_000;
-const dayKey = (d: Date) => d.toDateString();
+/* Picker Passport: a collector's verified 30-day income record, built from the ledger. */
 
 export default function Passport() {
   const { t, i18n } = useTranslation();
-  const { num, taka, digits, bn } = useFormat();
-  const { phone = "" } = useParams();
-  const { store } = useMyShop();
-  const [shared, setShared] = useState(false);
-  const c = store.collectorByPhone(phone);
-  if (!c) return <Navigate to="/shop/collectors" replace />;
+  const { num, taka, digits } = useFormat();
+  const { id = "" } = useParams();
+  const errorText = useErrorText();
+  const { data: p } = useSuspenseQuery(q.passport(id));
+  const { data: month } = useSuspenseQuery(q.dropoffs(startOfMonth(), 500));
+  const stamp = useChange(() => api.stampPassport(id));
 
-  const pilot = normPhone(c.phone) === normPhone(DATA.picker.phoneFull);
-  const name = pilot && bn ? DATA.picker.nameBn : c.name;
   const locale = i18n.language === "bn" ? "bn-BD" : "en-GB";
-  const fmtDay = (d: Date) => d.toLocaleDateString(locale, { day: "numeric", month: "short" });
-  const today = new Date();
-  const paid = store.dropoffs.filter((d) => normPhone(d.collectorPhone) === normPhone(c.phone) && d.status === "paid");
-
-  // 30 days of income, oldest first
-  const series = Array.from({ length: 30 }, (_, i) => {
-    const date = new Date(today.getTime() - (29 - i) * DAY);
-    const mine = paid.filter((d) => dayKey(new Date(d.at)) === dayKey(date));
-    let tk = mine.reduce((s, d) => s + d.tk, 0);
-    let kg = mine.reduce((s, d) => s + d.kg, 0);
-    if (pilot && i < 29) {
-      kg = PP.dailyKg[i];
-      tk = Math.round(kg * DATA.rates.pickerPerKg);
-    }
-    return { day: fmtDay(date), kg, tk };
+  const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
+  // The server tells only the days with a drop-off. The chart shows all of them.
+  const income = new Map(p.daily.map((d) => [d.day, Number(d.income_bdt)]));
+  const series = Array.from({ length: p.days }, (_, i) => {
+    const day = new Date(Date.now() - (p.days - 1 - i) * 86_400_000).toLocaleDateString("en-CA"); // 2026-12-19
+    return { day: fmtDay(day), tk: income.get(day) ?? 0 };
   });
-  const totalTk = series.reduce((s, d) => s + d.tk, 0);
-  const totalKg = series.reduce((s, d) => s + d.kg, 0);
-  const active = series.filter((d) => d.kg > 0).length;
+  const active = p.daily.filter((d) => d.dropoffs_count > 0).length;
   const max = Math.max(...series.map((d) => d.tk));
-
-  const recent = [
-    ...paid.map((d) => ({ key: d.id, date: fmtDay(new Date(d.at)), shop: d.shopName, kg: d.kg, tk: d.tk })),
-    ...(pilot ? PP.recent.slice(1).map((r, i) => ({ key: r.date, date: fmtDay(new Date(today.getTime() - [2, 3, 4, 5][i] * DAY)), shop: r.shop, kg: r.kg, tk: r.tk })) : []),
-  ].slice(0, 6);
-
-  const visits = new Map<string, number>(pilot ? PP.shops.map((s) => [s.name, s.visits]) : []);
-  for (const d of paid) if (!d.photoKey.startsWith("seed-") || !pilot) visits.set(d.shopName, (visits.get(d.shopName) ?? 0) + 1);
-
-  const since = new Date(c.since).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+  const recent = month.filter((d) => d.collector.id === id).slice(0, 6);
+  const since = new Date(p.first_seen_at).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <Page phone>
       <PhoneFrame>
         <div className="flex items-center gap-3">
           <div className="grid size-13 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-emerald-500 text-2xl font-bold text-white">
-            {name.slice(0, 1)}
+            {p.collector_name.slice(0, 1)}
           </div>
           <div className="flex-1">
             <div className="text-xs font-semibold text-muted-foreground">{t("pp.eyebrow")}</div>
-            <h1 className="text-2xl leading-tight font-bold">{name}</h1>
+            <h1 className="text-2xl leading-tight font-bold">{p.collector_name}</h1>
             <small className="text-[13px] text-muted-foreground">
-              {maskPhone(c.phone)} · {t("pp.verified", { date: since })}
+              {p.msisdn_masked} · {t("pp.verified", { date: since })}
             </small>
           </div>
           <BadgeCheck className="size-7 text-primary" />
@@ -82,9 +55,9 @@ export default function Passport() {
         <div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
-            [t("pp.earned"), taka(totalTk)],
-            [t("pp.collected"), `${num(totalKg, 1)} kg`],
-            [t("pp.days"), `${digits(active)}/${digits(30)}`],
+            [t("pp.earned"), taka(Number(p.total_income_bdt))],
+            [t("pp.collected"), `${num(Number(p.total_verified_kg), 1)} kg`],
+            [t("pp.days"), `${digits(active)}/${digits(p.days)}`],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl bg-primary-soft p-2.5">
               <small className="block text-xs text-primary-dark">{label}</small>
@@ -120,9 +93,9 @@ export default function Passport() {
             </ResponsiveContainer>
           </div>
           <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-            <span>{series[0].day}</span>
+            <span>{series[0]?.day}</span>
             <span>
-              {t("pp.today")} · {series[29].day}
+              {t("pp.today")} · {series.at(-1)?.day}
             </span>
           </div>
         </div>
@@ -134,28 +107,28 @@ export default function Passport() {
         {recent.length === 0 && <p className="text-sm text-muted-foreground">{t("pp.empty")}</p>}
         <ul>
           {recent.map((r) => (
-            <li key={r.key} className="flex justify-between gap-3 border-b py-2.5 last:border-b-0">
+            <li key={r.id} className="flex justify-between gap-3 border-b py-2.5 last:border-b-0">
               <div>
-                <strong>{r.shop}</strong>
+                <strong>{r.code}</strong>
                 <small className="block text-[13px] text-muted-foreground">
-                  {r.date} · {num(r.kg, 1)} kg
+                  {fmtDay(r.received_at)} · {num(Number(r.typed_kg), 2)} kg
                 </small>
               </div>
               <div className="flex flex-col items-end gap-0.5">
-                <b>{taka(r.tk)}</b>
-                <Badge variant="success">{t("pp.paid")}</Badge>
+                {r.payout_bdt && <b>{taka(Number(r.payout_bdt))}</b>}
+                <StatusBadge status={r.status} />
               </div>
             </li>
           ))}
         </ul>
 
-        {visits.size > 0 && (
+        {p.shops_used.length > 0 && (
           <>
             <h2 className="mt-5 mb-2 font-bold">{t("pp.shops")}</h2>
             <div className="flex flex-wrap gap-1.5">
-              {[...visits].map(([shop, n]) => (
-                <span key={shop} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold">
-                  <Store className="size-3.5 text-primary" /> {shop} <b>{t("pp.visits", { n: digits(n) })}</b>
+              {p.shops_used.map((s) => (
+                <span key={s.shop_id} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold">
+                  <Store className="size-3.5 text-primary" /> {s.shop_name} <b>{t("pp.visits", { n: digits(s.dropoffs_count) })}</b>
                 </span>
               ))}
             </div>
@@ -164,10 +137,21 @@ export default function Passport() {
 
         <div className="mt-5 rounded-xl bg-muted p-3 text-sm">
           <p className="mb-3">{t("pp.proof")}</p>
-          <Button className="w-full" onClick={() => setShared(true)}>
-            {t("pp.share")}
-          </Button>
-          {shared && <p className="mt-2 text-[13px] text-primary-dark">{t("pp.shared")}</p>}
+          {stamp.data ? (
+            <>
+              <p className="mb-3 text-[13px] break-all text-primary-dark" data-testid="stamp">
+                {t(stamp.data.ok ? "pp.stamped" : "pp.stampBad", { seq: digits(stamp.data.seq) })} <span className="font-mono">{stamp.data.hash}</span>
+              </p>
+              <Button className="w-full print:hidden" onClick={() => window.print()}>
+                <Printer /> {t("pp.print")}
+              </Button>
+            </>
+          ) : (
+            <Button className="w-full print:hidden" onClick={() => stamp.mutate(undefined)} disabled={stamp.isPending}>
+              {t("pp.share")}
+            </Button>
+          )}
+          {stamp.error && <p className="mt-2 text-sm font-semibold text-danger">{errorText(stamp.error)}</p>}
         </div>
         <p className="mt-3 text-center text-xs text-muted-foreground">{t("pp.privacy")}</p>
         </div>

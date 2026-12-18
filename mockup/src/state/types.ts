@@ -1,4 +1,4 @@
-import type { CheckState } from "@/components/Checks";
+export type CheckState = "ok" | "warn" | "bad";
 
 export type Role = "shopkeeper" | "brand" | "admin";
 export type Reward = "bkash" | "discount";

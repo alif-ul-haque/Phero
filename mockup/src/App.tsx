@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router";
 import { AdminArea, BrandArea, ShopArea } from "@/components/layout/Areas";
 import { PublicShell } from "@/components/layout/PublicShell";
@@ -15,7 +16,7 @@ import RegisterCollector from "@/pages/shop/RegisterCollector";
 import Earnings from "@/pages/shop/Earnings";
 import { AuthProvider, RequireRole } from "@/state/auth";
 import { DropoffProvider } from "@/state/dropoff";
-import { StoreProvider } from "@/state/store";
+import { queryClient } from "@/api/hooks";
 
 // Chart- and map-heavy screens load on demand so the shop app stays light on cheap phones
 const Passport = lazy(() => import("@/pages/shop/Passport"));
@@ -32,8 +33,8 @@ const SharedAudit = lazy(() => import("@/pages/SharedAudit"));
 
 export default function App() {
   return (
-    <AuthProvider>
-      <StoreProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
         <DropoffProvider>
           <Routes>
             <Route element={<PublicShell />}>
@@ -51,7 +52,7 @@ export default function App() {
                   <Route path="dropoffs/:id" element={<DropoffView />} />
                   <Route path="collectors" element={<Collectors />} />
                   <Route path="collectors/new" element={<RegisterCollector />} />
-                  <Route path="collectors/:phone" element={<Passport />} />
+                  <Route path="collectors/:id" element={<Passport />} />
                   <Route path="earnings" element={<Earnings />} />
                 </Route>
               </Route>
@@ -80,7 +81,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </DropoffProvider>
-      </StoreProvider>
-    </AuthProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
