@@ -91,6 +91,7 @@ EXPECTED_ALL_OPERATIONS: set[tuple[str, str]] = {
     ("get", "/api/v1/audit/{token}/dropoffs/{dropoff_id}"),
     # Meta (FR-OPS-05)
     ("get", "/api/v1/meta/models"),
+    ("get", "/api/v1/meta/latency"),
 }
 
 _PUBLIC_OPERATIONS: set[tuple[str, str]] = {

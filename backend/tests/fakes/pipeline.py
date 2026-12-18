@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from phero.application.ports.pipeline import AgentStepRecord
+from phero.application.ports.pipeline import AgentStepRecord, NodeLatency
 from phero.application.ports.uow import UnitOfWork
 from phero.domain.values import DropoffStatus, Taka
 
@@ -82,6 +82,20 @@ class FakeAgentTelemetryRepository:
         after_id: int = 0,
     ) -> list[AgentStepRecord]:
         return [s for s in self._steps.get(dropoff_id, []) if s.id > after_id]
+
+    async def latency_by_node(self, *, graph: str, since: datetime) -> list[NodeLatency]:
+        times: dict[str, list[int]] = {}
+        for steps in self._steps.values():
+            for step in steps:
+                if step.started_at >= since:
+                    times.setdefault(step.node, []).append(step.duration_ms)
+
+        def share(node: str, percent: int) -> int:
+            ordered = sorted(times[node])
+            return ordered[-(-percent * len(ordered) // 100) - 1]
+
+        rows = [NodeLatency(n, len(t), share(n, 50), share(n, 95)) for n, t in times.items()]
+        return sorted(rows, key=lambda row: (-row.median_ms, row.node))
 
 
 class FakeRunLock:

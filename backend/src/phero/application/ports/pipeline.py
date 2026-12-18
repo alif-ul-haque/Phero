@@ -46,6 +46,16 @@ class AgentStepRecord:
     summary: dict[str, Any]
 
 
+@dataclass(frozen=True, slots=True)
+class NodeLatency:
+    """How long one agent step takes, over many runs (NFR-OBS-01)."""
+
+    node: str
+    runs: int
+    median_ms: int
+    p95_ms: int
+
+
 class AgentRunRecorder(Protocol):
     """Writes `agent_runs` and `agent_steps` while an agent works (FR-OPS-02)."""
 
@@ -91,3 +101,7 @@ class AgentTelemetryRepository(Protocol):
         *,
         after_id: int = 0,
     ) -> list[AgentStepRecord]: ...
+
+    async def latency_by_node(self, *, graph: str, since: datetime) -> list[NodeLatency]:
+        """The slowest step first."""
+        ...
