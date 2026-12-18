@@ -205,6 +205,107 @@ We looked at 270 sachets from the public photos and wrote down the brand that a 
 - Rules against wrong names: short names need a second word ("SUN" was read on a dirty ZISUN pack), and a name must be 90% the same (Kurmure and Kurkure are two brands). A product name is no proof either: two companies sell "Lexus" biscuits.
 - The packs were labelled by one reader (Claude, from the photos). `eval/ocr_lexicon.csv` was written with these packs in view, so a real lexicon may fit less well.
 
+## Recognise brands by their look (ML-04)
+
+From `ml/`, with the training environment (`.venv`, needs a graphics card for a fast run):
+
+```bash
+export PYTHONPATH=src
+python -m phero_ml.train_brand test                 # cross test, about 25 minutes on an Arc B580
+python -m phero_ml.train_brand test --no-clean      # the same without the clean product photos
+python -m phero_ml.train_brand final                # train on everything, for the app
+python -m phero_ml.export_brand runs/brand/final.pt --scores reports/ML-04/cross_efficientnet_v2_s.json
+../backend/.venv/Scripts/python eval/eval_brand.py  # model and text reader together, as in the app
+```
+
+The reader reads names (ML-05). The brand model knows a pack by its colours and logo, also when the name is crumpled, dirty or written in Bangla. It looks at one sachet that the detector found and says one of 8 brands or `other`.
+
+**Data.** Two kinds of photos, tested separately:
+
+| | Photos | With one of our 8 brands | Source |
+|---|---|---|---|
+| `street` | 3,436 sachets in 1,180 packs | 752 | Sachets that the detector data marks in the public photos, dirty and crumpled ([configs/brand_packs.csv](configs/brand_packs.csv)) |
+| `clean` | 136 | 136 | Product photos from [Open Food Facts](https://world.openfoodfacts.org) ([configs/brand_photos.csv](configs/brand_photos.csv)), downloaded on the first run |
+
+| Brand | `street` photos (packs) | `clean` photos |
+|---|---|---|
+| `bombay_sweets` | 283 (106) | 6 |
+| `pran` | 140 (72) | 42 |
+| `lays` | 94 (41) | 47 |
+| `ruchi` | 68 (40) | 8 |
+| `detos` | 44 (20) | 0 |
+| `kurmure` | 42 (20) | 2 |
+| `olympic` | 42 (24) | 3 |
+| `kurkure` | 39 (16) | 28 |
+| `other` | 2,684 | 0 |
+
+`other` holds every other sachet, also Poppers, Fresh and Rin, which have too few packs to learn. 97 more sachets are marked `unsure` and are never used.
+
+**Rules.**
+
+1. **Packs, not photos.** Photos of the same pack, or taken in the same moment, get one pack number. A pack is never in training and in test at once.
+2. **Cross test.** 752 branded photos are too few for one fixed test part. The cross test trains five models; each one is tested on the fifth of the packs that it never saw. So every pack is tested once, by a model that did not learn from it.
+3. **Never mirrored.** Logos are not mirrored in real life. Training turns the packs by any angle, squeezes them a little, and puts them on new backgrounds where MobileSAM found the outline (as for the artificial mats).
+4. **Honest confidence.** The raw confidence is too sure of itself. A temperature, learned on the cross test, corrects it (Guo et al., 2017). We report ECE, the average gap between confidence and the real share of right answers. Every report also holds the points of a reliability diagram (`reliability`, before and after) for a figure.
+5. **When unsure, say nothing.** The app takes the answer only at a confidence of at least `BRAND_CONF_MIN` (0.70). Below that the text reader tries, and then the pack stays unknown.
+
+**Results** ([cross_efficientnet_v2_s.json](reports/ML-04/cross_efficientnet_v2_s.json)), EfficientNetV2-S, the model in the app:
+
+| | `street` | `clean` |
+|---|---|---|
+| Branded photos | 752 | 136 |
+| Right brand (top-1) | 84.8% | 90.4% |
+| Macro-F1 over the 8 brands | 0.843 | 0.801 |
+| ECE, before → after the temperature | 0.062 → 0.008 | 0.084 → 0.034 |
+| At 0.70: named right / named wrong / left unknown | 619 / 4 / 129 | 119 / 0 / 17 |
+| At 0.70: `other` sachets given a brand | 55 of 2,684 | none in this set |
+| Share of branded photos named, at 95% right names | 77.0% (confidence ≥ 0.89) | 90.4% |
+
+The weak point is `other`: 55 sachets of other makers got one of our brands at 0.70. With the 4 wrong brands this makes 59 wrong names next to 619 right ones (91.3% right). Most of them were called Bombay Sweets (25) or Pran (21). Mix-ups between two of our brands are rare: by the top answer, only 7 of the 752 branded photos got another of our 8 brands (`confusion` in the report). Most mistakes are between a brand and `other`; Olympic is the weakest, with 21 of 42 called `other`.
+
+| Brand | `street` photos | Named right at 0.70 |
+|---|---|---|
+| `bombay_sweets` | 283 | 246 |
+| `kurkure` | 39 | 36 |
+| `lays` | 94 | 88 |
+| `ruchi` | 68 | 63 |
+| `detos` | 44 | 33 |
+| `kurmure` | 42 | 31 |
+| `pran` | 140 | 103 |
+| `olympic` | 42 | 19 |
+
+**Which model, and do clean photos help?** The same recipe and the same packs in every run:
+
+| Model | Learns from | `street` top-1 | Macro-F1 | Named at 95% right | `clean` top-1 | Report |
+|---|---|---|---|---|---|---|
+| EfficientNet-B0 | `street` only | 82.1% | 0.797 | 71.4% | 44.9% | [B0, street only](reports/ML-04/cross_efficientnet_b0_street_only.json) |
+| EfficientNet-B0 | both | 81.1% | 0.772 | 69.0% | 88.2% | [B0](reports/ML-04/cross_efficientnet_b0.json) |
+| **EfficientNetV2-S** | both | **84.8%** | **0.843** | **77.0%** | 90.4% | [V2-S](reports/ML-04/cross_efficientnet_v2_s.json) |
+| ConvNeXt-Tiny | both | 84.2% | 0.830 | 75.9% | 91.2% | [ConvNeXt](reports/ML-04/cross_convnext_tiny.json) |
+
+- The clean photos do not help on street photos (82.1% → 81.1%), but without them the model fails on clean packs (44.9%). New, flat packs are what a shop may also see, so we keep them.
+- V2-S and ConvNeXt-Tiny are about equal. In a quick test on a CPU (2 threads, groups of 16, not saved), V2-S needed about 37 ms per pack and ConvNeXt-Tiny 66 ms, so the app uses V2-S.
+
+**With the text reader** ([with_reader.json](reports/ML-04/with_reader.json)). The app asks the model first. The reader (ML-05) then tries the sachets that the model left unknown. Here the model's answers come from the cross test, and the reader is the real one of the app:
+
+| Street photos, at 0.70 | Named right (of 752) | Wrong brand | `other` sachets given a brand | Names that are right |
+|---|---|---|---|---|
+| Brand model | 619 (82.3%) | 4 | 55 | 91.3% |
+| Text reader alone | 57 (7.6%) | 0 | 2 | 96.6% |
+| **Both, as in the app** | **623 (82.8%)** | 4 | 57 | 91.1% |
+
+The reader adds only 4 packs, all Olympic. It reads many Kurmure and Bombay Sweets names too, but the model already knows these packs. Still useful: the reader needs no training, so a new brand with a clear name can be read before the model knows it.
+
+**Speed.** The app file is 80.6 MB. One pack takes 32 ms on a CPU (median, 2 threads, groups of 16, [export.json](reports/ML-04/export.json)). Through the app code, a photo with 40 sachets took 1.4 seconds (quick test, not saved).
+
+**Limits.**
+
+- **The labels are by one reader (Claude), from the photos.** After the first cross test we looked again at the photos where model and label disagreed, and corrected the labels that were wrong; most of them were our own misses (backs of Detos packs, Olympic and Pran products with another name). This check was led by the model's answers, so the result may be a little too friendly. Known misses that we left: 2 Detos backs are still labelled `other`.
+- **No mat photo, no shop.** These are street, beach and table photos. The target of AI-02 (top-1 of at least 90% on packs from shops that the model never saw) is not tested.
+- Only 8 brands, with 16 to 106 packs each. A new brand needs new photos and a new training.
+- `bombay_sweets` has the most packs, so the model guesses it too often for green packs.
+- Clean photos of Olympic (3), Kurmure (2) and Detos (0) are too few to say anything.
+
 ## Read the scale display (ML-07)
 
 ```bash
@@ -212,6 +313,30 @@ python eval/eval_scale.py   # from ml/, backend environment, about a minute
 ```
 
 The reader uses the same two text models as the brand reader. We have no photos of real scales, so this draws 400 displays with block digits and compares them with a right and with a wrong typed weight ([reports/ML-07/scale.json](reports/ML-07/scale.json)). It shows that the rules are careful. **It does not show how well a real scale is read.** The rules are explained in the [AI README](../backend/src/phero/infrastructure/ai/README.md#the-scale-photo).
+
+## Find a pile that is sent twice (E4, part)
+
+```bash
+python eval/eval_phash.py   # from ml/, backend environment, under 2 minutes
+```
+
+A collector could photograph the same pile again, or at another shop, and be paid twice. The app straightens the mat, removes its colour and takes a 64-bit fingerprint (pHash) of the items only. A small distance to an earlier pile blocks the drop-off (≤ `PHASH_BLOCK_MAX`, 6) or holds it for a person (≤ `PHASH_HOLD_MAX`, 12). The fingerprint is the code of the app; the photos are **drawn mats** as in stage 2 of the detector, with items of the public test photos. 4 shops with their own mat, 50 piles each ([reports/E4/phash.json](reports/E4/phash.json)):
+
+| Photo | Compared | Blocked (≤ 6) | Blocked or held (≤ 12) | Median distance |
+|---|---|---|---|---|
+| A new pile at the same shop (honest) | 187 | 0% | 2.7% | 20 |
+| The same pile photographed again | 183 | 83.6% | **95.6%** | 4 |
+| The same items spread out again | 177 | 0% | 3.4% | 18 |
+
+| Limit | 6 | 8 | 10 | 12 | 14 | 16 |
+|---|---|---|---|---|---|---|
+| Same pile again, found | 83.6% | 90.2% | 95.1% | 95.6% | 96.2% | 97.3% |
+| Honest piles held | 0% | 0% | 0.5% | 2.7% | 5.9% | 15.0% |
+
+- **A pile that is spread out again is not found.** The fingerprint compares the picture, not the items. This needs other checks: the daily cap, the weight check and the anomaly score.
+- 13 honest piles (and 10 sent again) covered less than 5% of the mat. The app does not compare such piles, because one or two items look alike too easily: it asks for another photo and then holds the drop-off for a person. Our drawn piles are often very small, so the real share may be lower.
+- The drawn camera often cuts off a corner of the mat, as it was made for the detector. We take the photo again until the mat is found, at most 10 times. 3 photos still showed no mat: an item lay on a corner marker.
+- Drawn mats are not real photos. The planted set with real photos (40 cases, QA-03) is still needed before the limits are changed.
 
 ## Test the EPR assistant (E6, AG-08)
 

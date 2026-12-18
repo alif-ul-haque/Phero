@@ -226,11 +226,12 @@ We changed the labels of these datasets to our six classes, removed repeated pho
 
 | Dataset | Use | Licence |
 |---|---|---|
-| [PlasticVision-BD](https://doi.org/10.17632/wsxmhf8sgv.3) (Rahman et al.) | Plastic detector training, and the single-dataset baseline | CC BY 4.0 |
-| [CoxPWD 2025](https://doi.org/10.17632/bdzg4tjy63.3) (T. H. S. Tamim et al.) | Plastic detector training | CC BY 4.0 |
-| [UGV-NBWASTE](https://doi.org/10.17632/fv28xxn4f3.3) (Islam et al.) | Plastic detector training, medicine strips and styrofoam as items to ignore | CC BY 4.0 |
+| [PlasticVision-BD](https://doi.org/10.17632/wsxmhf8sgv.3) (Rahman et al.) | Plastic detector training, and the single-dataset baseline; sachets for the brand model | CC BY 4.0 |
+| [CoxPWD 2025](https://doi.org/10.17632/bdzg4tjy63.3) (T. H. S. Tamim et al.) | Plastic detector training; sachets for the brand model | CC BY 4.0 |
+| [UGV-NBWASTE](https://doi.org/10.17632/fv28xxn4f3.3) (Islam et al.) | Plastic detector training, medicine strips and styrofoam as items to ignore; sachets for the brand model | CC BY 4.0 |
 | [BWISD](https://doi.org/10.17632/9s7tbyg9h2.1) (Chowdhury et al.) | Shopping bags; glass and paper as items to ignore | CC BY 4.0 |
 | [TACO](http://tacodataset.org) ([Proença and Simões](https://arxiv.org/abs/2003.06975)) | Only to test the detector, never for training | Labels CC BY 4.0; photos CC BY 4.0 or the licence in the label file, some from [OpenLitterMap](https://openlittermap.com) under the ODbL |
+| [Open Food Facts](https://world.openfoodfacts.org) | 136 clean product photos for the brand model ([list](ml/configs/brand_photos.csv)) | Photos CC BY-SA 3.0, database ODbL |
 | Phero-Sachet-BD (ours) | Planned: brand classifier. We will publish it under CC BY 4.0 after the event. | |
 
 Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10879810/) (no boxes, 7 GB).
@@ -287,9 +288,12 @@ Only the scripts in `ml/` use these. They are installed separately and are not p
 | Name | Use | Licence |
 |---|---|---|
 | [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/), with its weights trained on [COCO](https://cocodataset.org) | Plastic detector | AGPL-3.0 |
+| [EfficientNetV2-S](https://docs.pytorch.org/vision/stable/models/efficientnetv2.html) ([Tan and Le](https://arxiv.org/abs/2104.00298)), torchvision weights trained on ImageNet | Brand model | BSD-3-Clause |
+| [EfficientNet-B0](https://docs.pytorch.org/vision/stable/models/efficientnet.html) ([Tan and Le](https://arxiv.org/abs/1905.11946)) and [ConvNeXt-Tiny](https://docs.pytorch.org/vision/stable/models/convnext.html) ([Liu et al.](https://arxiv.org/abs/2201.03545)), torchvision weights trained on ImageNet | Compared with EfficientNetV2-S for the brand model. Not part of the app | BSD-3-Clause |
+| [DINOv2](https://github.com/facebookresearch/dinov2) (Meta) | Found packs that look alike while we sorted the photos by brand. Not part of the app | Apache-2.0 |
 | [MobileSAM](https://github.com/ChaoningZhang/MobileSAM) | Cut single items out of the public photos, for artificial mat photos | Apache-2.0 |
 | [PyTorch](https://pytorch.org), torchvision | Training | BSD-3-Clause |
-| [ONNX](https://onnx.ai), [OnnxSlim](https://github.com/inisis/OnnxSlim) | Turn the trained detector into the file that the app loads | Apache-2.0, MIT |
+| [ONNX](https://onnx.ai), [OnnxSlim](https://github.com/inisis/OnnxSlim) | Turn the trained models into the files that the app loads | Apache-2.0, MIT |
 | [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) | Free graphics cards for the training | Service |
 
 We drew the mockup illustrations (the mat photo, the scale display and the logo) as SVG by hand. None of them is a photo or an AI-generated image.
@@ -303,7 +307,7 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 | Claude Code (Anthropic) | Helped write the React mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
-**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), and the EPR assistant with its test questions. It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`).
+**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), and the EPR assistant with its test questions. It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`), and sorted the sachet photos by brand (`ml/configs/brand_packs.csv`).
 
 **AI inside the app.** The EPR assistant can use a language model (Gemini or Qwen2.5) to write answers and the summary of the EPR report. Every number and citation is checked before anyone sees it. No language model decides about money, kilograms or payouts.
 
