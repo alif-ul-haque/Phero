@@ -39,6 +39,18 @@ SEED_NAMESPACE = UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 _BASE_TIME = datetime(2026, 12, 12, 6, 0, 0, tzinfo=UTC)
 _PAYOUT_PER_KG = Decimal("12")
 _COMMISSION_PER_KG = Decimal("3")
+# The brands that the brand model can name (ML-04). "pran" is in the first list as a bottle.
+# PROVISIONAL weight: the typical sachet of ml/configs/labelmap.yaml, not weighed yet (DATA-01).
+_SNACK_WEIGHT_G = Decimal("3.00")
+_SNACK_BRANDS = (
+    ("bombay_sweets", "Bombay Sweets", "বোম্বে সুইটস", "#15803D"),
+    ("detos", "Detos", "ডেটোস", "#B91C1C"),
+    ("kurkure", "Kurkure", "কুরকুরে", "#C2410C"),
+    ("kurmure", "Kurmure", "কুড়মুড়ে", "#A21CAF"),
+    ("lays", "Lay's", "লেইস", "#CA8A04"),
+    ("olympic", "Olympic", "অলিম্পিক", "#1E40AF"),
+    ("ruchi", "Ruchi", "রুচি", "#4D7C0F"),
+)
 
 
 def _seed_uuid(key: str) -> UUID:
@@ -244,9 +256,38 @@ def build_seed_plan(*, historical_dropoffs: int = 5000) -> SeedPlan:
             }
         )
 
+    # The history below keeps to the first brands, so loading the seed again changes no old record.
+    history_skus = list(skus)
+    for key, name_en, name_bn, color in _SNACK_BRANDS:
+        brands.append(
+            {
+                "id": _seed_uuid(f"brand:{key}"),
+                "company_id": company_id,
+                "key": key,
+                "name_en": name_en,
+                "name_bn": name_bn,
+                "color": color,
+                "created_at": _BASE_TIME,
+            }
+        )
+    for key, name in [*((key, name) for key, name, _, _ in _SNACK_BRANDS), ("pran", "Pran")]:
+        skus.append(
+            {
+                "id": _seed_uuid(f"sku:{key}:snack"),
+                "brand_id": _seed_uuid(f"brand:{key}"),
+                "name": f"{name} snack packet",
+                "pack_type": "multilayer",
+                "epr_category": "flexible",
+                "unit_weight_g": _SNACK_WEIGHT_G,
+                "detector_class": "sachet_packet",
+                "created_at": _BASE_TIME,
+            }
+        )
+
+    # Made-up tonnages, chosen so that the seeded history is part of the way to the 15% target.
     obligation_targets = [
-        ("rigid", Decimal("10000.000")),
-        ("flexible", Decimal("20000.000")),
+        ("rigid", Decimal("100000.000")),
+        ("flexible", Decimal("200000.000")),
         ("eps", Decimal("500.000")),
         ("single_use", Decimal("1000.000")),
         ("other", Decimal("500.000")),
@@ -498,7 +539,7 @@ def build_seed_plan(*, historical_dropoffs: int = 5000) -> SeedPlan:
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         ts = _BASE_TIME - timedelta(hours=rng.randint(1, 24 * 120))
-        sku = skus[idx % len(skus)]
+        sku = history_skus[idx % len(history_skus)]
 
         dropoffs.append(
             {

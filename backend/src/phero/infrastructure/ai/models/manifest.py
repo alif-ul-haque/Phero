@@ -38,7 +38,7 @@ def resolve_manifest_path(manifest_setting: str) -> Path | None:
     candidate = Path(manifest_setting)
     if candidate.is_file():
         return candidate
-    for base in (Path("/app"), Path(__file__).resolve().parents[5]):
+    for base in (Path("/app"), *Path(__file__).resolve().parents):
         joined = base / manifest_setting
         if joined.is_file():
             return joined

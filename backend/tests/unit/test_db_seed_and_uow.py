@@ -11,6 +11,18 @@ from phero.application.ports.uow import UnitOfWork
 from phero.infrastructure.db.seed import build_seed_plan
 from phero.infrastructure.db.uow import SqlAlchemyUnitOfWork
 
+# The names that brand-v1 can give (ml/models/brand.md).
+BRAND_MODEL_KEYS = (
+    "bombay_sweets",
+    "detos",
+    "kurkure",
+    "kurmure",
+    "lays",
+    "olympic",
+    "pran",
+    "ruchi",
+)
+
 
 def test_sqlalchemy_uow_conforms_to_protocol_and_guards_unentered_access() -> None:
     factory: async_sessionmaker[AsyncSession] = async_sessionmaker()
@@ -52,3 +64,21 @@ def test_seed_plan_matches_buildplan_counts_and_uses_decimal() -> None:
     # Deterministic IDs guarantee idempotent re-seeding.
     assert [s["id"] for s in plan_a.shops] == [s["id"] for s in plan_b.shops]
     assert [d["id"] for d in plan_a.dropoffs] == [d["id"] for d in plan_b.dropoffs]
+
+
+def test_every_brand_of_the_model_is_in_the_seed_with_a_sachet() -> None:
+    plan = build_seed_plan(historical_dropoffs=50)
+    by_key = {b["key"]: b["id"] for b in plan.brands}
+    with_sachet = {s["brand_id"] for s in plan.skus if s["detector_class"] == "sachet_packet"}
+    for key in BRAND_MODEL_KEYS:
+        assert by_key[key] in with_sachet
+    assert len(by_key) == len(plan.brands)
+
+
+def test_new_brands_do_not_change_the_old_history() -> None:
+    """Seeding a running database again must not add a second share to an old drop-off."""
+    plan = build_seed_plan(historical_dropoffs=50)
+    by_id = {b["id"]: b["key"] for b in plan.brands}
+    used = [by_id[s["brand_id"]] for s in plan.dropoff_shares]
+    assert used[:10] == [b["key"] for b in plan.brands[:10]]
+    assert set(used) == set(used[:10])
