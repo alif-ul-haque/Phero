@@ -192,6 +192,7 @@ class Container:
     clock: Callable[[], datetime] = _utc_now
     sse_poll_interval_s: float = 0.25
     sse_max_polls: int = 120
+    local_files: LocalDiskStorage | None = None
     _engine: AsyncEngine | None = None
     _agent: DropoffAgentExecutor | None = None
     is_started: bool = False
@@ -283,7 +284,8 @@ class Container:
             resolved_storage: ObjectStorage = storage
         elif settings.app_env in ("test", "offline") or not settings.s3_endpoint:
             resolved_storage = LocalDiskStorage(
-                root_dir=Path(tempfile.gettempdir()) / "phero-photos"
+                root_dir=Path(tempfile.gettempdir()) / "phero-photos",
+                secret=settings.jwt_secret,
             )
         else:
             resolved_storage = S3ObjectStorage(
@@ -382,6 +384,9 @@ class Container:
             clock=clock,
             sse_poll_interval_s=sse_poll_interval_s,
             sse_max_polls=sse_max_polls,
+            local_files=(
+                resolved_storage if isinstance(resolved_storage, LocalDiskStorage) else None
+            ),
             _engine=engine,
         )
         # The agent saves its memory in PostgreSQL, so containers built on fakes keep the stub.
