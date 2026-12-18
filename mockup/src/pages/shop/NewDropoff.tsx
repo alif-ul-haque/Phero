@@ -197,7 +197,7 @@ export default function NewDropoff() {
               onChange={(p) => update({ phone: p })}
             />
             {known && (
-              <small className="mt-1 flex items-center gap-1 text-[13px] text-primary-dark">
+              <small data-testid="known-collector" className="mt-1 flex items-center gap-1 text-[13px] text-primary-dark">
                 <Check className="size-3.5" /> {t("shop.found", { name: known.name })}
               </small>
             )}

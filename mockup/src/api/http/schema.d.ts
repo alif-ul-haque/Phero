@@ -472,6 +472,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/routes/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan Pickup Route
+         * @description Plan a capacitated van pickup route and EoL destinations per stream (FR-PICK-02/03).
+         */
+        post: operations["plan_pickup_route_api_v1_admin_routes_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pickup Routes
+         * @description List planned, in-progress, and completed pickup routes.
+         */
+        get: operations["list_pickup_routes_api_v1_admin_routes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pickups/{pickup_id}/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect Pickup
+         * @description Mark a stop collected, reset shop bin to 0 kg, and log PICKUP_COLLECTED (FR-PICK-04).
+         */
+        post: operations["collect_pickup_api_v1_admin_pickups__pickup_id__collect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pickups/{pickup_id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deliver Pickup
+         * @description Mark a collected stop delivered to EoL facility and log BATCH_DELIVERED (FR-PICK-04).
+         */
+        post: operations["deliver_pickup_api_v1_admin_pickups__pickup_id__deliver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ledger": {
         parameters: {
             query?: never;
@@ -728,6 +808,26 @@ export interface paths {
          * @description Public read-only batch evidence view for auditors (photos, GPS, checks, hashes).
          */
         get: operations["get_audit_dropoff_api_v1_audit__token__dropoffs__dropoff_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meta/latency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Latency
+         * @description Median and p95 of every step of the drop-off agent, the slowest first.
+         */
+        get: operations["agent_latency_api_v1_meta_latency_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1473,6 +1573,11 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /**
          * ImageKind
          * @enum {string}
@@ -1486,6 +1591,15 @@ export interface components {
             value?: unknown;
             /** Threshold */
             threshold?: unknown;
+        };
+        /** LatencyResponse */
+        LatencyResponse: {
+            /** Graph */
+            graph: string;
+            /** Days */
+            days: number;
+            /** Nodes */
+            nodes: components["schemas"]["NodeLatencyResponse"][];
         };
         /** LedgerEntryResponse */
         LedgerEntryResponse: {
@@ -1617,6 +1731,17 @@ export interface components {
             collected_kg: string;
             /** Dropoffs Count */
             dropoffs_count: number;
+        };
+        /** NodeLatencyResponse */
+        NodeLatencyResponse: {
+            /** Node */
+            node: string;
+            /** Runs */
+            runs: number;
+            /** Median Ms */
+            median_ms: number;
+            /** P95 Ms */
+            p95_ms: number;
         };
         /** OtpRequest */
         OtpRequest: {
@@ -1823,6 +1948,114 @@ export interface components {
              */
             generated_at: string;
         };
+        /** PickupCollectRequest */
+        PickupCollectRequest: {
+            /** Collected Kg */
+            collected_kg: number | string;
+        };
+        /** PickupCustodyResponse */
+        PickupCustodyResponse: {
+            pickup: components["schemas"]["PickupStopItem"];
+            /** Ledger Seq */
+            ledger_seq: number;
+            /** Ledger Hash */
+            ledger_hash: string;
+            /** Route Completed */
+            route_completed: boolean;
+        };
+        /** PickupDeliverRequest */
+        PickupDeliverRequest: {
+            /**
+             * Destination Id
+             * Format: uuid
+             */
+            destination_id: string;
+            epr_category: components["schemas"]["EprCategory"];
+        };
+        /** PickupRouteListResponse */
+        PickupRouteListResponse: {
+            /** Items */
+            items: components["schemas"]["PickupRouteResponse"][];
+        };
+        /** PickupRouteResponse */
+        PickupRouteResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Name */
+            vehicle_name: string;
+            /** Status */
+            status: string;
+            /**
+             * Planned At
+             * Format: date-time
+             */
+            planned_at: string;
+            /** Solver */
+            solver: string;
+            /** Solve Ms */
+            solve_ms: number;
+            /**
+             * Distance Km
+             * @example 2.800
+             */
+            distance_km: string;
+            /** Stream Destinations */
+            stream_destinations: components["schemas"]["StreamDestinationItem"][];
+            /** Pickups */
+            pickups: components["schemas"]["PickupStopItem"][];
+        };
+        /** PickupStopItem */
+        PickupStopItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Route Id
+             * Format: uuid
+             */
+            route_id: string;
+            /**
+             * Shop Id
+             * Format: uuid
+             */
+            shop_id: string;
+            /** Shop Code */
+            shop_code: string;
+            /** Shop Name */
+            shop_name: string;
+            /** Thana */
+            thana: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Stop Order */
+            stop_order: number;
+            /**
+             * Planned Kg
+             * @example 2.800
+             */
+            planned_kg: string;
+            /** Collected Kg */
+            collected_kg?: string | null;
+            /** Destination Id */
+            destination_id?: string | null;
+            epr_category?: components["schemas"]["EprCategory"] | null;
+            /** Picked At */
+            picked_at?: string | null;
+            /** Delivered At */
+            delivered_at?: string | null;
+        };
         /**
          * ProblemDetail
          * @description RFC 9457 application/problem+json error envelope.
@@ -1892,6 +2125,13 @@ export interface components {
          * @enum {string}
          */
         RewardType: "bkash" | "discount";
+        /** RoutePlanRequest */
+        RoutePlanRequest: {
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+            /** Shop Ids */
+            shop_ids?: string[] | null;
+        };
         /** ShareLinkCreateRequest */
         ShareLinkCreateRequest: {
             /**
@@ -2153,6 +2393,28 @@ export interface components {
             kg: string;
             destination_kind: components["schemas"]["DestinationKind"];
         };
+        /** StreamDestinationItem */
+        StreamDestinationItem: {
+            pack_type: components["schemas"]["PackType"];
+            /**
+             * Destination Id
+             * Format: uuid
+             */
+            destination_id: string;
+            /** Destination Name */
+            destination_name: string;
+            destination_kind: components["schemas"]["DestinationKind"];
+            /**
+             * Distance Km
+             * @example 2.800
+             */
+            distance_km: string;
+            /**
+             * Price Bdt Per Kg
+             * @example 2.800
+             */
+            price_bdt_per_kg: string;
+        };
         /** ThanaBreakdownItem */
         ThanaBreakdownItem: {
             /** Thana */
@@ -2206,6 +2468,19 @@ export interface components {
          * @enum {string}
          */
         UserRole: "shopkeeper" | "brand" | "admin";
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
     };
     responses: never;
     parameters: never;
@@ -3951,6 +4226,304 @@ export interface operations {
             };
         };
     };
+    plan_pickup_route_api_v1_admin_routes_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RoutePlanRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupRouteResponse"];
+                };
+            };
+            /** @description Authentication required or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Forbidden (wrong role or shop not approved) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Resource not found or belongs to another tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_pickup_routes_api_v1_admin_routes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupRouteListResponse"];
+                };
+            };
+            /** @description Authentication required or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Forbidden (wrong role or shop not approved) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Resource not found or belongs to another tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    collect_pickup_api_v1_admin_pickups__pickup_id__collect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pickup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupCollectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupCustodyResponse"];
+                };
+            };
+            /** @description Authentication required or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Forbidden (wrong role or shop not approved) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Resource not found or belongs to another tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    deliver_pickup_api_v1_admin_pickups__pickup_id__deliver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pickup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupDeliverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupCustodyResponse"];
+                };
+            };
+            /** @description Authentication required or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Forbidden (wrong role or shop not approved) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Resource not found or belongs to another tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     list_ledger_entries_api_v1_ledger_get: {
         parameters: {
             query?: {
@@ -4974,6 +5547,57 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    agent_latency_api_v1_meta_latency_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LatencyResponse"];
+                };
+            };
+            /** @description Authentication required or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Forbidden (wrong role or shop not approved) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

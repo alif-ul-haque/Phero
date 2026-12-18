@@ -2,11 +2,11 @@ import { Link } from "react-router";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Download, FileText, Link2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
+import { CircleMarker, Popup } from "react-leaflet";
 import { api, type PartnerShop } from "@/api";
 import { q, useErrorText } from "@/api/hooks";
 import { AskEpr } from "@/components/AskEpr";
+import { CityMap } from "@/components/CityMap";
 import { Page } from "@/components/layout/Page";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,8 +14,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Progress } from "@/components/ui/progress";
 import { download } from "@/lib/download";
 import { fmt, weight } from "@/lib/format";
-import { CATEGORIES, yearElapsed, yearName } from "@/lib/plastic";
-import { BrandPage, PACKS, useBrandData } from "./common";
+import { CATEGORIES, PACKS, yearElapsed, yearName } from "@/lib/plastic";
+import { BrandPage, useBrandData } from "./common";
 
 /* Brand / PRO dashboard (English, B2B). */
 
@@ -32,11 +32,7 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub: string 
 function ShopMap({ shops }: { shops: PartnerShop[] }) {
   const most = Math.max(...shops.map((s) => Number(s.collected_kg)), 1);
   return (
-    <MapContainer bounds={shops.map((s) => [s.lat, s.lng] as [number, number])} boundsOptions={{ padding: [30, 30] }} scrollWheelZoom={false} className="z-0 h-80 overflow-hidden rounded-[10px] border">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+    <CityMap points={shops}>
       {shops.map((s) => (
         <CircleMarker
           key={s.id}
@@ -53,7 +49,7 @@ function ShopMap({ shops }: { shops: PartnerShop[] }) {
           </Popup>
         </CircleMarker>
       ))}
-    </MapContainer>
+    </CityMap>
   );
 }
 

@@ -1,9 +1,10 @@
 import type { components } from "./schema";
 import { isAgentStep } from "@/lib/agent";
+import { CATEGORY_OF } from "@/lib/plastic";
 import { randomPassword } from "@/lib/hash";
 import type {
   AdminOverview, Answer, Audit, Bin, BrandProgress, Collector, Dropoff, DropoffStatus, DropoffSummary, LedgerCheck, PartnerShop, Passport,
-  PheroApi, Photo, Session, ShareLink, Shop, SkuRow, TrendPoint,
+  PickupRoute,  PheroApi, Photo, Session, ShareLink, Shop, SkuRow, TrendPoint,
 } from "../port";
 import { absolute, events, get, post, send } from "./client";
 
@@ -128,6 +129,16 @@ export const httpApi: PheroApi = {
     await send(`/admin/reviews/${id}`, { method: "POST", json: { decision: approve ? "approve" : "reject", note } });
   },
   bins: async () => (await get<{ items: Bin[] }>("/admin/bins")).items,
+  routes: async () => (await get<{ items: PickupRoute[] }>("/admin/routes")).items,
+  async planRoute() {
+    await post("/admin/routes/plan", { json: {} });
+  },
+  async collectStop(id, kg) {
+    await post(`/admin/pickups/${id}/collect`, { json: { collected_kg: kg } });
+  },
+  async deliverStop(id, to) {
+    await post(`/admin/pickups/${id}/deliver`, { json: { destination_id: to.destination_id, epr_category: CATEGORY_OF[to.pack_type] } });
+  },
   async createBrand({ company, contact, email }) {
     const password = randomPassword();
     const made = await post<Schemas["CompanyResponse"]>("/admin/companies", { json: { name: company, kind: "brand_owner" } });

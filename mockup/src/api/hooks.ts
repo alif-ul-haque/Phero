@@ -7,7 +7,10 @@ import { api, ApiError, type DropoffStatus } from ".";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
+    // Without internet the library would wait for ever. But the server may run on this computer.
+    mutations: { networkMode: "always" },
     queries: {
+      networkMode: "always",
       staleTime: 2000,
       // A refusal of the server stays a refusal. Only a lost connection is worth a second try.
       retry: (failures, error) => failures < 2 && (!(error instanceof ApiError) || error.status === 0),
@@ -38,7 +41,7 @@ export const q = {
   shops: () => queryOptions({ queryKey: ["shops"], queryFn: () => api.shops(), refetchInterval: 10_000 }),
   reviews: () => queryOptions({ queryKey: ["reviews"], queryFn: () => api.reviews(), refetchInterval: 5000 }),
   bins: () => queryOptions({ queryKey: ["bins"], queryFn: () => api.bins() }),
-  booked: () => queryOptions({ queryKey: ["booked"], queryFn: async () => (await api.local?.booked()) ?? [] }),
+  routes: () => queryOptions({ queryKey: ["routes"], queryFn: () => api.routes() }),
 
   progress: () => queryOptions({ queryKey: ["progress"], queryFn: () => api.progress(), refetchInterval: 10_000 }),
   trend: () => queryOptions({ queryKey: ["trend"], queryFn: () => api.trend() }),

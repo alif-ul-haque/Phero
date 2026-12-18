@@ -8,8 +8,8 @@ import { Cite } from "@/components/Cite";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { download } from "@/lib/download";
 import { fmt, weight } from "@/lib/format";
-import { CATEGORIES, yearElapsed, yearName } from "@/lib/plastic";
-import { BrandPage, PACKS, useBrandData } from "./common";
+import { CATEGORIES, PACKS, yearElapsed, yearName } from "@/lib/plastic";
+import { BrandPage, useBrandData } from "./common";
 
 /* EPR report: the document a brand or PRO files. The server makes the PDF; this page shows the same numbers. */
 
