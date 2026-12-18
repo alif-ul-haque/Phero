@@ -1,8 +1,10 @@
-"""Names the brand of each item by reading its pack (ML-05, FR-BRD-02).
+"""Names the brand of each item (FR-BRD-01, FR-BRD-02).
+
+`BrandSteps` asks the trained brand model first (ML-04). Items that it is not sure about go to
+`OcrBrandRecognizer`, which reads the text on the pack (ML-05).
 
 Reading is slow, so there is a time limit for each photo. The largest items are read first, and
-what is left when the time is over stays "unknown". The trained brand model (ML-04) will go first
-and leave only its unsure items to this step.
+what is left when the time is over stays "unknown".
 """
 
 from __future__ import annotations
@@ -15,14 +17,24 @@ from typing import TYPE_CHECKING, Protocol
 
 import cv2
 import numpy as np
+import structlog
 
-from phero.application.ports.ml import Box, BrandPrediction, BrandResult, Detection, ImageRef
+from phero.application.ports.ml import (
+    Box,
+    BrandPrediction,
+    BrandRecognizer,
+    BrandResult,
+    Detection,
+    ImageRef,
+)
 from phero.application.ports.storage import ObjectStorage
 from phero.domain.model.verification import BrandSource
 from phero.infrastructure.ai.tools.brand_names import Spelling, find_brand
 
 if TYPE_CHECKING:  # The model library loads only when the model is there.
     from phero.infrastructure.ai.models.ocr import TextReader
+
+_logger = structlog.get_logger(__name__)
 
 UNKNOWN = BrandPrediction(brand_id=None, conf=0.0, source=BrandSource.UNKNOWN)
 # Smaller items have no readable text.
@@ -38,6 +50,36 @@ class OcrLimits:
 
 class BrandNames(Protocol):
     async def load(self) -> list[Spelling]: ...
+
+
+class BrandSteps:
+    """Asks several recognisers in turn. Each one gets only what the ones before left unknown."""
+
+    def __init__(self, steps: Sequence[BrandRecognizer]) -> None:
+        self._steps = tuple(steps)
+
+    async def recognize(self, image: ImageRef, items: Sequence[Detection]) -> BrandResult:
+        predictions = [UNKNOWN] * len(items)
+        versions: list[str] = []
+        failure: Exception | None = None
+        for step in self._steps:
+            left = [i for i, found in enumerate(predictions) if found.brand_id is None]
+            if not left:
+                break
+            try:
+                result = await step.recognize(image, [items[i] for i in left])
+                answers = list(zip(left, result.predictions, strict=True))
+            except Exception as exc:
+                # The next step may still know the brand.
+                _logger.warning("brand_step_failed", step=type(step).__name__, error=str(exc))
+                failure = exc
+                continue
+            versions.append(result.model_version)
+            for index, prediction in answers:
+                predictions[index] = prediction
+        if failure and not versions:
+            raise failure
+        return BrandResult(tuple(predictions), "+".join(versions))
 
 
 class OcrBrandRecognizer:

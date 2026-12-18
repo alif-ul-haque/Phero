@@ -79,11 +79,54 @@ def open_brand_recognizer(
     storage: ObjectStorage,
     session_factory: async_sessionmaker[AsyncSession],
 ) -> BrandRecognizer:
-    """Reads brand names from packs. Without its files, the weight is credited to no brand."""
+    """The brand model first, then reading the pack. Without both, no brand is credited."""
+    steps = [
+        step
+        for step in (
+            _open_brand_model(settings, storage, session_factory),
+            _open_brand_reader(settings, storage, session_factory),
+        )
+        if step is not None
+    ]
+    if not steps:
+        return BrandRecognizerNotReady()
+    from phero.infrastructure.ai.tools.brands import BrandSteps
+
+    return BrandSteps(steps)
+
+
+def _open_brand_model(
+    settings: Settings,
+    storage: ObjectStorage,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> BrandRecognizer | None:
+    file = Path(settings.models_dir) / settings.brand_model / "model.onnx"
+    if not file.is_file():
+        _logger.warning("brand_model_missing", file=str(file))
+        return None
+    from phero.infrastructure.ai.models.brand import OnnxBrandClassifier, open_brand_model
+    from phero.infrastructure.ai.tools.brand_names import SqlBrandIds
+
+    try:
+        model = open_brand_model(file, threads=settings.ort_num_threads)
+    except Exception as exc:
+        _logger.error("brand_model_broken", file=str(file), error=str(exc))
+        return None
+    _logger.info("brand_model_ready", version=model.version, classes=list(model.classes))
+    return OnnxBrandClassifier(
+        storage, model, SqlBrandIds(session_factory), conf_min=float(settings.brand_conf_min)
+    )
+
+
+def _open_brand_reader(
+    settings: Settings,
+    storage: ObjectStorage,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> BrandRecognizer | None:
     folder = Path(settings.models_dir) / settings.ocr_model
     if not (folder / "det.onnx").is_file() or not (folder / "rec.onnx").is_file():
         _logger.warning("brand_ocr_missing", folder=str(folder))
-        return BrandRecognizerNotReady()
+        return None
     from phero.infrastructure.ai.tools.brand_names import SqlBrandNames, read_lexicon
     from phero.infrastructure.ai.tools.brands import OcrBrandRecognizer, OcrLimits
 
@@ -92,7 +135,7 @@ def open_brand_recognizer(
         lexicon = read_lexicon(Path(settings.brand_lexicon_file))
     except Exception as exc:
         _logger.error("brand_ocr_broken", folder=str(folder), error=str(exc))
-        return BrandRecognizerNotReady()
+        return None
     _logger.info("brand_ocr_ready", version=reader.version, lexicon_brands=len(lexicon))
     return OcrBrandRecognizer(
         storage,

@@ -130,3 +130,16 @@ class SqlBrandNames:
                 brand.id, [brand.name_en, brand.name_bn, *self._lexicon.get(brand.key, [])]
             )
         ]
+
+
+class SqlBrandIds:
+    """The brands in the database by key, for the brand model."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def load(self) -> dict[str, UUID]:
+        """Read for every drop-off, so a new brand counts at once."""
+        async with self._session_factory() as session:
+            brands = (await session.execute(select(BrandOrm.key, BrandOrm.id))).all()
+        return {brand.key: brand.id for brand in brands}
