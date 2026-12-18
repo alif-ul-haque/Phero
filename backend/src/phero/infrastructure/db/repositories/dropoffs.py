@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +29,8 @@ from phero.infrastructure.db.orm import (
     ReviewOrm,
     ShopOrm,
 )
+
+_CODE_LOCK_SQL = text("SELECT pg_advisory_xact_lock(hashtext('phero_dropoff_code'))")
 
 
 def _to_record(row: DropoffOrm) -> DropoffRecord:
@@ -201,6 +203,8 @@ class SqlAlchemyDropoffRepository:
         )
 
     async def next_code(self) -> str:
+        # Until the commit, the next drop-off waits here. Otherwise two get the same number (E5).
+        await self._session.execute(_CODE_LOCK_SQL)
         count = (await self._session.execute(select(func.count(DropoffOrm.id)))).scalar_one()
         return f"D-{count + 1044:04d}"
 
