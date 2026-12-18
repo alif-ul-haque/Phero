@@ -20,7 +20,11 @@ from phero.application.ports.auth import (
 from phero.application.ports.brand_queries import BrandQueryRepository
 from phero.application.ports.dropoff_queries import DropoffQueryRepository
 from phero.application.ports.integrity_queries import IntegrityQueryRepository
-from phero.application.ports.logistics import LogisticsQueryRepository
+from phero.application.ports.logistics import (
+    LogisticsQueryRepository,
+    PickupRepository,
+    RouteSolver,
+)
 from phero.application.ports.network import (
     CollectorRepository,
     CompanyRepository,
@@ -78,6 +82,12 @@ from phero.application.use_cases.passport import (
     GetShareablePickerPassport,
 )
 from phero.application.use_cases.payouts import ExecutePayout
+from phero.application.use_cases.pickups import (
+    CollectPickup,
+    DeliverPickup,
+    ListPickupRoutes,
+    PlanPickupRoute,
+)
 from phero.application.use_cases.reviews import (
     ListHeldReviews,
     ReviewDropoff,
@@ -126,7 +136,10 @@ from phero.infrastructure.db.repositories.integrity import SqlAlchemyIntegrityHi
 from phero.infrastructure.db.repositories.integrity_queries import (
     SqlAlchemyIntegrityQueryRepository,
 )
-from phero.infrastructure.db.repositories.logistics import SqlAlchemyLogisticsQueryRepository
+from phero.infrastructure.db.repositories.logistics import (
+    SqlAlchemyLogisticsQueryRepository,
+    SqlAlchemyPickupRepository,
+)
 from phero.infrastructure.db.repositories.network import (
     SqlAlchemyCollectorRepository,
     SqlAlchemyCompanyRepository,
@@ -139,6 +152,7 @@ from phero.infrastructure.db.run_lock import PostgresRunLock
 from phero.infrastructure.db.session import create_engine, create_session_factory
 from phero.infrastructure.db.uow import SqlAlchemyUnitOfWork
 from phero.infrastructure.logging import configure_logging
+from phero.infrastructure.logistics import CapacitatedRouteSolver
 from phero.infrastructure.payout import (
     BkashSandboxPayoutProvider,
     CompositePayoutProvider,
@@ -172,6 +186,8 @@ class Container:
     passport_query_repo: PassportQueryRepository
     share_link_repo: ShareLinkRepository
     logistics_query_repo: LogisticsQueryRepository
+    pickup_repo: PickupRepository
+    route_solver: RouteSolver
     integrity_query_repo: IntegrityQueryRepository
     uow_factory: Callable[[], UnitOfWork]
     telemetry_repo: AgentTelemetryRepository
@@ -212,6 +228,8 @@ class Container:
         passport_query_repo: PassportQueryRepository | None = None,
         share_link_repo: ShareLinkRepository | None = None,
         logistics_query_repo: LogisticsQueryRepository | None = None,
+        pickup_repo: PickupRepository | None = None,
+        route_solver: RouteSolver | None = None,
         integrity_query_repo: IntegrityQueryRepository | None = None,
         uow_factory: Callable[[], UnitOfWork] | None = None,
         telemetry_repo: AgentTelemetryRepository | None = None,
@@ -263,6 +281,7 @@ class Container:
         resolved_logistics_query_repo = logistics_query_repo or SqlAlchemyLogisticsQueryRepository(
             _get_session_factory()
         )
+        resolved_pickup_repo = pickup_repo or SqlAlchemyPickupRepository(_get_session_factory())
         resolved_integrity_query_repo = integrity_query_repo or SqlAlchemyIntegrityQueryRepository(
             _get_session_factory()
         )
@@ -361,6 +380,8 @@ class Container:
             passport_query_repo=resolved_passport_query_repo,
             share_link_repo=resolved_share_link_repo,
             logistics_query_repo=resolved_logistics_query_repo,
+            pickup_repo=resolved_pickup_repo,
+            route_solver=route_solver or CapacitatedRouteSolver(),
             integrity_query_repo=resolved_integrity_query_repo,
             uow_factory=resolved_uow_factory,
             telemetry_repo=resolved_telemetry_repo,
@@ -702,5 +723,31 @@ class Container:
     def get_bin_forecasts_use_case(self) -> GetBinForecasts:
         return GetBinForecasts(
             logistics_query_repo=self.logistics_query_repo,
+            clock=self.clock,
+        )
+
+    # Pickup & EoL routing use cases (BE-16)
+    def plan_pickup_route_use_case(self) -> PlanPickupRoute:
+        return PlanPickupRoute(
+            logistics_query_repo=self.logistics_query_repo,
+            pickup_repo=self.pickup_repo,
+            route_solver=self.route_solver,
+            clock=self.clock,
+        )
+
+    def list_pickup_routes_use_case(self) -> ListPickupRoutes:
+        return ListPickupRoutes(pickup_repo=self.pickup_repo)
+
+    def collect_pickup_use_case(self) -> CollectPickup:
+        return CollectPickup(
+            pickup_repo=self.pickup_repo,
+            uow_factory=self.uow_factory,
+            clock=self.clock,
+        )
+
+    def deliver_pickup_use_case(self) -> DeliverPickup:
+        return DeliverPickup(
+            pickup_repo=self.pickup_repo,
+            uow_factory=self.uow_factory,
             clock=self.clock,
         )
