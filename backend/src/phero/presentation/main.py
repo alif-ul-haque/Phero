@@ -16,6 +16,22 @@ from phero.presentation.api.health import router as health_router
 from phero.presentation.api.v1 import router as v1_router
 from phero.presentation.errors import register_exception_handlers
 
+OPENAPI_TAGS: list[dict[str, str]] = [
+    {"name": "health", "description": "Liveness (/healthz) and readiness (/readyz) probes."},
+    {"name": "auth", "description": "Shopkeeper OTP login, Argon2 email login, JWT, and /me."},
+    {"name": "shops", "description": "Partner mudi shop onboarding and self-profile."},
+    {"name": "collectors", "description": "Collector lookup, registration, and Picker Passport."},
+    {"name": "dropoffs", "description": "Drop-off upload, SSE agent stream, reads, and retakes."},
+    {
+        "name": "admin",
+        "description": "Operations overview, reviews, bins, pickup routes, accounts.",
+    },
+    {"name": "ledger", "description": "Append-only hash-chained ledger browse and public verify."},
+    {"name": "brand", "description": "Brand EPR progress, PDF/CSV reports, Q&A, and share links."},
+    {"name": "audit", "description": "Public read-only auditor views via hashed share links."},
+    {"name": "meta", "description": "Active ONNX model versions, checksums, and runtime info."},
+]
+
 
 def create_app(
     *,
@@ -39,8 +55,12 @@ def create_app(
 
     application = FastAPI(
         title="Phero API",
-        version="0.1.0",
-        description="Verification-first multi-agent EPR plastic collection API",
+        version="1.0.0",
+        description=(
+            "Verification-first multi-agent EPR plastic collection API "
+            "(Bangladesh 2026 EPR Guideline, S.R.O. No. 293-Act/2026)."
+        ),
+        openapi_tags=OPENAPI_TAGS,
         lifespan=lifespan,
     )
 
