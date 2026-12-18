@@ -34,6 +34,7 @@ __pycache__/
 htmlcov/
 .env
 .backups/
+.demo/
 
 
 # Training runs and model weights (see ml/README.md)

@@ -5,14 +5,22 @@
 > ### 🌐 Live demo: **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**
 > Everything in this guide works on the live site, in any browser, with nothing to install. Running it locally ([section 1](#1-run-it-locally)) is optional.
 
-This folder holds the Phero web app for Round 1 of Aethermind 2026. It is a **React 19 + TypeScript** app built with **Vite**, styled with **Tailwind CSS** and **shadcn/ui-style** components, with **React Router**, **i18next** (English and Bangla), **Recharts** and **react-leaflet**.
+This folder holds the Phero web app. It is a **React 19 + TypeScript** app built with **Vite**, styled with **Tailwind CSS** and **shadcn/ui-style** components, with **React Router**, **TanStack Query**, **i18next** (English and Bangla), **Recharts** and **react-leaflet**. The folder is still called `mockup` from Round 1.
 
-There is no backend yet. Under the rulebook (§5.3), backend, database and AI/ML code may only be written from 11 Dec 2026, 12:00 PM. Until then, accounts, drop-offs and the ledger are kept in the browser's local storage, so all roles share the same records on one device. One-time codes and SMS are shown on screen, and no real money moves. Every shop, person and company in the pilot data is fictional.
+**The app has two modes**
+
+| | With the server (`api`) | In the browser only (`local`) |
+|---|---|---|
+| Data | In the Phero database, the same on every device | In this browser's local storage |
+| Photos | The AI models look at every photo | The demo pictures show results that the models gave before. Your own photos get no AI result. |
+| Use it for | The real demo | Looking around without a server; the fallback |
+
+`VITE_DATA_MODE=api` or `local` picks the mode. Without it, the app uses the server when `VITE_API_URL` is set, and the browser otherwise. In both modes payouts are simulated, and one-time codes and SMS are shown on screen.
 
 **Contents**
 
 1. [Run it locally](#1-run-it-locally)
-2. [Test accounts and pilot data](#2-test-accounts-and-pilot-data)
+2. [Test accounts and sample data](#2-test-accounts-and-sample-data)
 3. [Screen map](#3-screen-map)
 4. [The welcome page](#4-the-welcome-page)
 5. [Sign up (register a shop)](#5-sign-up-register-a-shop)
@@ -59,6 +67,18 @@ All commands work from the repository root or from inside `mockup/`.
 
 Stop the server with **Ctrl + C** in the terminal.
 
+This starts the browser-only mode. To start the whole demo with the database and the AI models, run `bash infra/scripts/demo_local.sh` from the repository root: see the [main README](../README.md#everything-on-one-computer-without-docker). To use an API that runs already:
+
+```bash
+VITE_API_URL=http://localhost:8000 npm run dev
+```
+
+| For developers | Command (in `mockup/`) |
+|---|---|
+| Make the API types again after the API changed (the API must run) | `npm run gen:api` |
+| Record the results of the demo pictures again for the browser-only mode (the API must run) | `npm run record:demo` |
+| Compare the agent step and reason names with the backend | `npm run check:agent` |
+
 ### Open it on your phone (same Wi-Fi)
 
 The shop app is designed for a phone. To try the camera:
@@ -68,7 +88,7 @@ cd mockup
 npx vite --host
 ```
 
-Vite prints a **Network** address such as `http://192.168.0.12:5173`. Open it on a phone on the same Wi-Fi. **Take photo** then opens the phone camera. Photos stay on the phone.
+Vite prints a **Network** address such as `http://192.168.0.12:5173`. Open it on a phone on the same Wi-Fi. **Take photo** then opens the phone camera. In this mode the photos stay on the phone. Phone browsers give the location only on `https` pages, so use the hosted site to test the location check.
 
 ### Offline
 
@@ -76,7 +96,7 @@ Fonts and all libraries are bundled, so after `npm install` the app works withou
 
 ---
 
-## 2. Test accounts and pilot data
+## 2. Test accounts and sample data
 
 These accounts are also listed under **Pilot test accounts** on the login page, below the form. Click an account: the app opens its tab and fills in the phone number, or the email and password. Then click **Send code** (shopkeeper) or **Log in** (brand, admin).
 
@@ -86,17 +106,15 @@ These accounts are also listed under **Pilot test accounts** on the login page, 
 | Brand / PRO: Shonali Consumer Products Ltd. | Email `brand@shonali.example`, password `shonali2026` | `/brand` |
 | Admin: Phero operations | Email `admin@phero.example`, password `phero-admin` | `/admin` |
 
-The pilot data also includes:
+Useful collectors at Jamal Store: Rokeya `01712-344521`, Shefali `01819-552310`.
 
-| What | Details |
-|---|---|
-| Other approved shops | Bismillah Store `01711-000012`, Ma Babar Doa Store `01711-000013`, Shapla Store `01711-000015`, Rahman General Store `01711-000016`, New Bhai Bhai Store `01711-000017`, Nabil Mudi Dokan `01711-000018`, Ruposhi Store `01711-000019`, Al-Amin Store `01711-000020`, Kona Store `01711-000021` |
-| Shops waiting for approval | Moyna Store `01811-220022`, Taj General Store `01911-330023` |
-| Collectors at Jamal Store | Rokeya `01712-344521`, Shefali `01819-552310`, Amena `01923-118876` (prefers shop discount) |
-| Other collectors | Karim `01556-704412` (Shapla Store), Hasan `01633-908871` (Bismillah Store) |
-| Ledger | Four drop-offs from today, D-1040 to D-1043: two paid, one held for review (D-1041) and one rejected as a duplicate photo |
+The browser-only mode also has two shops that wait for approval (Moyna Store and Taj General Store) and a few earlier drop-offs. The server has more history, so that the brand dashboard shows several months. All of it is made up.
 
-To start again from this data, log in as admin and click **Reset pilot data on this device** at the bottom of the Overview page.
+To start again:
+
+- **Browser only:** log in as admin and click **Reset pilot data on this device** at the bottom of the Overview page.
+- **Demo on one computer:** stop it with Ctrl + C, then run `bash infra/scripts/demo_local.sh reset`.
+- **Docker:** `make demo-reset`.
 
 ---
 
@@ -159,11 +177,11 @@ Only **shopkeepers** sign up. Brand and PRO accounts are created by the admin, a
    - **Use my current location** (optional): the browser asks for permission. If you refuse, the centre of the thana is used. Every drop-off is checked against this location.
    - Tick **I have room for a 50 L collection bin**.
    - Tick **I agree to the shop terms…**
-3. Click **Send verification code**.
+3. Click **Send application**.
    - If a field is missing or a box is unticked: *Fill in every field and tick both boxes.*
    - If the number is already registered: *This number is already registered. Log in instead.*
 4. An SMS notification slides in at the top of the screen: *Phero: your login code is 123456…* (the code changes each time). **Tap the notification** to fill in the code, or type it into the box.
-5. Click **Verify and send application**.
+5. Click **Verify and log in**.
 6. You are now logged in as that shop. The home page shows **Application received** with three steps (application sent → admin review and visit → bin and mat delivered) and the details you entered. The other tabs (**New drop-off**, **Collectors**, **Earnings**) bring you back to this page until the shop is approved.
 7. An admin approves the shop: see [Admin → Shops](#shops). After that, the shop's home page shows the full shop app. Log out and back in, or simply reload, if it is still open.
 
@@ -194,7 +212,7 @@ The page has three tabs: **Shopkeeper**, **Brand / PRO** and **Admin**. Below th
 ### Brand / PRO and Admin: email and password
 
 1. Select the **Brand / PRO** or **Admin** tab.
-2. Type the **Email** and **Password** (see [test accounts](#2-test-accounts-and-pilot-data)) and click **Log in**.
+2. Type the **Email** and **Password** (see [test accounts](#2-test-accounts-and-sample-data)) and click **Log in**.
    - *Email or password is wrong.* means no account matches.
 3. A brand lands on the **Dashboard** (`/brand`); an admin lands on the **Overview** (`/admin`).
 
@@ -217,7 +235,7 @@ These two bars are the phone layout. On a computer (a window 1024 px wide or mor
 - **New drop-off**: the big green card opens the drop-off form.
 - **Today**: number of drop-offs, kg collected and your commission
 - A yellow notice if any of today's drop-offs are waiting for admin review
-- **Collection bin**: how full the shop's 50 L bin is, and whether a pickup van is booked
+- **Collection bin**: how full the shop's bin is
 - **Today's drop-offs**: tap any row to open that drop-off.
 
 ### New drop-off (`/shop/new`)
@@ -225,22 +243,30 @@ These two bars are the phone layout. On a computer (a window 1024 px wide or mor
 1. **Collector's phone number**: click the field to see the list of **Registered collectors** at your shop (name and number). Click a collector to fill in their number; you can also use the arrow keys and Enter. Typing digits narrows the list. For a collector who is not in the list, type their full 11-digit number.
    - A registered collector shows *Found: Rokeya · bKash ready*. Their preferred reward is selected for you.
    - An unknown number opens a yellow box, **New collector: register them with this drop-off**. Enter the **Collector's name** and, if it differs from the phone number, the **bKash number for payouts**. The collector is registered when you submit.
-2. **Photo of the items on the Phero mat**: either **Take photo** (opens the camera on a phone, or a file picker on a computer), or tap the small **1** or **2** button next to *Sample photo* to use a built-in photo. **Retake** replaces the photo.
-3. **Photo of the scale display**: **Take photo**, or the **1** button next to *Sample photo*. The sample scale reads 2.79 kg and fills the weight with **2.80** if it is empty.
-4. **Weight shown on the scale**: the kg you read on the scale.
-5. Check the location line, which shows how far you are from the shop.
-6. **Pay the collector by**: **bKash** or **Shop discount**.
-7. Click **Check and pay**. If something is missing: *Add both photos and the weight first.*
+2. The photos and the weight. There are two ways:
+   - **Demo pictures:** tap one picture. It fills in both photos and the weight, and uses the shop's own location.
+   - **Your own photos:** **Take photo** of the mat with all four corners, then of the scale display. Type the kg that you read on the scale.
+3. Tick **Everything in the bag is on the mat** only if that is true. The weight is then also compared with the items in the photo.
+4. **Pay the collector by**: **bKash** or **Shop discount**.
+5. Click **Check and pay**. If something is missing: *Add both photos and the weight first.*
 
-The next screen shows the seven agent steps (photo quality, detection, brands, weight split, fraud check, payout and SMS, ledger). The app then opens the drop-off page with one of three results:
+The next screen shows the steps of the agent while they happen. Then the drop-off page opens with the result:
 
-| Result | When | What you see | Buttons |
-|---|---|---|---|
-| **Paid** | The photo is new, the typed weight is within ±5% of the scale photo, and the collector is under 15 kg today | Amount sent; detected items and plastic types; brand share and kg per brand; weight check; integrity checks; payout and your commission; the Bangla SMS sent to the collector; the ledger entry and hashes | **New drop-off**, **Open (name)'s Passport**, **Back to home** |
-| **Blocked: this photo was used before** | The mat photo matches an earlier drop-off | This photo next to the earlier one, and why it was blocked. No money is sent. | **Take a new photo** |
-| **Held for review** | The typed weight is more than 5% away from the scale photo, or the collector goes over 15 kg today | Both photos and the reasons. No money moves until an admin decides. | **Back to home** |
+| Result | When | What happens |
+|---|---|---|
+| **Paid** | All checks pass | The collector gets the money and an SMS. The page shows the items found on the photo, the brand shares, all checks, your commission and the ledger entry. |
+| **Held for review** | For example: the typed weight is more than 5% away from the scale photo, the phone is too far from the shop, or the collector is over 15 kg or 5 drop-offs today | No money moves until an admin decides. |
+| **Blocked** | The same photo or the same pile was used before | No money is sent. |
+| **Take the mat photo again** | The photo is blurred or dark, or the mat is not fully in the photo | The weight and the collector are kept; only a new photo is needed. After two retakes a person looks at it. |
 
-Example: register a new collector, tap sample **2** for the mat and sample **1** for the scale, then change the weight to **25**. The drop-off is held for review.
+| Demo picture | Shows |
+|---|---|
+| **Pile 1** to **Pile 8** | A normal drop-off that is paid |
+| **Same pile again** | Pile 1 photographed a second time: blocked. Send Pile 1 first. |
+| **Wrong weight** | The scale shows 2.90 kg, but 5.20 kg is typed: held |
+| **Blurred photo** | Asks for a new photo; tap **Sharp photo** there |
+
+Every pile works once. After that it is a duplicate, also for another collector. Reset the data to use it again.
 
 Once an admin approves a held drop-off, its page shows it as paid, *Approved after admin review*. If the admin rejects it, the page shows *Rejected after review*.
 
@@ -260,40 +286,40 @@ Once an admin approves a held drop-off, its page shows it as paid, *Approved aft
 
 **Picker Passport** (`/shop/collectors/<phone>`)
 
-The collector's 30-day record: earnings, kg, active days, an income chart, recent drop-offs and the shops they use. **Share with an NGO (with their consent)** creates a read-only share link.
+The collector's 30-day record: earnings, kg, active days, an income chart and recent drop-offs. **Prepare to share (with their consent)** checks the record against the ledger; then you can print it or save it as a PDF.
 
 ### Earnings (`/shop/earnings`)
 
 - Your commission this month and the kg behind it (Tk 3 per kg, paid on the 1st)
 - **Today**: each paid drop-off and its commission. Tap one to open it.
-- **Past payouts**: earlier months
+- **Earlier this month**
 
 ---
 
 ## 8. Brand / PRO console
 
-Address: `/brand`. The menu at the top has **Dashboard**, **EPR report** and **Audit links**. The company name and **Log out** are on the right.
+Address: `/brand`. The menu at the top has **Dashboard**, **EPR report** and **Audit links**. Your name and **Log out** are on the right.
 
 ### Dashboard (`/brand`)
 
 - Buttons: **Export CSV** downloads the progress figures. **Share audit link** opens Audit links. **Open EPR report** opens the report.
 - Collected this EPR year, flexible packaging against the 15% target, verified drop-offs, partner shops
-- **Collection vs target**: one bar per EPR category (flexible, rigid, single-use). The dashed line marks how much of the year has passed.
-- **Collected per month**: a stacked chart
-- **Partner shops** map: circle size shows kg this month; colour shows how full the bin is. Click a circle for details. The map needs internet.
+- **Collection vs target**: one bar per EPR category (flexible, rigid, single-use, EPS foam, other). The dashed line marks how much of the year has passed.
+- **Collected per month**: a bar chart
+- **Partner shops** map: a bigger circle collected more of your packaging. Click a circle for details. The map needs internet.
 - Tables: by thana, end of life, collected by SKU
-- **Ask the EPR agent**: an example question with a cited answer
+- **Ask the EPR agent**: type a question in English or Bangla, or tap an example. The answer comes with the clauses of the guideline it is based on. This needs the server.
 
-A brand account created by the admin, other than the pilot brand, sees its onboarding steps instead, because its SKUs are not on the weighing table yet.
+A new brand account sees its first steps instead, because it has no packs on the weighing table yet.
 
 ### EPR report (`/brand/report`)
 
-The report a brand or PRO files: summary, collection against target, where the material went, collected by SKU, evidence and audit trail, and sources. **Save as PDF** opens the browser's print dialog; choose *Save as PDF*. **Dashboard** goes back.
+The report a brand or PRO files: summary, collection against target, where the material went, collected by SKU, evidence and audit trail, and sources. **Download PDF** gets the report from the server; in the browser-only mode, **Save as PDF** opens the print dialog. **Dashboard** goes back.
 
 ### Audit links (`/brand/share`)
 
 1. Click **Create link**. A new link appears: `…/verify/<token>`.
-2. **Copy** copies it, so you can send it to an auditor, your PRO or the Department of Environment.
+2. **Copy** copies it. For safety the address is shown only until you leave or reload the app. Send it to an auditor, your PRO or the Department of Environment.
 3. **Open** opens the read-only view in a new tab: see [section 10](#10-read-only-audit-link).
 4. **Revoke** turns a link off. After that it shows *This link is not valid*.
 
@@ -307,8 +333,8 @@ Address: `/admin`. The menu at the top has **Overview**, **Shops**, **Review que
 
 - Four tiles, each linking to its page: **Shops waiting for approval**, **Held drop-offs to review**, **Bins due for pickup**, **Brand / PRO accounts**. A yellow dot means something is waiting.
 - **Needs a decision**: new shops and held drop-offs. Click one to open it.
-- **Latest ledger entries**, with **Open ledger**
-- **Reset pilot data on this device** (bottom right) restores the starting data after a confirmation.
+- **Latest drop-offs**
+- **Reset pilot data on this device** (browser-only mode) restores the starting data after a confirmation.
 
 ### Shops
 
@@ -320,16 +346,16 @@ Address: `/admin/shops`.
 ### Review queue (`/admin/review`)
 
 1. Pick a drop-off in the **Held** list on the left.
-2. On the right are its photos, GPS, typed weight, checks, ledger entry and chain of custody. A yellow box shows the typed weight, the scale-photo reading and what approving would pay.
-3. **Approve at scale reading** pays the collector for the weight read from the scale photo and credits the shop. **Reject** pays nothing; the collector is told by SMS.
-4. Decided drop-offs move to **Decided by admin**. The shop sees the decision on that drop-off's page.
+2. On the right are its photos, the checks that held it and its ledger entries. A yellow box shows why it was held and what approving would pay.
+3. Write a note. It is required for both decisions.
+4. **Approve and pay** pays the collector for the typed weight. **Reject** pays nothing. The collector gets an SMS either way.
+5. Decided drop-offs move to **Decided today**. The shop sees the decision on that drop-off's page.
 
 ### Pickups (`/admin/pickups`)
 
-- **Today's van route R-07**: the shops booked or due, in order, ending at the recyclers
-- **Bins**: fill, approximate kg and status per shop (**OK**, **Due** above 85%, **Booked**)
-  - **Book van** adds a shop to the route.
-  - **Mark picked up** empties the bin and takes the shop off the route. The shop's home page shows the empty bin.
+- The shops whose bins will be full within a day, worked out from what each shop collected on the last days
+- **Bins**: fill, kg in the bin, kg per day and the expected fill in 24 hours, with a status per shop (**OK** or **Due** above 85%)
+- In the browser-only mode you can also book a van and mark a pickup as done.
 
 ### Brand accounts (`/admin/brands`)
 
@@ -339,7 +365,7 @@ Address: `/admin/shops`.
 
 ### Ledger (`/admin/ledger`)
 
-- **Ledger entries**: every drop-off, whether paid, held or rejected. Click a row to see its evidence on the right.
+- **Ledger entries**: every event in order. Click a row to see its details.
 - **Verify the ledger**: **Verify hash chain** walks the chain and reports *Chain intact* or the first broken entry.
 
 ---
@@ -348,9 +374,9 @@ Address: `/admin/shops`.
 
 Address: `/verify/<token>`. It needs no login.
 
-Anyone with a link from a brand sees **Collection evidence and ledger**: the batches, each batch's photos, GPS, checks, hashes and chain of custody, and the **Verify hash chain** button. They cannot change anything. A revoked or unknown link shows *This link is not valid*.
+Anyone with a link from a brand sees **Collection evidence and ledger**: the batches, the checks and hashes, and the **Verify hash chain** button. They cannot change anything, and they see no names or phone numbers. A revoked or unknown link shows *This link is not valid*.
 
-Until the backend exists, links work only in the browser where they were created.
+In the browser-only mode, links work only in the browser where they were created.
 
 ---
 
@@ -360,20 +386,19 @@ This takes about ten minutes and touches every role.
 
 1. **Welcome.** Open http://localhost:5173 and read the page. Click **বাংলা** to see it in Bangla, then **English** to switch back.
 2. **Shopkeeper.** Click **Log in**. On the **Shopkeeper** tab, enter `01711-000014`, click **Send code**, tap the SMS and click **Verify and log in**.
-3. **A paid drop-off.** Tap **New drop-off**. Enter `01712-344521` (*Found: Rokeya*). For the mat tap sample **1** (next to *Sample photo*); for the scale tap sample **1**. Click **Check and pay**. You get *Tk 34 sent to Rokeya*. Click **Open Rokeya's Passport** to see the collector's 30-day record.
-4. **A blocked drop-off.** Tap **New drop-off** again, enter the same number, and tap sample **1** again for the mat and sample **1** for the scale. Click **Check and pay**: *Blocked: this photo was used before*.
-5. **A new collector and a held drop-off.** Tap **New drop-off**, enter a new number such as `01799-000777`, and type a name in the yellow box. Tap sample **2** for the mat and sample **1** for the scale, then change the weight to `25`. Click **Check and pay**: *Held for review*.
+3. **A paid drop-off.** Tap **New drop-off** and enter `01712-344521` (*Found: Rokeya*). Tap **Pile 1**, then **Check and pay**. The money is sent to Rokeya. Click **Open Rokeya's Passport** to see the 30-day record.
+4. **A blocked drop-off.** Do the same with **Same pile again**: *Blocked: this pile was used before*.
+5. **A new collector and a held drop-off.** Tap **New drop-off**, enter a new number such as `01799-000777`, and type a name in the yellow box. Tap **Wrong weight**, then **Check and pay**: *Held for review*.
 6. Check **Home**, **Collectors** and **Earnings**, then log out (top-right icon).
-7. **Register a shop.** Click **Sign up**, fill in the form, tick both boxes, **Send verification code**, tap the SMS and click **Verify and send application**. You see **Application received**. Log out.
+7. **Register a shop.** Click **Sign up**, fill in the form, tick both boxes, click **Send application**, tap the SMS and click **Verify and log in**. You see **Application received**. Log out.
 8. **Admin.** **Log in** → **Admin** tab → `admin@phero.example` / `phero-admin`.
    - **Shops**: **Approve** your new shop.
-   - **Review queue**: open the 25 kg drop-off and click **Approve at scale reading** (or **Reject**).
-   - **Pickups**: **Book van** for a shop, then **Mark picked up**.
+   - **Review queue**: open the drop-off with the wrong weight, write a note, and approve or reject it.
    - **Brand accounts**: create an account and note the temporary password.
    - **Ledger**: click **Verify hash chain**.
    - Log out.
 9. **The new shop.** Log in with the number you registered in step 7. It now has the full shop app. Log out.
-10. **Brand.** **Log in** → **Brand / PRO** tab → `brand@shonali.example` / `shonali2026`. Look at the dashboard and map, click **Open EPR report** and **Save as PDF**, then go to **Audit links**, click **Create link** and **Open**. The link works without a login. Back in Audit links, click **Revoke** and reload the link: it is no longer valid.
+10. **Brand.** **Log in** → **Brand / PRO** tab → `brand@shonali.example` / `shonali2026`. Look at the dashboard and map, ask the EPR agent a question, click **Open EPR report** and **Download PDF**. Then go to **Audit links**, click **Create link** and **Open**. The link works without a login. Back in Audit links, click **Revoke** and reload the link: it is refused.
 11. Optional: log in with the brand account you created in step 8. It shows the onboarding steps.
 
 ---
@@ -384,15 +409,15 @@ This takes about ten minutes and touches every role.
 |---|---|
 | Collector payout | Tk 12 per kg |
 | Shop commission | Tk 3 per kg, paid monthly |
-| Daily cap per collector | 15 kg. Above it, the drop-off is held. |
-| Weight check | The typed kg must be within ±5% of the scale-photo reading, or the drop-off is held. |
-| Duplicate photo | A mat photo seen before is blocked. Photos are identified by their SHA-256 hash. |
-| Admin approval of a held drop-off | Pays at the scale-photo reading, not the typed weight |
-| Bin | About 2% fuller per paid kg. A pickup is due above 85%. |
-| Ledger | Every drop-off is an entry whose hash covers the previous entry's hash. |
-| Brand split of a batch | `kg_b = W × n_b·g_b / Σ n_k·g_k`: the batch weight split by each brand's item count × unit weight in the mat sample. Items that cannot be attributed are reported as unattributed. |
+| Daily limits per collector | 15 kg and 5 drop-offs. Above them, the drop-off is held. |
+| Weight check | The typed kg must be within ±5% of the scale photo, or the drop-off is held. |
+| Duplicate | The same photo, or the same pile photographed again, is blocked. |
+| Admin approval of a held drop-off | Pays the typed weight |
+| Bin | A pickup is due above 85%. |
+| Ledger | Every event is an entry whose hash covers the hash of the entry before it. |
+| Brand split of a batch | `kg_b = W × n_b·g_b / Σ n_k·g_k`: the batch weight split by each brand's item count × unit weight in the mat sample. Items without a known brand are reported as unattributed. |
 
-Until the detector is connected, detections and brand shares come from the pilot model's sample output. A photo you take yourself is noted as such on the drop-off page.
+With the server, the backend applies these rules and its settings decide the limits. The browser-only mode has a simple copy of them.
 
 ---
 
@@ -405,11 +430,13 @@ Until the detector is connected, detections and brand shares come from the pilot
 | Port 5173 is busy | Vite picks the next free port and prints it. Use the address it shows. |
 | A page sends me back to `/login` | That page belongs to a role you are not logged in as. Log in with the right tab. |
 | A page sends me to my own home page | You are logged in as a different role. **Log out** first. |
+| *No connection to the Phero server* | The app was built for the server mode, but the API does not answer. Start it, and check `VITE_API_URL` and the server's `CORS_ORIGINS`. |
+| A demo picture is blocked | It was used before. Reset the data ([section 2](#2-test-accounts-and-sample-data)). |
 | A new shop's tabs keep returning to Home | The shop is not approved yet. Approve it as admin under **Shops**. |
-| The SMS with the code disappeared | It hides after 30 seconds. Click **Use a different number** (or **Send verification code** again) to get a new code. |
+| The SMS with the code disappeared | It hides after 30 seconds. Click **Use a different number** and ask for a new code. |
 | The map is grey | The map tiles need internet. Everything else works offline. |
-| I want the starting data back | Admin → Overview → **Reset pilot data on this device**. Or clear this site's data in the browser (local storage keys `phero.store.v2`, `phero.session`, `phero.lang`). |
-| Accounts I created are missing on another device or browser | Data is stored per browser until the backend exists. |
+| I want the starting data back | See [section 2](#2-test-accounts-and-sample-data). In the browser-only mode you can also clear this site's data (local storage keys `phero.local.v3`, `phero.session.v2`, `phero.lang`). |
+| Accounts I created are missing on another device or browser | The browser-only mode keeps its data in one browser. Use the server mode. |
 
 ---
 
@@ -426,7 +453,11 @@ Until the detector is connected, detections and brand shares come from the pilot
 | `src/pages/admin/` | Admin overview, shops, review queue, pickups, brand accounts, ledger |
 | `src/pages/SharedAudit.tsx` | The public read-only audit view |
 | `src/components/` | Layout shells, the ledger view, shadcn/ui-style UI components, SVG illustrations |
-| `src/state/` | Sign-in (`auth.tsx`), the app store (`store.tsx`), the drop-off being recorded (`dropoff.tsx`), types |
-| `src/lib/` | Drop-off rules, hashing, EPR maths, number formatting |
-| `src/data/` | Fictional pilot data |
+| `src/api/port.ts` | `PheroApi`: everything the pages can ask for |
+| `src/api/http/`, `src/api/local/` | Its two versions: with the server, and in the browser only |
+| `src/api/hooks.ts` | TanStack Query options and hooks for the pages |
+| `src/state/` | Sign-in (`auth.tsx`) and the drop-off being recorded (`dropoff.tsx`) |
+| `src/lib/` | Photos, demo pictures, hashing, number and time formatting |
+| `src/data/` | Test accounts and the recorded results of the demo pictures |
+| `public/demo/` | The demo pictures, made by `ml/src/phero_ml/demo_photos.py` |
 | `src/i18n/` | English and Bangla text |
