@@ -1,0 +1,252 @@
+{
+  "photos": {
+    "honest": 187,
+    "reshot": 183,
+    "rearranged": 177
+  },
+  "skipped": {
+    "honest": {
+      "no_mat": 0,
+      "too_few_items": 13
+    },
+    "reshot": {
+      "no_mat": 2,
+      "too_few_items": 10
+    },
+    "rearranged": {
+      "no_mat": 1,
+      "too_few_items": 15
+    }
+  },
+  "retakes": {
+    "honest": 195,
+    "reshot": 243,
+    "rearranged": 215
+  },
+  "again_but_first_photo_not_stored": 12,
+  "limits": {
+    "block": 6,
+    "hold": 12,
+    "min_covered": 0.05
+  },
+  "at_the_limits": {
+    "honest": {
+      "blocked": 0.0,
+      "blocked_or_held": 0.0267
+    },
+    "reshot": {
+      "blocked": 0.8361,
+      "blocked_or_held": 0.9563
+    },
+    "rearranged": {
+      "blocked": 0.0,
+      "blocked_or_held": 0.0339
+    }
+  },
+  "distance_median": {
+    "honest": 20.0,
+    "reshot": 4.0,
+    "rearranged": 18.0
+  },
+  "honest_compared_with_earlier": 186,
+  "sweep": [
+    {
+      "limit": 0,
+      "honest": 0.0,
+      "reshot": 0.1202,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 1,
+      "honest": 0.0,
+      "reshot": 0.1202,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 2,
+      "honest": 0.0,
+      "reshot": 0.4153,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 3,
+      "honest": 0.0,
+      "reshot": 0.4153,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 4,
+      "honest": 0.0,
+      "reshot": 0.6667,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 5,
+      "honest": 0.0,
+      "reshot": 0.6667,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 6,
+      "honest": 0.0,
+      "reshot": 0.8361,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 7,
+      "honest": 0.0,
+      "reshot": 0.8361,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 8,
+      "honest": 0.0,
+      "reshot": 0.9016,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 9,
+      "honest": 0.0,
+      "reshot": 0.9016,
+      "rearranged": 0.0
+    },
+    {
+      "limit": 10,
+      "honest": 0.0053,
+      "reshot": 0.9508,
+      "rearranged": 0.0113
+    },
+    {
+      "limit": 11,
+      "honest": 0.0053,
+      "reshot": 0.9508,
+      "rearranged": 0.0113
+    },
+    {
+      "limit": 12,
+      "honest": 0.0267,
+      "reshot": 0.9563,
+      "rearranged": 0.0339
+    },
+    {
+      "limit": 13,
+      "honest": 0.0267,
+      "reshot": 0.9563,
+      "rearranged": 0.0339
+    },
+    {
+      "limit": 14,
+      "honest": 0.0588,
+      "reshot": 0.9617,
+      "rearranged": 0.096
+    },
+    {
+      "limit": 15,
+      "honest": 0.0588,
+      "reshot": 0.9617,
+      "rearranged": 0.096
+    },
+    {
+      "limit": 16,
+      "honest": 0.1497,
+      "reshot": 0.9727,
+      "rearranged": 0.2938
+    },
+    {
+      "limit": 17,
+      "honest": 0.1497,
+      "reshot": 0.9727,
+      "rearranged": 0.2938
+    },
+    {
+      "limit": 18,
+      "honest": 0.4439,
+      "reshot": 0.9836,
+      "rearranged": 0.661
+    },
+    {
+      "limit": 19,
+      "honest": 0.4439,
+      "reshot": 0.9836,
+      "rearranged": 0.661
+    },
+    {
+      "limit": 20,
+      "honest": 0.7968,
+      "reshot": 0.9945,
+      "rearranged": 0.9831
+    },
+    {
+      "limit": 21,
+      "honest": 0.7968,
+      "reshot": 0.9945,
+      "rearranged": 0.9831
+    },
+    {
+      "limit": 22,
+      "honest": 0.9465,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 23,
+      "honest": 0.9465,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 24,
+      "honest": 0.9733,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 25,
+      "honest": 0.9733,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 26,
+      "honest": 0.9786,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 27,
+      "honest": 0.9786,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 28,
+      "honest": 0.9947,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 29,
+      "honest": 0.9947,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 30,
+      "honest": 0.9947,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 31,
+      "honest": 0.9947,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    },
+    {
+      "limit": 32,
+      "honest": 0.9947,
+      "reshot": 1.0,
+      "rearranged": 1.0
+    }
+  ]
+}

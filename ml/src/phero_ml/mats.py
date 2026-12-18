@@ -167,8 +167,13 @@ def cloud(shape: tuple[int, int], cells: int, rng: np.random.Generator) -> Photo
     )
 
 
-def empty_scene(grounds: Sequence[Path], rng: np.random.Generator) -> Scene:
-    """The mat on a floor or table, seen by a phone that is not held quite straight."""
+def empty_scene(
+    grounds: Sequence[Path], rng: np.random.Generator, mat: Photo | None = None
+) -> Scene:
+    """The mat on a floor or table, seen by a phone that is not held quite straight.
+
+    Give `mat` to show the same mat again, as in a second photo at the same shop.
+    """
     width, height = PHOTO_PX if rng.random() < 0.6 else PHOTO_PX[::-1]
     long, short = MAT_MM
     mat_w, mat_h = (long, short) if width > height else (short, long)
@@ -182,7 +187,7 @@ def empty_scene(grounds: Sequence[Path], rng: np.random.Generator) -> Scene:
     corners += rng.normal(0, 0.015 * width, (4, 2))
     to_photo = cv2.getPerspectiveTransform(flat, corners.astype(np.float32))
 
-    mat = draw_mat(rng)
+    mat = draw_mat(rng) if mat is None else mat
     if width < height:
         mat = np.ascontiguousarray(np.rot90(mat))
     pixels = np.diag([mat_w / mat.shape[1], mat_h / mat.shape[0], 1.0])

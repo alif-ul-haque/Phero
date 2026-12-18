@@ -133,3 +133,13 @@ def test_mats_are_the_same_every_time_and_keep_the_splits(data: Path) -> None:
 def test_the_floor_comes_from_photos_without_plastic(data: Path) -> None:
     mats.write(data, [square_item(s) for s in ("train", "val", "test")], {"train": 1})
     assert [path.name for path in mats.empty_photos(data, "train")] == ["floor.jpg"]
+
+
+def test_a_second_photo_can_show_the_same_mat() -> None:
+    mat = np.zeros((840, 1188, 3), np.uint8)
+    mat[:, :, 2] = 200  # A red mat that `draw_mat` would never draw.
+    scene = mats.empty_scene([], np.random.default_rng(3), mat=mat)
+    middle = scene.photo[scene.photo.shape[0] // 2, scene.photo.shape[1] // 2]
+    assert middle.tolist() == [0, 0, 200]
+    drawn = mats.empty_scene([], np.random.default_rng(3))
+    assert drawn.photo[drawn.photo.shape[0] // 2, drawn.photo.shape[1] // 2].tolist() != [0, 0, 200]

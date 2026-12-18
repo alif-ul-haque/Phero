@@ -1,0 +1,28 @@
+{
+  "made": "2026-12-17T23:06:24+00:00",
+  "recipe": {
+    "model": "efficientnet_v2_s",
+    "epochs": 16,
+    "head_only_epochs": 2,
+    "photos_per_epoch": 3200,
+    "batch": 64,
+    "lr": 0.001,
+    "weight_decay": 0.05,
+    "label_smoothing": 0.1,
+    "other_share": 0.4,
+    "seed": 0
+  },
+  "temperature": 0.7782,
+  "size": 80604156,
+  "sha256": "92207e9baa86bcad058a2bc6163b57a9487ac02f4db0cc3d8e0c69154ea42dd6",
+  "parity": {
+    "photos": 40,
+    "max_chance_diff": 1.6689300537109375e-06
+  },
+  "cpu_seconds_per_pack": {
+    "median": 0.0322,
+    "threads": 2,
+    "group": 16,
+    "packs": 40
+  }
+}

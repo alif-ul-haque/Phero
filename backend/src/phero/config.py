@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     ollama_writes: list[Literal["bn", "en"]] = ["en"]
     embedding_model: str = "multilingual-e5-small"
     detector_model: str = "detector"
+    brand_model: str = "brand"
     ocr_model: str = "brand-ocr"
     brand_lexicon_file: str = "../data/brands/lexicon.csv"
     llm_timeout_s: float = Field(default=20.0, gt=0)

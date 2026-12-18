@@ -21,10 +21,11 @@ This folder holds two agents:
 | `tools/mat.py` | Finds the mat, straightens it and takes a fingerprint of the pile | Done |
 | `tools/integrity.py` | Runs all fraud checks for one drop-off | Done; anomaly score later |
 | `tools/weights.py` | Loads the weight of each product from the database | Done |
+| `models/brand.py` | Names the brand of a sachet by its look (EfficientNetV2-S, ONNX) | Done; knows 8 brands, not trained on mat photos yet ([model card](../../../../../ml/models/brand.md)) |
 | `models/not_ready.py` | Stand-ins that raise when a model file is missing | Done |
 | `models/ocr.py` | Reads printed text at any angle (PaddleOCR, ONNX) | Done; Latin letters only |
 | `tools/brand_names.py` | Finds a known brand in that text; in doubt "unknown" | Done; needs rows in `lexicon.csv` |
-| `tools/brands.py` | Names the brand of each item within a time limit | Done; the trained model (ML-04) will go first |
+| `tools/brands.py` | Asks the brand model first, then the text reader for what is left | Done |
 | `tools/scale.py` | Reads the numbers on the scale display | Done; not tried on real scales |
 | `models/detector.py` | Finds the plastic items in a photo (YOLO26, ONNX) | Done; not trained on mat photos yet ([model card](../../../../../ml/models/detector.md)) |
 | `agent/epr/` | The EPR assistant (`nodes.py`, `plan.py`, `agent.py`) and the report text (`narrative.py`) | Done |
@@ -149,6 +150,14 @@ is paid only after an admin approves it. Fraud is still blocked.
 **With the detector file, a good photo is paid without a person** when all checks pass. The brand
 does not matter for that: when no brand can be read, or the brand reader is missing, the collector is
 paid and the weight is shown as "unattributed".
+
+The brand model starts when `<MODELS_DIR>/brand/model.onnx` is there. It knows `bombay_sweets`,
+`detos`, `kurkure`, `kurmure`, `lays`, `olympic`, `pran` and `ruchi`. **A brand only gets its kilograms
+when the `brands` table has a row with exactly this `key`.** An answer with a confidence below
+`BRAND_CONF_MIN` (0.70) is not used. The text reader then tries the packs that are still unknown.
+Example: the model knows a torn Ruchi pack by its colours, and the reader finds "Olympic" printed on
+a pack that the model did not recognise. A photo with 40 packs takes about 1.4 seconds (2 threads on a PC).
+[How good it is](../../../../../ml/README.md#recognise-brands-by-their-look-ml-04).
 
 The brand reader starts when `<MODELS_DIR>/brand-ocr/` holds its two files. It knows the names in the
 `brands` table and the extra spellings in `data/brands/lexicon.csv` (`BRAND_LEXICON_FILE`). A name

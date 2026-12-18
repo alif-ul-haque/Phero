@@ -1,0 +1,93 @@
+{
+  "scores": "cross_efficientnet_v2_s.npz",
+  "conf_min": 0.7,
+  "brand_model": {
+    "branded_packs": 752,
+    "named_right": 619,
+    "share_named_right": 0.8231,
+    "branded_named_wrong": 4,
+    "other_packs": 2684,
+    "other_given_a_brand": 55,
+    "names_that_are_right": 0.913
+  },
+  "text_reader": {
+    "branded_packs": 752,
+    "named_right": 57,
+    "share_named_right": 0.0758,
+    "branded_named_wrong": 0,
+    "other_packs": 2684,
+    "other_given_a_brand": 2,
+    "names_that_are_right": 0.9661
+  },
+  "both": {
+    "branded_packs": 752,
+    "named_right": 623,
+    "share_named_right": 0.8285,
+    "branded_named_wrong": 4,
+    "other_packs": 2684,
+    "other_given_a_brand": 57,
+    "names_that_are_right": 0.9108
+  },
+  "per_brand": {
+    "bombay_sweets": {
+      "packs": 283,
+      "model": 246,
+      "reader": 15,
+      "both": 246
+    },
+    "detos": {
+      "packs": 44,
+      "model": 33,
+      "reader": 0,
+      "both": 33
+    },
+    "kurkure": {
+      "packs": 39,
+      "model": 36,
+      "reader": 9,
+      "both": 36
+    },
+    "kurmure": {
+      "packs": 42,
+      "model": 31,
+      "reader": 19,
+      "both": 31
+    },
+    "lays": {
+      "packs": 94,
+      "model": 88,
+      "reader": 7,
+      "both": 88
+    },
+    "olympic": {
+      "packs": 42,
+      "model": 19,
+      "reader": 6,
+      "both": 23
+    },
+    "pran": {
+      "packs": 140,
+      "model": 103,
+      "reader": 1,
+      "both": 103
+    },
+    "ruchi": {
+      "packs": 68,
+      "model": 63,
+      "reader": 0,
+      "both": 63
+    }
+  },
+  "reader_names_on_other_packs": [
+    {
+      "photo": "plasticvision_bd/008a7500ee579920",
+      "box": 0,
+      "read": "kurkure"
+    },
+    {
+      "photo": "plasticvision_bd/4d7467d0eace9b00",
+      "box": 0,
+      "read": "olympic"
+    }
+  ]
+}
