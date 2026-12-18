@@ -178,7 +178,30 @@ On every push to `main`, `.github/workflows/cd.yml`:
 
 ---
 
-## 9. Vercel Frontend Configuration
+## 9. Load the Sample Data
+
+A new server is empty: nobody can log in, not even with the demo accounts. Load the sample data **before** the website uses this server. On the VM:
+
+```bash
+cd ~/Phero
+docker compose exec -T api python -m phero.infrastructure.db.seed   # adds what is missing, deletes nothing
+bash infra/scripts/demo_reset.sh --capture                          # save it as the demo snapshot
+```
+
+Check it (this should print `200`):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
+  -d '{"email":"admin@phero.example","password":"phero-admin"}' https://api.<your-domain>/api/v1/auth/login
+```
+
+Before a show, `bash infra/scripts/demo_reset.sh` brings the snapshot back. It **removes** everything that came in after it.
+
+> The demo passwords are in our public README, and with `SMS_PROVIDER=console` the login codes are shown on the screen. So this server must hold sample data only, never data of real people.
+
+---
+
+## 10. Vercel Frontend Configuration
 
 In **Vercel → Project Settings → Environment Variables** (Production & Preview):
 

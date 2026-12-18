@@ -78,6 +78,8 @@ VITE_API_URL=http://localhost:8000 npm run dev
 | Make the API types again after the API changed (the API must run) | `npm run gen:api` |
 | Record the results of the demo pictures again for the browser-only mode (the API must run) | `npm run record:demo` |
 | Compare the agent step and reason names with the backend | `npm run check:agent` |
+| Browser tests without a server (builds the app first, uses Chrome) | `npm run e2e` |
+| Browser tests against the whole demo (after `demo_local.sh reset`) | `BASE_URL=http://localhost:5173 npm run e2e` |
 
 ### Open it on your phone (same Wi-Fi)
 
@@ -92,7 +94,9 @@ Vite prints a **Network** address such as `http://192.168.0.12:5173`. Open it on
 
 ### Offline
 
-Fonts and all libraries are bundled, so after `npm install` the app works without internet. Only the map tiles on the brand dashboard need a connection.
+Fonts and all libraries are bundled, so after `npm install` the app works without internet. Only the map tiles need a connection.
+
+The built app (`npm run build`, and the hosted site) also keeps its own files on the phone after the first visit, so it opens without a signal. Drop-offs and money always come from the server. While developing, nothing is kept.
 
 ---
 
@@ -355,7 +359,10 @@ Address: `/admin/shops`.
 
 - The shops whose bins will be full within a day, worked out from what each shop collected on the last days
 - **Bins**: fill, kg in the bin, kg per day and the expected fill in 24 hours, with a status per shop (**OK** or **Due** above 85%)
-- In the browser-only mode you can also book a van and mark a pickup as done.
+- **Plan the route** makes one van trip through the shops that are due, and draws it on the map.
+- At each stop, check the kg and click **Picked up**. The bin of that shop is empty again.
+- Then click **Delivered**. Phero suggests the place that fits the plastic, for example energy recovery for sachets. Both steps are written to the ledger.
+- A route with every stop delivered moves to **Finished routes**.
 
 ### Brand accounts (`/admin/brands`)
 
@@ -435,7 +442,7 @@ With the server, the backend applies these rules and its settings decide the lim
 | A new shop's tabs keep returning to Home | The shop is not approved yet. Approve it as admin under **Shops**. |
 | The SMS with the code disappeared | It hides after 30 seconds. Click **Use a different number** and ask for a new code. |
 | The map is grey | The map tiles need internet. Everything else works offline. |
-| I want the starting data back | See [section 2](#2-test-accounts-and-sample-data). In the browser-only mode you can also clear this site's data (local storage keys `phero.local.v3`, `phero.session.v2`, `phero.lang`). |
+| I want the starting data back | See [section 2](#2-test-accounts-and-sample-data). In the browser-only mode you can also clear this site's data (local storage keys `phero.local.v4`, `phero.session.v2`, `phero.lang`). |
 | Accounts I created are missing on another device or browser | The browser-only mode keeps its data in one browser. Use the server mode. |
 
 ---

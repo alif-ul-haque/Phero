@@ -140,7 +140,7 @@ The frontend is a **React + TypeScript** web app. It opens on a welcome page tha
 | Admin | `/admin` | Overview: what needs a decision and the latest ledger entries |
 | | `/admin/shops` | Approve or reject new shops |
 | | `/admin/review` | Held drop-offs with their evidence: approve (pays the typed weight) or reject, always with a note |
-| | `/admin/pickups` | Bin fill per shop, and which bins will be full within a day |
+| | `/admin/pickups` | Bin fill per shop, which bins will be full within a day, and the van route: plan it, pick up, deliver |
 | | `/admin/brands` | Create brand / PRO accounts |
 | | `/admin/ledger` | Every ledger entry with its checks and hashes; verify the hash chain |
 
@@ -177,7 +177,7 @@ Open http://localhost:5173 and use the same test accounts and tour as in [Live d
 
 **Notes**
 
-- Fonts and all libraries are bundled, so after `npm install` the app works offline. Only the map tiles on the brand dashboard need the internet.
+- Fonts and all libraries are bundled, so after `npm install` the app works offline. Only the map tiles need the internet. The built app keeps itself on the phone after the first visit, so it also opens without a signal.
 - Chart- and map-heavy screens load on demand, so the shop app stays small on low-end phones.
 
 ### Everything on one computer, without Docker
@@ -190,6 +190,18 @@ bash infra/scripts/demo_local.sh reset    # start again from the sample data
 ```
 
 The first run also installs what is missing and downloads the AI models. Keep the window open; **Ctrl+C** stops everything. Run it with `reset` before every show, because a collector can bring at most 15 kg a day.
+
+### Tests
+
+| What | Command |
+|---|---|
+| Server: rules, agent, API and database | `make test-backend` (the database tests need `PHERO_TEST_DATABASE_URL`) |
+| Website in a real browser, without a server | `npm run e2e --prefix mockup` |
+| The whole demo in a real browser | start `demo_local.sh reset`, then `BASE_URL=http://localhost:5173 npm run e2e --prefix mockup` |
+| Speed from photo to decision (E5) | start `demo_local.sh reset`, then `python infra/load/latency.py` |
+| Is every changed ledger entry found? (E7) | `python infra/load/tamper.py --database-url …` with a throw-away database |
+
+The last two need the Python of `backend/.venv`. The browser tests use Chrome. Never run them, or the speed test, on a server with real data: they create shops and drop-offs.
 
 ### Everything with Docker Compose
 
@@ -220,8 +232,9 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 | `mockup/src/api/` | The `PheroApi` port with its two adapters: `http/` (server) and `local/` (browser only) |
 | `mockup/src/pages/` | One React component per screen: `auth/`, `shop/`, `brand/`, `admin/` |
 | `mockup/public/demo/` | The demo pictures |
-| `infra/` | Docker, hosting and demo scripts |
-| `docs/` | Requirements, build plan, journal, project proposal, architecture diagram |
+| `mockup/e2e/` | Browser tests of the whole app |
+| `infra/` | Docker, hosting and demo scripts, speed and tamper tests |
+| `docs/` | Requirements, build plan, journal, [demo script](docs/demo-script.md), project proposal, architecture diagram |
 | `vercel.json` | Build and hosting config for the web app |
 | `LICENSE` | MIT |
 
@@ -264,6 +277,7 @@ Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles
 | [React Router](https://reactrouter.com) | Routing | MIT |
 | [TanStack Query](https://tanstack.com/query) | Loads data from the API and keeps it fresh | MIT |
 | [openapi-typescript](https://openapi-ts.dev) | Makes the API types (development only) | MIT |
+| [Playwright](https://playwright.dev) | Browser tests (development only) | Apache-2.0 |
 | [i18next](https://www.i18next.com), [react-i18next](https://react.i18next.com) | English and Bangla | MIT |
 | [Recharts](https://recharts.org) | Charts | MIT |
 | [Leaflet](https://leafletjs.com) | Partner-shop map | BSD-2-Clause |
@@ -329,10 +343,10 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 
 | Tool | What it was used for |
 |---|---|
-| Claude Code (Anthropic) | Helped write the React web app (`mockup/`) with its connection to the API and the demo pictures, this README and the architecture diagram (`docs/architecture.svg`) |
+| Claude Code (Anthropic) | Helped write the React web app (`mockup/`) with its connection to the API, the demo pictures and the browser tests, this README and the architecture diagram (`docs/architecture.svg`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
-**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), and the EPR assistant with its test questions. It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`), and sorted the sachet photos by brand (`ml/configs/brand_packs.csv`).
+**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), the EPR assistant with its test questions, the rate limits, and the speed and tamper tests (`infra/load/`). It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`), and sorted the sachet photos by brand (`ml/configs/brand_packs.csv`).
 
 **AI inside the app.** The EPR assistant can use a language model (Gemini or Qwen2.5) to write answers and the summary of the EPR report. Every number and citation is checked before anyone sees it. No language model decides about money, kilograms or payouts.
 
