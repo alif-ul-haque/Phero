@@ -1,0 +1,155 @@
+{
+  "measured_at": "2026-12-18T19:17:56+00:00",
+  "entries": 1000,
+  "edits": 100,
+  "found": 66,
+  "found_at_the_right_entry": 66,
+  "missed": [
+    {
+      "seq": 354,
+      "change": "entity"
+    },
+    {
+      "seq": 609,
+      "change": "time"
+    },
+    {
+      "seq": 326,
+      "change": "entity"
+    },
+    {
+      "seq": 161,
+      "change": "time"
+    },
+    {
+      "seq": 182,
+      "change": "entity"
+    },
+    {
+      "seq": 382,
+      "change": "time"
+    },
+    {
+      "seq": 512,
+      "change": "entity"
+    },
+    {
+      "seq": 624,
+      "change": "time"
+    },
+    {
+      "seq": 524,
+      "change": "entity"
+    },
+    {
+      "seq": 816,
+      "change": "time"
+    },
+    {
+      "seq": 237,
+      "change": "entity"
+    },
+    {
+      "seq": 839,
+      "change": "time"
+    },
+    {
+      "seq": 922,
+      "change": "entity"
+    },
+    {
+      "seq": 604,
+      "change": "time"
+    },
+    {
+      "seq": 230,
+      "change": "entity"
+    },
+    {
+      "seq": 754,
+      "change": "time"
+    },
+    {
+      "seq": 714,
+      "change": "entity"
+    },
+    {
+      "seq": 873,
+      "change": "time"
+    },
+    {
+      "seq": 965,
+      "change": "entity"
+    },
+    {
+      "seq": 717,
+      "change": "time"
+    },
+    {
+      "seq": 410,
+      "change": "entity"
+    },
+    {
+      "seq": 327,
+      "change": "time"
+    },
+    {
+      "seq": 85,
+      "change": "entity"
+    },
+    {
+      "seq": 635,
+      "change": "time"
+    },
+    {
+      "seq": 577,
+      "change": "entity"
+    },
+    {
+      "seq": 850,
+      "change": "time"
+    },
+    {
+      "seq": 369,
+      "change": "entity"
+    },
+    {
+      "seq": 928,
+      "change": "time"
+    },
+    {
+      "seq": 547,
+      "change": "entity"
+    },
+    {
+      "seq": 77,
+      "change": "time"
+    },
+    {
+      "seq": 859,
+      "change": "entity"
+    },
+    {
+      "seq": 650,
+      "change": "time"
+    },
+    {
+      "seq": 71,
+      "change": "entity"
+    },
+    {
+      "seq": 56,
+      "change": "time"
+    }
+  ],
+  "found_per_change": {
+    "payload": "17 of 17",
+    "entity": "0 of 17",
+    "event type": "17 of 17",
+    "time": "0 of 17",
+    "own hash": "16 of 16",
+    "previous hash": "16 of 16"
+  },
+  "verify_s": 0.05,
+  "seed": 20261219
+}

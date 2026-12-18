@@ -117,7 +117,7 @@ jobs:
           pytest
 
   frontend:
-    name: Frontend (typecheck, build)
+    name: Frontend (typecheck, build, browser tests)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -143,6 +143,12 @@ jobs:
 
       - name: Agent name check
         run: npm run check:agent --prefix mockup
+
+      - name: Browser tests (Playwright, browser-only mode)
+        working-directory: mockup
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
 
   security:
     name: Security (gitleaks)

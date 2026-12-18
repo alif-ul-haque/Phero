@@ -178,6 +178,7 @@ class SqlAlchemyPickupRepository:
                     stops=list(route.stops_metadata),
                 )
             )
+            await session.flush()  # The stops point to the route, so it has to exist first.
             for stop in route.pickups:
                 session.add(
                     PickupOrm(

@@ -21,6 +21,10 @@ export type DetectorClass = Schemas["DetectorClass"];
 export type Check = Schemas["IntegrityCheckItem"];
 export type AdminOverview = Schemas["AdminOverviewResponse"];
 export type Bin = Schemas["BinForecastItem"];
+export type PackType = Schemas["PackType"];
+export type PickupRoute = Schemas["PickupRouteResponse"];
+export type PickupStop = Schemas["PickupStopItem"];
+export type StreamDestination = Schemas["StreamDestinationItem"];
 export type LedgerCheck = Schemas["LedgerVerifyResponse"];
 export type BrandProgress = Schemas["BrandProgressResponse"];
 export type EprCategory = Schemas["EprCategory"];
@@ -116,6 +120,12 @@ export interface PheroApi {
   reviews(): Promise<Dropoff[]>;
   review(id: string, approve: boolean, note: string): Promise<void>;
   bins(): Promise<Bin[]>;
+  /** The van routes, newest first. */
+  routes(): Promise<PickupRoute[]>;
+  /** Plans a route past all bins that are due. */
+  planRoute(): Promise<void>;
+  collectStop(id: string, kg: string): Promise<void>;
+  deliverStop(id: string, to: StreamDestination): Promise<void>;
   createBrand(input: { company: string; contact: string; email: string }): Promise<BrandAccount>;
   verifyLedger(): Promise<LedgerCheck>;
 
@@ -132,13 +142,8 @@ export interface PheroApi {
   audit(token: string): Promise<Audit>;
   auditDropoff(token: string, id: string): Promise<Dropoff>;
 
-  /** Only in this browser: the backend has no pickup booking and no reset button yet. */
-  local?: {
-    bookPickup(shopId: string): Promise<void>;
-    pickupDone(shopId: string): Promise<void>;
-    booked(): Promise<string[]>;
-    reset(): void;
-  };
+  /** Only in this browser: start again from the sample data. */
+  local?: { reset(): void };
 }
 
 /** Something the server refused, with its stable `code` (RFC 9457). */

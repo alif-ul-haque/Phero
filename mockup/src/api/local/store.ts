@@ -1,12 +1,12 @@
 import { DATA } from "@/data/sample";
 import { randomToken, sha256 } from "@/lib/hash";
-import type { BrandAccount, Collector, Dropoff, Shop } from "../port";
+import type { BrandAccount, Collector, Dropoff, PickupRoute, Shop } from "../port";
 import seen from "@/data/demo-seen.json";
 
 /* Pilot data for running without a server. Everything stays in this browser.
    Every shop, person and company here is fictional. */
 
-const KEY = "phero.local.v3";
+const KEY = "phero.local.v4";
 
 export type Seen = { status: string; scale: string | null; detections: Dropoff["detections"]; shares: Omit<Dropoff["shares"][number], "kg">[] };
 export const SEEN = seen as unknown as Record<string, Seen>;
@@ -17,7 +17,7 @@ export type StoredLink = { id: string; token: string; email: string; created_at:
 
 export interface State {
   shops: Shop[];
-  booked: string[];
+  routes: PickupRoute[]; // newest first
   collectors: Collector[];
   dropoffs: StoredDropoff[]; // newest first
   brands: (BrandAccount & { password: string })[];
@@ -98,7 +98,7 @@ export async function chain(d: Omit<StoredDropoff, "ledger">, last: StoredDropof
 
 const fresh = (): State => ({
   shops: shops(),
-  booked: ["S-014"],
+  routes: [],
   collectors: collectors(),
   dropoffs: [],
   brands: [{ company: DATA.company.name, contact: "Nusrat Jahan", email: "brand@shonali.example", password: "shonali2026", createdAt: ago(40 * DAY) }],

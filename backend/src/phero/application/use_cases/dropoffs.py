@@ -132,6 +132,10 @@ class SubmitDropoff:
         now = self._clock()
         async with self._uow_factory() as uow:
             code = await uow.dropoffs.next_code()
+            # The same request may have arrived twice at once. Only one at a time gets here.
+            existing = await uow.dropoffs.get_by_idempotency_key(shop.id, data.idempotency_key)
+            if existing is not None:
+                return SubmitDropoffResult(dropoff=existing, should_start_pipeline=False)
             record = DropoffRecord(
                 id=dropoff_id,
                 code=code,

@@ -4,11 +4,13 @@ import { BRANCH_STEPS, MAIN_STEPS, type AgentStep } from "@/lib/agent";
 import { demoUrl } from "@/lib/demo";
 import { hashFile, normPhone, otpCode, randomPassword, randomToken } from "@/lib/hash";
 import { thumbnail } from "@/lib/photo";
+import { CATEGORY_OF } from "@/lib/plastic";
 import {
   ApiError, type Check, type Collector, type Dropoff, type DropoffStatus, type DropoffSummary, type EprCategory, type PheroApi, type Photo, type Reward,
-  type Session, type Shop,
+  type PickupStop, type Session, type Shop,
 } from "../port";
 import { readSession } from "../session";
+import { DEPOT, nearestFirst, streams } from "./routes";
 import { BIN_KG, chain, change, filled, makeCollector, makeShop, mask, newId, now, reset, SEEN, type StoredDropoff } from "./store";
 
 /* Phero without a server: everything stays in this browser, and no AI model runs here.
@@ -26,6 +28,18 @@ const me = () => readSession() ?? raise(refuse("UNAUTHORIZED", 401));
 const raise = (e: Error): never => {
   throw e;
 };
+
+function changeStop(id: string, patch: Partial<PickupStop>): PickupStop {
+  const stop = now().routes.flatMap((r) => r.pickups).find((p) => p.id === id) ?? raise(refuse("NOT_FOUND", 404));
+  change((s) => ({
+    routes: s.routes.map((r) => {
+      if (r.id !== stop.route_id) return r;
+      const pickups = r.pickups.map((p) => (p.id === id ? { ...p, ...patch } : p));
+      return { ...r, pickups, status: pickups.every((p) => p.delivered_at) ? "completed" : "in_progress" };
+    }),
+  }));
+  return stop;
+}
 const myShop = () => now().shops.find((s) => s.id === me().id) ?? raise(refuse("NOT_FOUND", 404));
 
 /* ---- the checks of a drop-off ---- */
@@ -367,6 +381,28 @@ export const localApi: PheroApi = {
         };
       });
   },
+  routes: async () => now().routes,
+  async planRoute() {
+    const started = performance.now();
+    const { stops, km } = nearestFirst((await localApi.bins()).filter((b) => b.due_for_pickup));
+    if (!stops.length) throw refuse("NO_SHOPS_DUE", 422);
+    const route_id = newId();
+    const pickups = stops.map(({ shop_id, shop_code, shop_name, thana, lat, lng, bin_current_kg }, i) => ({
+      id: newId(), route_id, shop_id, shop_code, shop_name, thana, lat, lng, stop_order: i + 1, planned_kg: bin_current_kg,
+    }));
+    const route = {
+      id: route_id, vehicle_id: "van-1", vehicle_name: DEPOT.van, status: "planned", planned_at: iso(), solver: "nearest_neighbour",
+      solve_ms: Math.round(performance.now() - started), distance_km: km.toFixed(2), stream_destinations: streams(stops.at(-1)!), pickups,
+    };
+    change((s) => ({ routes: [route, ...s.routes] }));
+  },
+  async collectStop(id, kg) {
+    const stop = changeStop(id, { collected_kg: kg, picked_at: iso() });
+    change((s) => ({ shops: s.shops.map((x) => (x.id === stop.shop_id ? filled(x, 0) : x)) }));
+  },
+  async deliverStop(id, to) {
+    changeStop(id, { destination_id: to.destination_id, epr_category: CATEGORY_OF[to.pack_type], delivered_at: iso() });
+  },
   async createBrand(input) {
     const email = input.email.toLowerCase();
     if (now().brands.some((b) => b.email === email)) throw refuse("EMAIL_EXISTS", 409);
@@ -436,11 +472,6 @@ export const localApi: PheroApi = {
   },
 
   local: {
-    bookPickup: async (id) => change((s) => ({ booked: [...s.booked, id] })),
-    async pickupDone(id) {
-      change((s) => ({ booked: s.booked.filter((x) => x !== id), shops: s.shops.map((x) => (x.id === id ? filled(x, 0) : x)) }));
-    },
-    booked: async () => now().booked,
     reset() {
       reset();
       ready = seed();

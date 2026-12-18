@@ -17,6 +17,7 @@ from phero.application.ports.auth import (
     UserRecord,
 )
 from phero.application.ports.sms import SmsMessage, SmsSender
+from phero.application.rate_limit import RateLimiter
 from phero.domain.errors import UnauthorizedError, ValidationError
 from phero.domain.values import Phone, UserRole
 
@@ -81,16 +82,19 @@ class RequestOtp:
         otp_hasher: OtpHasher,
         sms_sender: SmsSender,
         expose_simulated_code: bool,
+        limiter: RateLimiter,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._auth_repo = auth_repo
         self._otp_hasher = otp_hasher
         self._sms_sender = sms_sender
+        self._limiter = limiter
         self._expose_simulated_code = expose_simulated_code
         self._clock = clock
 
     async def execute(self, raw_phone: str) -> OtpChallengeIssued:
         phone = _parse_phone(raw_phone)
+        self._limiter.use(phone.e164)
         user = await self._auth_repo.get_user_by_phone(phone)
         if user is None or user.role != UserRole.SHOPKEEPER or user.status != "active":
             raise UnauthorizedError(

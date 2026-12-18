@@ -1,0 +1,18 @@
+{
+  "measured_at": "2026-12-18T19:22:18+00:00",
+  "entries": 1000,
+  "edits": 100,
+  "found": 100,
+  "found_at_the_right_entry": 100,
+  "missed": [],
+  "found_per_change": {
+    "payload": "17 of 17",
+    "entity": "17 of 17",
+    "event type": "17 of 17",
+    "time": "17 of 17",
+    "own hash": "16 of 16",
+    "previous hash": "16 of 16"
+  },
+  "verify_s": 0.042,
+  "seed": 20261219
+}

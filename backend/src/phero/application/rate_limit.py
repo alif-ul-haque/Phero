@@ -31,7 +31,7 @@ class RateLimiter:
             uses.popleft()
         if len(uses) >= self._limit:
             raise RateLimitedError(
-                f"At most {self._limit} questions in {self._window_s:.0f} seconds. "
+                f"At most {self._limit} requests in {self._window_s:.0f} seconds. "
                 "Please wait a moment."
             )
         uses.append(now)

@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from phero.application.ports.pipeline import AgentStepRecord
+from phero.application.ports.pipeline import AgentStepRecord, NodeLatency
 from phero.infrastructure.db.orm import AgentRunOrm, AgentStepOrm
 
 
@@ -112,3 +112,20 @@ class SqlAlchemyAgentTelemetryRepository:
                 )
                 for row in rows
             ]
+
+    async def latency_by_node(self, *, graph: str, since: datetime) -> list[NodeLatency]:
+        def share(of_runs: float) -> Any:
+            # A measured time, never a value between two of them
+            return func.percentile_disc(of_runs).within_group(AgentStepOrm.duration_ms)
+
+        median = share(0.5)
+        stmt = (
+            select(AgentStepOrm.node, func.count(), median, share(0.95))
+            .join(AgentRunOrm, AgentRunOrm.id == AgentStepOrm.run_id)
+            .where(AgentRunOrm.graph == graph, AgentStepOrm.started_at >= since)
+            .group_by(AgentStepOrm.node)
+            .order_by(median.desc(), AgentStepOrm.node)
+        )
+        async with self._session_factory() as session:
+            rows = (await session.execute(stmt)).all()
+        return [NodeLatency(node, runs, middle, p95) for node, runs, middle, p95 in rows]

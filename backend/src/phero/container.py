@@ -203,6 +203,9 @@ class Container:
     assistant: EprAssistant
     qa_log: QaLogRepository
     question_limiter: RateLimiter
+    otp_limiter: RateLimiter
+    login_limiter: RateLimiter
+    upload_limiter: RateLimiter
     report_narrator: ReportNarrator | None = None
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
     clock: Callable[[], datetime] = _utc_now
@@ -398,6 +401,9 @@ class Container:
             assistant=assistant,
             qa_log=qa_log or SqlAlchemyQaLogRepository(_get_session_factory()),
             question_limiter=RateLimiter(limit=settings.qa_questions_per_min),
+            otp_limiter=RateLimiter(limit=settings.otp_per_min),
+            login_limiter=RateLimiter(limit=settings.logins_per_min),
+            upload_limiter=RateLimiter(limit=settings.uploads_per_min),
             report_narrator=report_narrator,
             readiness_checks=(
                 dict(readiness_checks) if readiness_checks is not None else default_readiness
@@ -512,6 +518,7 @@ class Container:
             otp_hasher=self.otp_hasher,
             sms_sender=self.sms_sender,
             expose_simulated_code=self.settings.sms_provider == "console",
+            limiter=self.otp_limiter,
             clock=self.clock,
         )
 

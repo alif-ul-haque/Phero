@@ -6,14 +6,6 @@ import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/card";
 
-export const PACKS: Record<SkuRow["pack_type"], string> = {
-  mono_film: "Film",
-  multilayer: "Multilayer",
-  pet: "PET",
-  rigid_other: "Hard plastic",
-  other: "Other",
-};
-
 const DESTINATIONS: Record<SkuRow["destination_kind"], string> = { recycler: "Recycling", energy_recovery: "Energy recovery" };
 
 const ORDER: EprCategory[] = ["flexible", "rigid", "single_use", "eps", "other"];

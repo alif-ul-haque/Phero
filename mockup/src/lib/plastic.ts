@@ -1,4 +1,4 @@
-import type { DetectorClass, EprCategory } from "@/api/port";
+import type { DetectorClass, EprCategory, PackType } from "@/api/port";
 
 export const CLASSES: Record<DetectorClass, { en: string; bn: string; colour: string }> = {
   sachet_packet: { en: "Sachet / packet", bn: "স্যাশে / প্যাকেট", colour: "#0f7b5f" },
@@ -16,6 +16,17 @@ export const CATEGORIES: Record<EprCategory, { en: string; bn: string; desc: str
   single_use: { en: "Single-use", bn: "একবার ব্যবহারের", desc: "Non-banned single-use items", colour: "#b0367a" },
   other: { en: "Other", bn: "অন্যান্য", desc: "Everything else", colour: "#64748b" },
 };
+
+export const PACKS: Record<PackType, string> = {
+  mono_film: "Film",
+  multilayer: "Multilayer",
+  pet: "PET",
+  rigid_other: "Hard plastic",
+  other: "Other",
+};
+
+/** The EPR category of a bag that is mostly one kind of pack. */
+export const CATEGORY_OF: Record<PackType, EprCategory> = { mono_film: "flexible", multilayer: "flexible", pet: "rigid", rigid_other: "rigid", other: "other" };
 
 const START = Date.UTC(2026, 7, 13); // The guideline was gazetted on 13 Aug 2026.
 const YEAR = 365.25 * 86_400_000;

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 from collections import Counter
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -114,6 +115,11 @@ async def test_held_dropoff_survives_a_server_restart(sessions: Sessions, seed: 
             .order_by(AgentRunOrm.started_at)
         )
         assert [tuple(r) for r in runs] == [("paused", "held"), ("finished", "paid")]
+    since = datetime.now(UTC) - timedelta(hours=1)
+    timed = await server.telemetry_repo.latency_by_node(graph="dropoff", since=since)
+    assert {"detect", "payout"} <= {row.node for row in timed}
+    assert all(row.runs >= 1 and 0 <= row.median_ms <= row.p95_ms for row in timed)
+    assert await server.telemetry_repo.latency_by_node(graph="other", since=since) == []
     await server.shutdown()
 
 

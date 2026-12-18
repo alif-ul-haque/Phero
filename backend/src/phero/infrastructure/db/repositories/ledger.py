@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select, text
@@ -13,6 +14,7 @@ from phero.domain.services.ledger_chain import (
     GENESIS_PREV_HASH,
     compute_entry_hash,
     compute_payload_sha256,
+    sealed_payload,
     verify_chain,
 )
 from phero.domain.values import LedgerEventType
@@ -48,13 +50,14 @@ class SqlAlchemyLedgerRepository:
         prev_hash = (await self._session.execute(head_stmt)).scalar_one_or_none()
         resolved_prev = prev_hash if prev_hash is not None else GENESIS_PREV_HASH
 
-        payload_copy = copy.deepcopy(event.payload)
+        now = datetime.now(UTC)
+        payload = sealed_payload(event, now)
         sorted_images = sorted(event.image_sha256)
-        payload_sha256 = compute_payload_sha256(payload_copy)
+        payload_sha256 = compute_payload_sha256(payload)
         entry_hash = compute_entry_hash(
             prev_hash=resolved_prev,
             event_type=event.event_type,
-            payload=payload_copy,
+            payload=payload,
             image_sha256=sorted_images,
         )
 
@@ -62,11 +65,12 @@ class SqlAlchemyLedgerRepository:
             event_type=event.event_type.value,
             entity_type=event.entity_type,
             entity_id=event.entity_id,
-            payload=payload_copy,
+            payload=payload,
             payload_sha256=payload_sha256,
             image_sha256=sorted_images,
             prev_hash=resolved_prev,
             hash=entry_hash,
+            created_at=now,
         )
         self._session.add(row)
         await self._session.flush()

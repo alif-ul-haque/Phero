@@ -1,0 +1,127 @@
+{
+  "measured_at": "2026-12-18T19:24:46+00:00",
+  "where": "PC, AMD Ryzen 5 7500F 6-Core Processor, 6 cores, Windows, models on CPU with 2 threads, one API process",
+  "sequential": {
+    "upload_to_result": {
+      "n": 20,
+      "median_s": 1.821,
+      "p95_s": 2.226,
+      "max_s": 2.246
+    },
+    "upload_accepted": {
+      "n": 20,
+      "median_s": 0.038,
+      "p95_s": 0.042,
+      "max_s": 0.042
+    },
+    "results": {
+      "blocked": 13,
+      "paid": 7
+    }
+  },
+  "concurrent": {
+    "upload_to_result": {
+      "n": 5,
+      "median_s": 4.724,
+      "p95_s": 5.157,
+      "max_s": 5.157
+    },
+    "upload_accepted": {
+      "n": 5,
+      "median_s": 0.386,
+      "p95_s": 0.515,
+      "max_s": 0.515
+    },
+    "results": {
+      "blocked": 5
+    }
+  },
+  "agent_steps_all_runs": [
+    {
+      "node": "attribute_brands",
+      "runs": 26,
+      "median_ms": 1171,
+      "p95_ms": 2873
+    },
+    {
+      "node": "detect",
+      "runs": 26,
+      "median_ms": 325,
+      "p95_ms": 672
+    },
+    {
+      "node": "check_weight",
+      "runs": 26,
+      "median_ms": 128,
+      "p95_ms": 283
+    },
+    {
+      "node": "check_integrity",
+      "runs": 26,
+      "median_ms": 50,
+      "p95_ms": 120
+    },
+    {
+      "node": "quality_gate",
+      "runs": 26,
+      "median_ms": 29,
+      "p95_ms": 48
+    },
+    {
+      "node": "accept",
+      "runs": 8,
+      "median_ms": 15,
+      "p95_ms": 32
+    },
+    {
+      "node": "close_blocked",
+      "runs": 18,
+      "median_ms": 12,
+      "p95_ms": 72
+    },
+    {
+      "node": "payout",
+      "runs": 8,
+      "median_ms": 8,
+      "p95_ms": 19
+    },
+    {
+      "node": "decide",
+      "runs": 26,
+      "median_ms": 0,
+      "p95_ms": 0
+    },
+    {
+      "node": "notify",
+      "runs": 26,
+      "median_ms": 0,
+      "p95_ms": 0
+    }
+  ],
+  "brand_api": {
+    "/brand/progress": {
+      "n": 50,
+      "median_s": 0.026,
+      "p95_s": 0.03,
+      "max_s": 0.041
+    },
+    "/brand/trend": {
+      "n": 50,
+      "median_s": 0.018,
+      "p95_s": 0.019,
+      "max_s": 0.021
+    },
+    "/brand/shops": {
+      "n": 50,
+      "median_s": 0.017,
+      "p95_s": 0.02,
+      "max_s": 0.02
+    },
+    "/brand/skus": {
+      "n": 50,
+      "median_s": 0.015,
+      "p95_s": 0.018,
+      "max_s": 0.019
+    }
+  }
+}

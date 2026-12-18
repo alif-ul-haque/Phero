@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from phero.application.ports.auth import Principal
 from phero.application.use_cases.auth import UserProfileView
@@ -66,10 +66,14 @@ async def verify_otp(
 
 @router.post("/auth/login", response_model=TokenResponse, responses=PROBLEM_RESPONSES)
 async def login(
+    request: Request,
     body: LoginRequest,
     container: Annotated[Container, Depends(get_container)],
 ) -> TokenResponse:
     """Email and Argon2 password login for brand/PRO and admin accounts (FR-AUTH-02/03)."""
+    # Nginx puts the address of the visitor in X-Real-IP. Without Nginx we see the visitor itself.
+    client = request.client.host if request.client else "unknown"
+    container.login_limiter.use(request.headers.get("X-Real-IP", client))
     session = await container.login_use_case().execute(body.email, body.password)
     return TokenResponse(
         access_token=session.access_token,

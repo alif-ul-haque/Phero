@@ -1,10 +1,11 @@
-"""Metadata endpoints: active model versions and ONNX runtime configuration (FR-OPS-05)."""
+"""What runs on this server: the models (FR-OPS-05) and how long the agent takes (OPS-06)."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from phero.application.ports.auth import Principal
@@ -38,6 +39,45 @@ class ModelsMetaResponse(BaseModel):
     models_dir: str
     ort_num_threads: int
     models: list[ModelInfoResponse]
+
+
+class NodeLatencyResponse(BaseModel):
+    node: str
+    runs: int
+    median_ms: int
+    p95_ms: int
+
+
+class LatencyResponse(BaseModel):
+    graph: str
+    days: int
+    nodes: list[NodeLatencyResponse]
+
+
+@router.get(
+    "/latency",
+    response_model=LatencyResponse,
+    responses={401: PROBLEM_RESPONSES[401], 403: PROBLEM_RESPONSES[403]},
+)
+async def agent_latency(
+    _admin: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    days: Annotated[int, Query(ge=1, le=365)] = 7,
+) -> LatencyResponse:
+    """Median and p95 of every step of the drop-off agent, the slowest first."""
+    graph = "dropoff"
+    since = datetime.now(UTC) - timedelta(days=days)
+    rows = await container.telemetry_repo.latency_by_node(graph=graph, since=since)
+    return LatencyResponse(
+        graph=graph,
+        days=days,
+        nodes=[
+            NodeLatencyResponse(
+                node=row.node, runs=row.runs, median_ms=row.median_ms, p95_ms=row.p95_ms
+            )
+            for row in rows
+        ],
+    )
 
 
 @router.get(
