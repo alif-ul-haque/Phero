@@ -38,7 +38,7 @@ export function ShopShell({ nav, title }: { nav: NavItem[]; title: string }) {
   const { t } = useTranslation();
   return (
     <div className="min-h-dvh pb-16 lg:flex lg:pb-0">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-white lg:flex" aria-label={t("snav.title")}>
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-white lg:flex print:hidden" aria-label={t("snav.title")}>
         <div className="px-5 pt-5 pb-4">
           <Logo to="/shop" />
         </div>
@@ -70,7 +70,7 @@ export function ShopShell({ nav, title }: { nav: NavItem[]; title: string }) {
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-[1000] border-b bg-white/90 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-[1000] border-b bg-white/90 backdrop-blur lg:hidden print:hidden">
           <div className="mx-auto flex max-w-[460px] items-center gap-2.5 px-4 py-2.5">
             <Logo to="/shop" label={false} />
             <b className="min-w-0 flex-1 truncate">{title}</b>
@@ -86,7 +86,7 @@ export function ShopShell({ nav, title }: { nav: NavItem[]; title: string }) {
         </div>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-[1000] border-t bg-white/95 backdrop-blur lg:hidden" aria-label={t("snav.title")}>
+      <nav className="fixed inset-x-0 bottom-0 z-[1000] border-t bg-white/95 backdrop-blur lg:hidden print:hidden" aria-label={t("snav.title")}>
         <div className="mx-auto grid max-w-[460px]" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
           {nav.map(({ to, label, Icon, end }) => (
             <NavLink

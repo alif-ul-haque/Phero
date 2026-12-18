@@ -1,0 +1,80 @@
+[
+  {
+    "id": "pile-1",
+    "kind": "clean",
+    "mat": "mat-1.jpg",
+    "scale": "scale-1.jpg",
+    "kg": "2.80"
+  },
+  {
+    "id": "pile-1-again",
+    "kind": "again",
+    "mat": "mat-1-again.jpg",
+    "scale": "scale-1.jpg",
+    "kg": "2.80"
+  },
+  {
+    "id": "pile-2",
+    "kind": "clean",
+    "mat": "mat-2.jpg",
+    "scale": "scale-2.jpg",
+    "kg": "1.95"
+  },
+  {
+    "id": "pile-3",
+    "kind": "clean",
+    "mat": "mat-3.jpg",
+    "scale": "scale-3.jpg",
+    "kg": "3.40"
+  },
+  {
+    "id": "pile-4",
+    "kind": "clean",
+    "mat": "mat-4.jpg",
+    "scale": "scale-4.jpg",
+    "kg": "2.40"
+  },
+  {
+    "id": "pile-5",
+    "kind": "clean",
+    "mat": "mat-5.jpg",
+    "scale": "scale-5.jpg",
+    "kg": "4.10"
+  },
+  {
+    "id": "pile-6",
+    "kind": "clean",
+    "mat": "mat-6.jpg",
+    "scale": "scale-6.jpg",
+    "kg": "2.60"
+  },
+  {
+    "id": "pile-7",
+    "kind": "clean",
+    "mat": "mat-7.jpg",
+    "scale": "scale-7.jpg",
+    "kg": "3.05"
+  },
+  {
+    "id": "pile-8",
+    "kind": "clean",
+    "mat": "mat-8.jpg",
+    "scale": "scale-8.jpg",
+    "kg": "1.75"
+  },
+  {
+    "id": "pile-9",
+    "kind": "weight",
+    "mat": "mat-9.jpg",
+    "scale": "scale-9.jpg",
+    "kg": "5.20"
+  },
+  {
+    "id": "pile-10",
+    "kind": "blurred",
+    "mat": "mat-10-blurred.jpg",
+    "scale": "scale-10.jpg",
+    "kg": "3.15",
+    "retake": "mat-10.jpg"
+  }
+]

@@ -333,10 +333,18 @@ A collector could photograph the same pile again, or at another shop, and be pai
 | Same pile again, found | 83.6% | 90.2% | 95.1% | 95.6% | 96.2% | 97.3% |
 | Honest piles held | 0% | 0% | 0.5% | 2.7% | 5.9% | 15.0% |
 
-- **A pile that is spread out again is not found.** The fingerprint compares the picture, not the items. This needs other checks: the daily cap, the weight check and the anomaly score.
+- **A pile that is spread out again is not found.** The fingerprint compares the picture, not the items. This needs other checks: the daily limits and the weight check. An anomaly score is planned but not built yet.
 - 13 honest piles (and 10 sent again) covered less than 5% of the mat. The app does not compare such piles, because one or two items look alike too easily: it asks for another photo and then holds the drop-off for a person. Our drawn piles are often very small, so the real share may be lower.
 - The drawn camera often cuts off a corner of the mat, as it was made for the detector. We take the photo again until the mat is found, at most 10 times. 3 photos still showed no mat: an item lay on a corner marker.
 - Drawn mats are not real photos. The planted set with real photos (40 cases, QA-03) is still needed before the limits are changed.
+
+## Draw the demo pictures
+
+```bash
+python -m phero_ml.demo_photos        # from ml/, about 10 seconds
+```
+
+This makes the pictures in `mockup/public/demo/`: piles on the Phero mat and a shop scale. The packs are cut out of the public photos (`configs/demo_packs.csv`), the mat and the scale are drawn. The pictures show how the app works. They are too clean for a test, so never report accuracy on them.
 
 ## Test the EPR assistant (E6, AG-08)
 

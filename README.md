@@ -29,7 +29,7 @@
 
 ### 👉 **[https://phero-rho.vercel.app](https://phero-rho.vercel.app/)**
 
-Phero is deployed and ready to use. Open the link in any browser, on a computer or a phone. There is nothing to install and no account to create: the pilot data and test accounts are built in.
+Phero is deployed and ready to use. Open the link in any browser, on a computer or a phone. There is nothing to install and no account to create: the sample data and test accounts are built in.
 
 **Open it as any role with one click:**
 
@@ -42,18 +42,21 @@ Phero is deployed and ready to use. Open the link in any browser, on a computer 
 
 On the login page, click an account under **Pilot test accounts**. The form is filled in for you; then press **Send code** or **Log in**.
 
-**A 5-minute tour of the live demo**
+**A 5-minute tour**
 
-1. **Shopkeeper.** Log in, tap **New drop-off**, click the phone field and choose collector **Rokeya** (`01712-344521`). Choose sample photo 1 for the mat and the sample scale photo, then **Check and pay**. Record a second drop-off with the same mat photo: it is blocked as a duplicate. Enter a new number to register a new collector on the spot, choose mat sample photo 2 and type 25 kg: the drop-off is held for review.
-2. **Register a shop.** Log out, choose **Register your shop**, fill in the form and verify the code. The new shop waits for approval.
-3. **Admin.** Approve the new shop under **Shops**, then approve or reject the held drop-off under **Review queue**. Book a van and mark a pickup done under **Pickups**, create a brand account, and verify the hash chain under **Ledger**. Log in as the new shop again: it can now take drop-offs.
-4. **Brand.** See the dashboard, open the EPR report (Save as PDF), and create an audit link under **Audit links**. Open the link: it works without a login.
-5. The **বাংলা / English** button switches the language. **Reset pilot data on this device** (admin overview) restores the starting data.
+1. **Shopkeeper.** Log in, tap **New drop-off**, click the phone field and choose collector **Rokeya** (`01712-344521`). Under **Demo pictures** tap **Pile 1**: it fills in both photos and the weight. Tap **Check and pay**: the collector is paid.
+2. Do the same with **Same pile again**: it is **blocked**. Then with **Wrong weight**: it is **held** for a person to check. **Blurred photo** asks for a new photo.
+3. **Admin.** Open **Review queue**, read why the drop-off was held, write a note and approve or reject it. Approve a new shop under **Shops**, create a brand account, and check the hash chain under **Ledger**.
+4. **Brand.** See the dashboard, open the EPR report, and create an audit link under **Audit links**. The link opens without a login.
+5. Optional: log out, choose **Register your shop** and fill in the form. The new shop waits until the admin approves it.
+
+The **বাংলা / English** button switches the language.
 
 **About the live demo**
 
-- Until the backend is built (rulebook §5.3), data is kept in your browser. Every visitor starts with the same pilot data, and what you create is visible only in your browser, across all roles.
-- Nothing is sent anywhere: one-time codes and SMS are shown on screen, payouts are not real, and photos you take stay in your browser.
+- The app has two modes. **With the Phero server**, the AI models look at the photos, and the data is in our database. **Without it**, the app runs alone in your browser with sample data: the demo pictures show results that the real models gave before, and your own photos get no AI result. The app uses the server when it was built with its address (`VITE_API_URL`).
+- Payouts are simulated, and one-time codes and SMS are shown on screen.
+- The demo pictures are put together by us from pictures of single items. They are not photos from a shop.
 - It works on a phone (the shop app is built for one) and on a desktop (the shop app switches to a sidebar layout).
 - The full user guide, with every screen of every role, is in [**mockup/README.md**](mockup/README.md).
 
@@ -94,15 +97,16 @@ Team MIST_Dreamers' 3-minute pitch for Phero.
 
 ## The app
 
-The Round 1 frontend is a **React + TypeScript** web app. It opens on a welcome page that explains Phero, and each kind of user logs in to their own area. There is no backend yet: accounts, drop-offs and the ledger are kept in the browser's local storage, so every role sees the same records on one device. Every brand, company, shop and person in it is fictional. The welcome page, login and shop app switch between English and Bangla; the brand and admin consoles are in English.
+The frontend is a **React + TypeScript** web app. It opens on a welcome page that explains Phero, and each kind of user logs in to their own area. It talks to the Phero API, or runs alone in the browser with sample data ([two modes](#live-demo)). The companies, shops and people in the sample data are made up. The welcome page, login and shop app switch between English and Bangla; the brand and admin consoles are in English.
 
-**Tech stack** (the same frontend stack the build will use):
+**Tech stack:**
 
 | Layer | Choice |
 |---|---|
 | Framework | React 19 + TypeScript, built with Vite |
 | Styling | Tailwind CSS v4, with shadcn/ui-style components (Button, Card, Badge, Progress, …) |
 | Routing | React Router, with a guard per role |
+| Data | TanStack Query; types made from the API's OpenAPI file |
 | Languages | i18next + react-i18next (English and Bangla, Bangla digits) |
 | Charts | Recharts |
 | Map | Leaflet + react-leaflet on OpenStreetMap tiles |
@@ -123,11 +127,11 @@ The Round 1 frontend is a **React + TypeScript** web app. It opens on a welcome 
 |---|---|---|
 | Public | `/` | Welcome page: what Phero is, how it works, the four user types |
 | | `/login` | Log in by role: shopkeeper (phone + one-time code), brand/PRO or admin (email + password) |
-| | `/signup` | Shop registration: shop, owner, phone, thana, address, location; verified by a one-time code, then waits for admin approval |
+| | `/signup` | Shop registration: shop, owner, phone, thana, address, location. Then a one-time code, and the shop waits for admin approval |
 | | `/verify/:token` | Read-only audit view opened from a brand's share link (no login) |
 | Shopkeeper | `/shop` | Home: today's drop-offs, kg and commission, bin fill, items in review. A new shop sees its approval status here. |
-| | `/shop/new` | New drop-off: collector's phone (a new collector is registered on the spot), mat photo, scale photo, typed weight, reward. Then the agent steps and the outcome: **paid**, **held** for review (weight mismatch or over the 15 kg daily cap) or **blocked** (the same photo used before) |
-| | `/shop/dropoffs/:id` | One drop-off: detections, brand shares, checks, money, the Bangla SMS and its ledger entry |
+| | `/shop/new` | New drop-off: collector's phone (a new collector is registered on the spot), mat photo, scale photo, typed weight, reward. Then the agent's steps, live, and the outcome: **paid**, **held** for review (for example a wrong weight or over the 15 kg daily cap), **blocked** (the same pile used before) or **a new photo needed** |
+| | `/shop/dropoffs/:id` | One drop-off: the items found on the photo, brand shares, checks, money, the SMS and its ledger entry |
 | | `/shop/collectors` | Collectors: list, search, register, and each collector's Picker Passport (30-day income record) |
 | | `/shop/earnings` | Commission this month, today and past payouts |
 | Brand / PRO | `/brand` | kg per EPR category against the 15% target, monthly trend, partner-shop map, SKU and end-of-life tables, EPR Q&A, CSV export |
@@ -135,16 +139,16 @@ The Round 1 frontend is a **React + TypeScript** web app. It opens on a welcome 
 | | `/brand/share` | Create and revoke read-only audit links |
 | Admin | `/admin` | Overview: what needs a decision and the latest ledger entries |
 | | `/admin/shops` | Approve or reject new shops |
-| | `/admin/review` | Held drop-offs with their evidence: approve (pay at the scale reading) or reject |
-| | `/admin/pickups` | Bin fill per shop, the van route, book a van and mark pickups done |
+| | `/admin/review` | Held drop-offs with their evidence: approve (pays the typed weight) or reject, always with a note |
+| | `/admin/pickups` | Bin fill per shop, and which bins will be full within a day |
 | | `/admin/brands` | Create brand / PRO accounts |
-| | `/admin/ledger` | Every ledger entry with photos, GPS, checks, hashes and chain of custody; verify the hash chain |
+| | `/admin/ledger` | Every ledger entry with its checks and hashes; verify the hash chain |
 
 ## Running the project locally (optional)
 
 You do not need this to try Phero: use the **[live demo](https://phero-rho.vercel.app/)**. The steps below are for running the app on your own computer, for development or without internet.
 
-### Round 1: the React frontend (what this repository holds now)
+### The website alone (sample data, no server)
 
 **Prerequisites:** Git and **Node.js 20.19 or newer** (with npm).
 
@@ -174,39 +178,51 @@ Open http://localhost:5173 and use the same test accounts and tour as in [Live d
 **Notes**
 
 - Fonts and all libraries are bundled, so after `npm install` the app works offline. Only the map tiles on the brand dashboard need the internet.
-- Photos are identified by their SHA-256, which is how a reused photo is caught.
 - Chart- and map-heavy screens load on demand, so the shop app stays small on low-end phones.
 
-### After the build (planned from 11 Dec 2026)
+### Everything on one computer, without Docker
 
-During the build window, the rest of the system will be added to this repository: a FastAPI backend, PostgreSQL with the ledger, and the ML models, behind this same React frontend. It will run with a single command through Docker Compose. That setup is also our offline fallback for Demo Day.
+This runs the database, the API with the AI models, and the website. It is also our fallback for Demo Day: after the first run it needs no internet, except for the map. Install [uv](https://docs.astral.sh/uv/) and Node.js first. On Windows, use Git Bash.
 
 ```bash
-cp .env.example .env      # add AI Studio / bKash sandbox / SMS keys, or leave them empty for simulated mode
-docker compose up --build
-# frontend  → http://localhost:5173
-# API docs  → http://localhost:8000/docs
+bash infra/scripts/demo_local.sh          # start, then open http://localhost:5173
+bash infra/scripts/demo_local.sh reset    # start again from the sample data
 ```
 
-These files do not exist yet. Under the rulebook (§5.3), no backend, database or AI/ML code may be added before 11 Dec, 12:00 PM.
+The first run also installs what is missing and downloads the AI models. Keep the window open; **Ctrl+C** stops everything. Run it with `reset` before every show, because a collector can bring at most 15 kg a day.
+
+### Everything with Docker Compose
+
+```bash
+cp .env.example .env      # set your own passwords; add keys for Gemini, or leave them empty
+make up                   # database, photo storage and API at http://localhost:8000/docs
+make seed                 # the sample data
+VITE_API_URL=http://localhost:8000 npm run dev    # the website at http://localhost:5173
+```
+
+How we host it: [infra/deploy.md](infra/deploy.md).
 
 ### Deploy
 
-The app is deployed on Vercel at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Every push to `main` deploys it again.
+The app is deployed on Vercel at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Every push to `main` deploys it again. To connect it to the server, set `VITE_API_URL` to the address of the API in the Vercel project settings, and add the address of the website to `CORS_ORIGINS` on the server. Without `VITE_API_URL` the site runs alone in the browser.
 
 To deploy your own copy on Vercel, import the repository with no extra settings: the root `vercel.json` installs and builds `mockup/`, serves `mockup/dist` and sends every route to `index.html`. On Netlify, set the base directory to `mockup`, the build command to `npm run build`, the publish directory to `dist`, and add a `/* /index.html 200` rewrite.
 
-## Repository layout (Round 1)
+## Repository layout
 
 | Path | What it holds |
 |---|---|
-| `docs/` | Project proposal (PDF), build plan (PDF), architecture diagram |
+| `backend/src/phero/` | The API in four layers: `domain`, `application`, `infrastructure` (AI models, agent, database) and `presentation` |
+| `backend/tests/` | Unit, API, agent and database tests |
+| `ml/` | Dataset and training scripts, model cards and results ([guide](ml/README.md)) |
+| `data/` | EPR guideline clauses and the brand list |
+| `mockup/` | The web app ([guide](mockup/README.md)). The name is from Round 1. |
+| `mockup/src/api/` | The `PheroApi` port with its two adapters: `http/` (server) and `local/` (browser only) |
 | `mockup/src/pages/` | One React component per screen: `auth/`, `shop/`, `brand/`, `admin/` |
-| `mockup/src/components/` | Layout, shadcn/ui-style UI components, SVG illustrations |
-| `mockup/src/data/` | Fictional pilot data (shops, collectors, ledger seed, EPR figures) |
-| `mockup/src/i18n/` | English and Bangla strings |
-| `mockup/src/state/` | Sign-in, the app store and the drop-off being recorded (React context) |
-| `vercel.json` | Build and hosting config for the mockup |
+| `mockup/public/demo/` | The demo pictures |
+| `infra/` | Docker, hosting and demo scripts |
+| `docs/` | Requirements, build plan, journal, project proposal, architecture diagram |
+| `vercel.json` | Build and hosting config for the web app |
 | `LICENSE` | MIT |
 
 ## Team
@@ -236,7 +252,7 @@ We changed the labels of these datasets to our six classes, removed repeated pho
 
 Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10879810/) (no boxes, 7 GB).
 
-### Libraries and services used by the mockup
+### Libraries and services used by the web app
 
 | Name | Use | Licence |
 |---|---|---|
@@ -246,6 +262,8 @@ Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles
 | [Tailwind CSS](https://tailwindcss.com) | Styling | MIT |
 | [shadcn/ui](https://ui.shadcn.com) patterns, [class-variance-authority](https://cva.style), [clsx](https://github.com/lukeed/clsx), [tailwind-merge](https://github.com/dcastil/tailwind-merge) | Component style and variants (we wrote the components ourselves following shadcn/ui) | MIT, Apache-2.0 (cva) |
 | [React Router](https://reactrouter.com) | Routing | MIT |
+| [TanStack Query](https://tanstack.com/query) | Loads data from the API and keeps it fresh | MIT |
+| [openapi-typescript](https://openapi-ts.dev) | Makes the API types (development only) | MIT |
 | [i18next](https://www.i18next.com), [react-i18next](https://react.i18next.com) | English and Bangla | MIT |
 | [Recharts](https://recharts.org) | Charts | MIT |
 | [Leaflet](https://leafletjs.com) | Partner-shop map | BSD-2-Clause |
@@ -267,6 +285,13 @@ Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles
 | [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | Compares the read text with the brand names | MIT |
 | [Hypothesis](https://hypothesis.works) | Property tests for the weight split (tests only) | MPL-2.0 |
 | [PyYAML](https://pyyaml.org), types-PyYAML | Reads the detector class list and the training settings | MIT, Apache-2.0 |
+
+### Used to run the demo without Docker
+
+| Name | Use | Licence |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | Installs the Python packages | MIT or Apache-2.0 |
+| [pixeltable-pgserver](https://pypi.org/project/pixeltable-pgserver/) with [PostgreSQL](https://www.postgresql.org) and [pgvector](https://github.com/pgvector/pgvector) | The database, installed as a Python package | Apache-2.0, PostgreSQL License |
 
 ### Libraries and models used by the EPR assistant
 
@@ -296,7 +321,7 @@ Only the scripts in `ml/` use these. They are installed separately and are not p
 | [ONNX](https://onnx.ai), [OnnxSlim](https://github.com/inisis/OnnxSlim) | Turn the trained models into the files that the app loads | Apache-2.0, MIT |
 | [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) | Free graphics cards for the training | Service |
 
-We drew the mockup illustrations (the mat photo, the scale display and the logo) as SVG by hand. None of them is a photo or an AI-generated image.
+We drew the illustrations (the mat, the scale display and the logo) as SVG by hand. The demo pictures in `mockup/public/demo/` are made by our script `ml/src/phero_ml/demo_photos.py`: it cuts single items out of the photos of the datasets above and puts them on a drawn mat. The scale pictures are drawn. None of them is an AI-generated image.
 
 ## AI-use disclosure
 
@@ -304,7 +329,7 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 
 | Tool | What it was used for |
 |---|---|
-| Claude Code (Anthropic) | Helped write the React mockup (`mockup/`), this README and the architecture diagram (`docs/architecture.svg`) |
+| Claude Code (Anthropic) | Helped write the React web app (`mockup/`) with its connection to the API and the demo pictures, this README and the architecture diagram (`docs/architecture.svg`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
 **Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), and the EPR assistant with its test questions. It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`), and sorted the sachet photos by brand (`ml/configs/brand_packs.csv`).

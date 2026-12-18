@@ -1,6 +1,7 @@
 import { Building2, ChartColumn, ClipboardCheck, FileText, House, LayoutDashboard, Link2, PackagePlus, ScrollText, Store, Truck, Users, Wallet } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { q } from "@/api/hooks";
 import { useAuth } from "@/state/auth";
-import { useStore } from "@/state/store";
 import { ConsoleShell, ShopShell, type NavItem } from "./RoleShells";
 
 const SHOP_NAV: NavItem[] = [
@@ -26,9 +27,8 @@ const ADMIN_NAV: NavItem[] = [
 ];
 
 export function ShopArea() {
-  const { session } = useAuth();
-  const { shopById } = useStore();
-  return <ShopShell nav={SHOP_NAV} title={shopById(session!.id)?.name ?? ""} />;
+  const { data } = useQuery(q.myShop());
+  return <ShopShell nav={SHOP_NAV} title={data?.name ?? ""} />;
 }
 
 export function BrandArea() {

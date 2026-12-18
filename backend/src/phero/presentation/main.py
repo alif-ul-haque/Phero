@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from phero.config import Settings
 from phero.container import Container
 from phero.presentation.api.health import router as health_router
+from phero.presentation.api.local_storage import router as local_storage_router
 from phero.presentation.api.v1 import router as v1_router
 from phero.presentation.errors import register_exception_handlers
 
@@ -94,6 +95,7 @@ def create_app(
     register_exception_handlers(application)
     application.include_router(health_router)
     application.include_router(v1_router)
+    application.include_router(local_storage_router)
 
     return application
 

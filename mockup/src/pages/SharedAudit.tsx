@@ -1,22 +1,22 @@
+import { Suspense } from "react";
 import { useParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Eye, ShieldX } from "lucide-react";
+import { api, ApiError } from "@/api";
+import { q, useErrorText } from "@/api/hooks";
 import { Footer, Logo, Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { LedgerExplorer } from "@/components/Ledger";
 import { Card } from "@/components/ui/card";
-import { DATA } from "@/data/sample";
-import { fmt } from "@/lib/format";
-import { totalCollected } from "@/lib/epr";
-import { useStore } from "@/state/store";
+import { weight } from "@/lib/format";
+import { yearName } from "@/lib/plastic";
 
 /** Public, read-only audit view opened from a brand's share link. No login. */
 export default function SharedAudit() {
-  const { token } = useParams();
-  const store = useStore();
-  const link = store.shareLinks.find((l) => l.token === token);
-  const brand = link && store.brands.find((b) => b.id === link.brandId);
-  const valid = link && !link.revoked && brand;
-  const entries = store.dropoffs.filter((d) => d.status !== "held");
+  const { token = "" } = useParams();
+  const errorText = useErrorText();
+  const { data, error } = useQuery(q.audit(token));
+  const collected = data?.categories.reduce((s, c) => s + Number(c.collected_kg), 0) ?? 0;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -28,22 +28,33 @@ export default function SharedAudit() {
         </span>
       </header>
       <main className="flex-1">
-        {!valid ? (
+        {error && (
           <Page className="max-w-[520px] pt-16">
             <Card className="text-center">
               <ShieldX className="mx-auto size-10 text-danger" />
-              <h1 className="mt-3 text-xl font-bold">This link is not valid</h1>
-              <p className="mt-1 text-muted-foreground">It may have been revoked by the brand. Ask them for a new link.</p>
+              <h1 className="mt-3 text-xl font-bold">{error instanceof ApiError && error.status === 0 ? errorText(error) : "This link is not valid"}</h1>
+              <p className="mt-1 text-muted-foreground">It may have expired, or the brand revoked it. Ask them for a new link.</p>
             </Card>
           </Page>
-        ) : (
+        )}
+        {data && (
           <Page>
             <PageHeader
-              eyebrow={`Shared by ${brand.company}`}
+              eyebrow={`Shared by ${data.company_name}`}
               title="Collection evidence and ledger"
-              sub={`EPR year ${DATA.company.year}: ${fmt(totalCollected(), 2)} t collected through ${DATA.company.evidence.shops} shops and ${fmt(DATA.company.evidence.dropoffs)} verified drop-offs. Open any batch to see its evidence, or re-check the hash chain.`}
+              sub={`EPR year ${yearName(data.epr_year)}: ${weight(collected)} collected. Open any batch to see its evidence, or check the hash chain again.`}
             />
-            <LedgerExplorer entries={entries} title="Batches" />
+            <Suspense fallback={null}>
+              <LedgerExplorer
+                rows={data.batches}
+                title="Batches"
+                load={(id) => q.auditDropoff(token, id)}
+                verify={async () => {
+                  const now = await api.audit(token);
+                  return { ok: now.ledger_ok, checked: now.latest_seq, latest_seq: now.latest_seq, latest_hash: now.latest_hash };
+                }}
+              />
+            </Suspense>
           </Page>
         )}
       </main>

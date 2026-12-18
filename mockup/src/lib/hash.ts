@@ -40,3 +40,19 @@ export function otpCode() {
 
 /** Keep digits only, so "01712-344521" and "01712344521" match. */
 export const normPhone = (p: string) => p.replace(/\D/g, "");
+
+/** A first password that is easy to read out: no 0/O or 1/l. */
+export function randomPassword(len = 12) {
+  const letters = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 signs, so every one is equally likely
+  const a = new Uint8Array(len);
+  crypto.getRandomValues(a);
+  return [...a].map((b) => letters[b % letters.length]).join("");
+}
+
+/** A random UUID. crypto.randomUUID only exists on https and localhost. */
+export function uuid() {
+  const a = crypto.getRandomValues(new Uint8Array(16));
+  a[6] = (a[6] & 0x0f) | 0x40;
+  a[8] = (a[8] & 0x3f) | 0x80;
+  return hex(a.buffer).replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, "$1-$2-$3-$4-$5");
+}

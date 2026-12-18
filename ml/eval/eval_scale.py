@@ -23,20 +23,9 @@ from phero.domain.services.scale import check_scale
 from phero.domain.values import Kg
 from phero.infrastructure.ai.models import open_scale_reader
 
+from phero_ml.displays import draw_number
+
 ML = Path(__file__).resolve().parents[1]
-# Bars of a block digit: a top, b and c right, d bottom, e and f left, g middle.
-BARS = {
-    "0": "abcdef",
-    "1": "bc",
-    "2": "abdeg",
-    "3": "abcdg",
-    "4": "bcfg",
-    "5": "acdfg",
-    "6": "acdefg",
-    "7": "abc",
-    "8": "abcdefg",
-    "9": "abcdfg",
-}
 # Background and digits in blue, green, red: LCD, red and green LED, light LCD, blue LCD.
 COLOURS = (
     ((95, 150, 130), (25, 35, 30)),
@@ -45,32 +34,6 @@ COLOURS = (
     ((200, 205, 195), (30, 30, 30)),
     ((120, 60, 20), (240, 240, 240)),
 )
-
-type Photo = np.ndarray[Any, Any]
-
-
-def draw_digit(
-    photo: Photo, digit: str, x: int, y: int, height: int, thick: int, gap: float, ink: Any
-) -> None:
-    width, half = height // 2, height // 2
-    ends = {
-        "a": ((x, y), (x + width, y)),
-        "g": ((x, y + half), (x + width, y + half)),
-        "d": ((x, y + height), (x + width, y + height)),
-        "f": ((x, y), (x, y + half)),
-        "e": ((x, y + half), (x, y + height)),
-        "b": ((x + width, y), (x + width, y + half)),
-        "c": ((x + width, y + half), (x + width, y + height)),
-    }
-    for bar in BARS[digit]:
-        start, end = (np.array(point, float) for point in ends[bar])
-        along = (end - start) / np.linalg.norm(end - start)
-        side = np.array([-along[1], along[0]]) * thick / 2
-        start, end = start + along * thick * gap, end - along * thick * gap
-        tip = along * thick / 2
-        shape = [start, start + tip + side, end - tip + side, end, end - tip - side]
-        shape.append(start + tip - side)
-        cv2.fillPoly(photo, [np.array(shape).round().astype(np.int32)], ink)
 
 
 def draw_scale(text: str, rng: np.random.Generator) -> bytes:
@@ -82,13 +45,7 @@ def draw_scale(text: str, rng: np.random.Generator) -> bytes:
     step = int(height * 0.5 + thick * 2.4)
     width, tall = len(text.replace(".", "")) * step + 4 * thick + 60, height + 90
     display = np.full((tall, width, 3), back, np.uint8)
-    x = 40 + thick
-    for sign in text:
-        if sign == ".":
-            cv2.circle(display, (x - int(thick * 1.2), 45 + height), int(thick * 0.6), ink, -1)
-        else:
-            draw_digit(display, sign, x, 45, height, thick, gap, ink)
-            x += step
+    draw_number(display, text, 40 + thick, 45, height, thick, gap, ink)
     photo = np.full((900, 1200, 3), rng.integers(60, 200, 3), np.uint8)
     scale = rng.uniform(0.4, 0.85) * 1200 / width
     move = cv2.getRotationMatrix2D((width / 2, tall / 2), float(rng.uniform(-12, 12)), scale)

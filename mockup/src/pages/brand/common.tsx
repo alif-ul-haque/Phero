@@ -1,19 +1,55 @@
+import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
+import type { EprCategory, SkuRow } from "@/api";
+import { q } from "@/api/hooks";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/card";
-import { useAuth } from "@/state/auth";
 
-/** The pilot producer whose SKUs are already in the weighing table. */
-export const PILOT_BRAND = "B-01";
+export const PACKS: Record<SkuRow["pack_type"], string> = {
+  mono_film: "Film",
+  multilayer: "Multilayer",
+  pet: "PET",
+  rigid_other: "Hard plastic",
+  other: "Other",
+};
 
-export function useBrand() {
-  const { session } = useAuth();
-  return { id: session!.id, company: session!.name, hasData: session!.id === PILOT_BRAND };
+const DESTINATIONS: Record<SkuRow["destination_kind"], string> = { recycler: "Recycling", energy_recovery: "Energy recovery" };
+
+const ORDER: EprCategory[] = ["flexible", "rigid", "single_use", "eps", "other"];
+
+/** Everything the dashboard and the report show about this brand. */
+export function useBrandData() {
+  const [{ data: progress }, { data: shops }, { data: skus }] = useSuspenseQueries({ queries: [q.progress(), q.partnerShops(), q.skus()] });
+  const sum = (list: { collected_kg: string }[]) => list.reduce((s, x) => s + Number(x.collected_kg), 0);
+  const routes = new Map<string, number>();
+  for (const s of skus) routes.set(DESTINATIONS[s.destination_kind], (routes.get(DESTINATIONS[s.destination_kind]) ?? 0) + Number(s.kg));
+  return {
+    company: progress.company_name,
+    year: progress.epr_year,
+    updated: new Date(progress.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+    categories: progress.categories
+      .filter((c) => Number(c.placed_on_market_kg) > 0 || Number(c.collected_kg) > 0)
+      .sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category)),
+    unattributed: Number(progress.unattributed_kg),
+    thanas: progress.thanas.map((t) => ({ ...t, shops: shops.filter((s) => s.thana === t.thana).length })),
+    total: sum(progress.categories),
+    dropoffs: progress.thanas.reduce((s, t) => s + t.dropoffs_count, 0),
+    shops,
+    skus: [...skus].sort((a, b) => Number(b.kg) - Number(a.kg)),
+    routes: [...routes],
+  };
+}
+
+/** The data of the brand, or the first steps for a new account. */
+export function BrandPage({ children }: { children: React.ReactNode }) {
+  const { data } = useSuspenseQuery(q.progress());
+  const empty = data.categories.every((c) => Number(c.placed_on_market_kg) === 0 && Number(c.collected_kg) === 0);
+  return empty ? <Onboarding company={data.company_name} /> : children;
 }
 
 /** A brand account with no SKUs onboarded yet. */
-export function Onboarding({ company }: { company: string }) {
+function Onboarding({ company }: { company: string }) {
   const steps = [
     ["Account created by the Phero team", true],
     ["Send your SKU list with pack type and unit weight (g)", false],

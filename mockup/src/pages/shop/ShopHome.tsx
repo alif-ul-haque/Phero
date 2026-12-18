@@ -1,20 +1,21 @@
 import { Link } from "react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, ChevronRight, Clock, PackagePlus, TriangleAlert, Truck } from "lucide-react";
 import { Page } from "@/components/layout/Page";
 import { THANAS } from "@/pages/auth/Signup";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { DATA } from "@/data/sample";
-import { isToday, timeOf } from "@/lib/dropoff";
+import { q, startOfDay, useMyShop } from "@/api/hooks";
 import { useFormat } from "@/lib/format";
+import { timeOf } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { StatusBadge, useMyShop } from "./common";
+import { isPaid, StatusBadge, sumCommission, sumKg } from "./common";
 
 function Pending() {
   const { t, i18n } = useTranslation();
   const { digits } = useFormat();
-  const { shop } = useMyShop();
+  const shop = useMyShop();
   const bn = i18n.language === "bn";
   const thana = THANAS.find((x) => x.en === shop.thana);
   const rejected = shop.status === "rejected";
@@ -54,7 +55,7 @@ function Pending() {
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
           {[
             [t("su.shopName"), shop.name],
-            [t("su.owner"), shop.owner],
+            [t("su.owner"), shop.owner_name],
             [t("su.phone"), shop.phone],
             [t("su.thana"), bn && thana ? thana.bn : shop.thana],
             [t("su.address"), shop.address],
@@ -71,21 +72,22 @@ function Pending() {
 }
 
 export default function ShopHome() {
+  return useMyShop().status === "approved" ? <Home /> : <Pending />;
+}
+
+function Home() {
   const { t } = useTranslation();
   const { num, taka, digits } = useFormat();
-  const { shop, dropoffs } = useMyShop();
-  if (shop.status !== "approved") return <Pending />;
-
-  const today = dropoffs.filter((d) => isToday(d.at));
-  const paid = today.filter((d) => d.status === "paid");
-  const kg = paid.reduce((s, d) => s + d.kg, 0);
-  const commission = paid.reduce((s, d) => s + d.commission, 0);
+  const shop = useMyShop();
+  const { data: today } = useSuspenseQuery(q.dropoffs(startOfDay()));
+  const paid = today.filter(isPaid);
+  const fill = Math.round(Number(shop.bin_fill_pct));
   const held = today.filter((d) => d.status === "held").length;
 
   return (
     <Page phone className="space-y-3.5">
       <div>
-        <p className="text-sm text-muted-foreground">{t("sh.hello", { name: shop.owner })}</p>
+        <p className="text-sm text-muted-foreground">{t("sh.hello", { name: shop.owner_name })}</p>
         <h1 className="text-2xl font-bold">{shop.name}</h1>
       </div>
 
@@ -107,8 +109,8 @@ export default function ShopHome() {
         <div className="grid grid-cols-3 gap-2">
           {[
             [t("sh.dropoffs"), digits(today.length)],
-            [t("sh.kg"), num(kg, 1)],
-            [t("sh.commission"), taka(commission, 2)],
+            [t("sh.kg"), num(sumKg(paid), 1)],
+            [t("sh.commission"), taka(sumCommission(paid), 2)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl border bg-card p-2.5 lg:p-4">
               <b className="block text-lg lg:text-2xl">{value}</b>
@@ -134,11 +136,11 @@ export default function ShopHome() {
           {today.map((d) => (
             <li key={d.id}>
               <Link to={`/shop/dropoffs/${d.id}`} className="flex items-center gap-3 border-t px-5 py-2.5 hover:bg-muted/60">
-                <span className="w-11 text-sm text-muted-foreground tabular-nums">{digits(timeOf(d.at))}</span>
+                <span className="w-11 text-sm text-muted-foreground tabular-nums">{digits(timeOf(d.received_at))}</span>
                 <span className="min-w-0 flex-1">
-                  <b className="block truncate">{d.collectorName}</b>
+                  <b className="block truncate">{d.collector.name}</b>
                   <small className="text-muted-foreground">
-                    {num(d.kg, 2)} kg · {d.status === "paid" ? taka(d.tk) : d.id}
+                    {num(Number(d.typed_kg), 2)} kg · {d.payout_bdt ? taka(Number(d.payout_bdt)) : d.code}
                   </small>
                 </span>
                 <StatusBadge status={d.status} />
@@ -152,15 +154,15 @@ export default function ShopHome() {
       <Card>
         <div className="flex items-baseline justify-between">
           <h2 className="font-bold">{t("sh.bin")}</h2>
-          <b className={cn(shop.binFill > 85 && "text-danger")}>{t("sh.binFull", { n: digits(shop.binFill) })}</b>
+          <b className={cn(fill > 85 && "text-danger")}>{t("sh.binFull", { n: digits(fill) })}</b>
         </div>
-        <Progress value={shop.binFill} color={shop.binFill > 85 ? "#d64545" : shop.binFill >= 60 ? "#f2a516" : "#0f7b5f"} className="my-2.5" />
+        <Progress value={fill} color={fill > 85 ? "#d64545" : fill >= 60 ? "#f2a516" : "#0f7b5f"} className="my-2.5" />
         <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          <Truck className="size-4 shrink-0" /> {shop.pickupBooked ? t("sh.pickupBooked") : t("sh.pickupAuto")}
+          <Truck className="size-4 shrink-0" /> {t("sh.pickupAuto")}
         </p>
       </Card>
       <p className="text-center text-xs text-muted-foreground">
-        {taka(DATA.rates.pickerPerKg)}/kg → {t("w.collector")} · {taka(DATA.rates.shopPerKg)}/kg → {t("w.shop")}
+        {taka(Number(shop.commission_bdt_per_kg))}/kg → {t("w.shop")}
       </p>
       </div>
       </div>

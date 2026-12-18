@@ -1,27 +1,22 @@
 import { createContext, useContext, useState } from "react";
-import type { Reward } from "./types";
+import type { Photo, Reward } from "@/api";
+import { uuid } from "@/lib/hash";
 
-/* The drop-off the shopkeeper is recording right now. A photo is either one of the two
-   built-in sample photos or a file from the camera; `key` identifies the image (its SHA-256
-   for a real file), which is how a reused photo is caught. Files never leave the browser. */
-
-export interface PhotoSel {
-  src: string; // object URL, or "sample"
-  key: string;
-  variant: "A" | "B";
-}
+/* The drop-off the shopkeeper is recording right now. It stays when they look at another page. */
 
 export interface Draft {
+  key: string; // sent with the drop-off, so that a double tap does not pay twice
   phone: string;
   name: string; // only for a collector we have not seen before
   bkash: string;
-  mat: PhotoSel | null;
-  scale: PhotoSel | null;
+  mat: Photo | null;
+  scale: Photo | null;
+  allOnMat: boolean;
   kg: string;
   reward: Reward;
 }
 
-const empty = (): Draft => ({ phone: "", name: "", bkash: "", mat: null, scale: null, kg: "", reward: "bkash" });
+const empty = (): Draft => ({ key: uuid(), phone: "", name: "", bkash: "", mat: null, scale: null, allOnMat: false, kg: "", reward: "bkash" });
 
 interface DropoffCtx {
   draft: Draft;
