@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -10,6 +11,9 @@ from pydantic import BaseModel, Field
 from phero.presentation.schemas.common import (
     CompanyKind,
     DecimalStr,
+    DestinationKind,
+    EprCategory,
+    PackType,
     ReviewDecision,
     RewardType,
     ShopStatus,
@@ -176,3 +180,68 @@ class BinForecastListResponse(BaseModel):
     due_count: int = Field(ge=0)
     items: list[BinForecastItem]
     generated_at: datetime
+
+
+class RoutePlanRequest(BaseModel):
+    vehicle_id: UUID | None = None
+    shop_ids: list[UUID] | None = None
+
+
+class StreamDestinationItem(BaseModel):
+    pack_type: PackType
+    destination_id: UUID
+    destination_name: str
+    destination_kind: DestinationKind
+    distance_km: DecimalStr
+    price_bdt_per_kg: DecimalStr
+
+
+class PickupStopItem(BaseModel):
+    id: UUID
+    route_id: UUID
+    shop_id: UUID
+    shop_code: str
+    shop_name: str
+    thana: str
+    lat: float
+    lng: float
+    stop_order: int = Field(ge=1)
+    planned_kg: DecimalStr
+    collected_kg: DecimalStr | None = None
+    destination_id: UUID | None = None
+    epr_category: EprCategory | None = None
+    picked_at: datetime | None = None
+    delivered_at: datetime | None = None
+
+
+class PickupRouteResponse(BaseModel):
+    id: UUID
+    vehicle_id: UUID
+    vehicle_name: str
+    status: str
+    planned_at: datetime
+    solver: str
+    solve_ms: int = Field(ge=0)
+    distance_km: DecimalStr
+    stream_destinations: list[StreamDestinationItem]
+    pickups: list[PickupStopItem]
+
+
+class PickupRouteListResponse(BaseModel):
+    items: list[PickupRouteResponse]
+
+
+class PickupCollectRequest(BaseModel):
+    collected_kg: Decimal = Field(gt=Decimal("0"), le=Decimal("1000"))
+
+
+class PickupDeliverRequest(BaseModel):
+    destination_id: UUID
+    epr_category: EprCategory
+
+
+class PickupCustodyResponse(BaseModel):
+    pickup: PickupStopItem
+    ledger_seq: int = Field(ge=1)
+    ledger_hash: str
+    route_completed: bool
