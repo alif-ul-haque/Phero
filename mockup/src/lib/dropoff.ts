@@ -1,8 +1,7 @@
 /* Rules for a drop-off: the outcome, the checks shown to the auditor and the chain of custody.
    In the build these run in the fraud agent on the server; here they run in the browser. */
 import { DATA } from "@/data/sample";
-import type { CheckState } from "@/components/Checks";
-import type { CustodyState, DropoffRec, DropoffStatus } from "@/state/types";
+import type { CheckState, CustodyState, DropoffRec, DropoffStatus } from "@/state/types";
 
 export const timeOf = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });

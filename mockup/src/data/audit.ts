@@ -1,5 +1,5 @@
 /* Sample batches for the auditor view. The hashes chain: each prev = the hash before it. */
-import type { CheckState } from "@/components/Checks";
+import type { CheckState } from "@/state/types";
 
 export type BatchStatus = "paid" | "held" | "rejected";
 export type CustodyState = "done" | "now" | "next";

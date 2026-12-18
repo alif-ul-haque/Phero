@@ -20,3 +20,9 @@ export function useFormat() {
   const taka = (v: number, dp = 0) => (bn ? "৳" : "Tk ") + num(v, dp);
   return { bn, digits, num, taka };
 }
+
+/** A weight for the brand pages: kilograms, or tonnes from 1,000 kg. */
+export function weight(kg: number | string) {
+  const v = Number(kg);
+  return v >= 1000 ? `${fmt(v / 1000, 2)} t` : `${fmt(v, 1)} kg`;
+}

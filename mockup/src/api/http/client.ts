@@ -1,0 +1,62 @@
+import { ApiError } from "../port";
+import { endSession, readSession } from "../session";
+
+/* Small fetch wrapper: base URL, bearer token, and problem+json errors (RFC 9457). */
+
+export const BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const ROOT = `${BASE}/api/v1`;
+
+/** Photo links of the offline server come without a host name. */
+export const absolute = (url: string) => (url.startsWith("/") ? BASE + url : url);
+
+export interface Options {
+  method?: "GET" | "POST" | "DELETE";
+  json?: unknown;
+  form?: FormData;
+  query?: Record<string, string | number | undefined>;
+  signal?: AbortSignal;
+  /** Public pages and login do not send the token. */
+  open?: boolean;
+}
+
+export async function send(path: string, { method = "GET", json, form, query, signal, open }: Options = {}): Promise<Response> {
+  const url = new URL(ROOT + path);
+  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) url.searchParams.set(k, String(v));
+  const headers: Record<string, string> = {};
+  const token = open ? undefined : readSession()?.token;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (json !== undefined) headers["Content-Type"] = "application/json";
+
+  let answer: Response;
+  try {
+    answer = await fetch(url, { method, headers, body: form ?? (json === undefined ? undefined : JSON.stringify(json)), signal });
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new ApiError("NETWORK", 0, "The server could not be reached.");
+  }
+  if (answer.ok) return answer;
+  const problem = await answer.json().catch(() => ({}));
+  if (answer.status === 401 && token) endSession();
+  throw new ApiError(problem.code ?? "INTERNAL_ERROR", answer.status, problem.detail ?? answer.statusText);
+}
+
+export const get = async <T>(path: string, options?: Options): Promise<T> => (await send(path, options)).json();
+export const post = async <T>(path: string, options?: Options): Promise<T> => (await send(path, { ...options, method: "POST" })).json();
+
+/** Reads a Server-Sent Events answer. EventSource cannot send our token, so we use fetch. */
+export async function* events(path: string, signal: AbortSignal): AsyncGenerator<{ event: string; data: unknown }> {
+  const answer = await send(path, { signal });
+  const reader = answer.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const blocks = (rest + value).split("\n\n");
+    rest = blocks.pop()!;
+    for (const block of blocks) {
+      const field = (name: string) => block.split("\n").find((l) => l.startsWith(`${name}: `))?.slice(name.length + 2);
+      const data = field("data");
+      if (data) yield { event: field("event") ?? "message", data: JSON.parse(data) };
+    }
+  }
+}

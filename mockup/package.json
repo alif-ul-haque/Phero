@@ -2,7 +2,7 @@
   "name": "phero-mockup",
   "private": true,
   "version": "0.1.0",
-  "description": "Phero Round 1 static frontend mockup (React + Vite + TypeScript). Sample data only, no backend.",
+  "description": "Phero web app (React + Vite + TypeScript). Works with the Phero backend, or alone in the browser with sample data.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -10,11 +10,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "gen:api": "npx --yes -p openapi-typescript@7 -p typescript@5 openapi-typescript http://localhost:8000/openapi.json -o src/api/http/schema.d.ts",
+    "record:demo": "node scripts/record-demo.mjs",
     "check:agent": "node scripts/check-agent-names.mjs"
   },
   "dependencies": {
     "@fontsource/hind-siliguri": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
+    "@tanstack/react-query": "^5.108.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^27.2.10",
