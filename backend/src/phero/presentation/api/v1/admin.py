@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 
 from phero.application.ports.auth import Principal
+from phero.application.ports.logistics import PickupRouteRecord, PickupStopRecord
 from phero.container import Container
 from phero.domain.values import CompanyKind as DomainCompanyKind
+from phero.domain.values import EprCategory as DomainEprCategory
 from phero.domain.values import ShopStatus as DomainShopStatus
 from phero.domain.values import UserRole
 from phero.presentation.api.v1.dropoffs import map_dropoff_detail_response
@@ -19,8 +22,11 @@ from phero.presentation.deps import get_container, require_roles
 from phero.presentation.schemas.common import (
     PROBLEM_RESPONSES,
     CompanyKind,
+    DestinationKind,
     DropoffStatus,
+    EprCategory,
     LedgerEventType,
+    PackType,
     ReviewDecision,
     ShopStatus,
 )
@@ -38,9 +44,17 @@ from phero.presentation.schemas.shops import (
     BrandUserResponse,
     CompanyCreateRequest,
     CompanyResponse,
+    PickupCollectRequest,
+    PickupCustodyResponse,
+    PickupDeliverRequest,
+    PickupRouteListResponse,
+    PickupRouteResponse,
+    PickupStopItem,
+    RoutePlanRequest,
     ShopDecisionRequest,
     ShopDecisionResponse,
     ShopListResponse,
+    StreamDestinationItem,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -238,4 +252,129 @@ async def list_admin_bins(
             for item in overview.items
         ],
         generated_at=overview.generated_at,
+    )
+
+
+def _map_pickup_stop(stop: PickupStopRecord) -> PickupStopItem:
+    return PickupStopItem(
+        id=stop.id,
+        route_id=stop.route_id,
+        shop_id=stop.shop_id,
+        shop_code=stop.shop_code,
+        shop_name=stop.shop_name,
+        thana=stop.thana,
+        lat=stop.lat,
+        lng=stop.lng,
+        stop_order=stop.stop_order,
+        planned_kg=stop.planned_kg.value,
+        collected_kg=stop.collected_kg.value if stop.collected_kg is not None else None,
+        destination_id=stop.destination_id,
+        epr_category=EprCategory(stop.epr_category.value) if stop.epr_category else None,
+        picked_at=stop.picked_at,
+        delivered_at=stop.delivered_at,
+    )
+
+
+def _map_pickup_route(route: PickupRouteRecord) -> PickupRouteResponse:
+    return PickupRouteResponse(
+        id=route.id,
+        vehicle_id=route.vehicle_id,
+        vehicle_name=route.vehicle_name,
+        status=route.status,
+        planned_at=route.planned_at,
+        solver=route.solver,
+        solve_ms=route.solve_ms,
+        distance_km=route.distance_km,
+        stream_destinations=[
+            StreamDestinationItem(
+                pack_type=PackType(str(item["pack_type"])),
+                destination_id=UUID(str(item["destination_id"])),
+                destination_name=str(item["destination_name"]),
+                destination_kind=DestinationKind(str(item["destination_kind"])),
+                distance_km=Decimal(str(item["distance_km"])),
+                price_bdt_per_kg=Decimal(str(item["price_bdt_per_kg"])),
+            )
+            for item in route.stops_metadata
+        ],
+        pickups=[_map_pickup_stop(stop) for stop in route.pickups],
+    )
+
+
+@router.post(
+    "/routes/plan",
+    status_code=status.HTTP_201_CREATED,
+    response_model=PickupRouteResponse,
+    responses=PROBLEM_RESPONSES,
+)
+async def plan_pickup_route(
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    body: RoutePlanRequest | None = None,
+) -> PickupRouteResponse:
+    """Plan a capacitated van pickup route and EoL destinations per stream (FR-PICK-02/03)."""
+    req = body or RoutePlanRequest()
+    planned = await container.plan_pickup_route_use_case().execute(
+        vehicle_id=req.vehicle_id,
+        shop_ids=req.shop_ids,
+    )
+    return _map_pickup_route(planned.route)
+
+
+@router.get("/routes", response_model=PickupRouteListResponse, responses=PROBLEM_RESPONSES)
+async def list_pickup_routes(
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> PickupRouteListResponse:
+    """List planned, in-progress, and completed pickup routes."""
+    routes = await container.list_pickup_routes_use_case().execute(limit=limit)
+    return PickupRouteListResponse(items=[_map_pickup_route(r) for r in routes])
+
+
+@router.post(
+    "/pickups/{pickup_id}/collect",
+    response_model=PickupCustodyResponse,
+    responses=PROBLEM_RESPONSES,
+)
+async def collect_pickup(
+    pickup_id: UUID,
+    body: PickupCollectRequest,
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+) -> PickupCustodyResponse:
+    """Mark a stop collected, reset shop bin to 0 kg, and log PICKUP_COLLECTED (FR-PICK-04)."""
+    result = await container.collect_pickup_use_case().execute(
+        pickup_id=pickup_id,
+        collected_kg=body.collected_kg,
+    )
+    return PickupCustodyResponse(
+        pickup=_map_pickup_stop(result.pickup),
+        ledger_seq=result.ledger_seq,
+        ledger_hash=result.ledger_hash,
+        route_completed=result.route_completed,
+    )
+
+
+@router.post(
+    "/pickups/{pickup_id}/deliver",
+    response_model=PickupCustodyResponse,
+    responses=PROBLEM_RESPONSES,
+)
+async def deliver_pickup(
+    pickup_id: UUID,
+    body: PickupDeliverRequest,
+    _principal: Annotated[Principal, Depends(require_roles(UserRole.ADMIN))],
+    container: Annotated[Container, Depends(get_container)],
+) -> PickupCustodyResponse:
+    """Mark a collected stop delivered to EoL facility and log BATCH_DELIVERED (FR-PICK-04)."""
+    result = await container.deliver_pickup_use_case().execute(
+        pickup_id=pickup_id,
+        destination_id=body.destination_id,
+        epr_category=DomainEprCategory(body.epr_category.value),
+    )
+    return PickupCustodyResponse(
+        pickup=_map_pickup_stop(result.pickup),
+        ledger_seq=result.ledger_seq,
+        ledger_hash=result.ledger_hash,
+        route_completed=result.route_completed,
     )
