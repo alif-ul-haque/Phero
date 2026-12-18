@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from uuid import UUID
+from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -18,6 +20,7 @@ from phero.domain.services.ledger_chain import (
     verify_chain,
 )
 from phero.domain.values import GeoPoint, LedgerEventType, Phone, Sha256
+from tests.fakes.ledger import FakeLedgerRepository
 
 
 def test_phone_normalizes_bd_formats_and_masks_middle_digits() -> None:
@@ -148,3 +151,18 @@ def test_verify_chain_detects_tampered_entry_at_exact_seq() -> None:
     broken_res = verify_chain([e1, tampered_e2])
     assert broken_res.ok is False
     assert broken_res.first_broken_seq == 2
+
+
+async def test_an_entry_cannot_be_moved_to_another_dropoff_or_day() -> None:
+    ledger = FakeLedgerRepository()
+    entry = await ledger.append(
+        LedgerEvent(LedgerEventType.PAYOUT_SENT, "dropoff", uuid4(), {"amount_bdt": "33.60"})
+    )
+    assert verify_chain([entry]).ok
+    changes: tuple[dict[str, Any], ...] = (
+        {"entity_id": uuid4()},
+        {"entity_type": "pickup"},
+        {"created_at": entry.created_at - timedelta(days=1)},
+    )
+    for change in changes:
+        assert verify_chain([replace(entry, **change)]).first_broken_seq == 1

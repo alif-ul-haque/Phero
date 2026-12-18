@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
@@ -11,10 +12,11 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
-from phero.domain.model.ledger import LedgerEntry, VerifyResult
+from phero.domain.model.ledger import LedgerEntry, LedgerEvent, VerifyResult
 from phero.domain.values import LedgerEventType
 
 GENESIS_PREV_HASH: str = "0" * 64
+RECORD_KEY = "record"
 
 
 def _normalize_value(value: Any) -> Any:
@@ -65,6 +67,26 @@ def compute_entry_hash(
     return hashlib.sha256(preimage.encode("utf-8")).hexdigest()
 
 
+def _record(entity_type: str, entity_id: UUID, at: datetime) -> dict[str, str]:
+    return {"entity_type": entity_type, "entity_id": str(entity_id), "at": _normalize_value(at)}
+
+
+def sealed_payload(event: LedgerEvent, at: datetime) -> dict[str, Any]:
+    """The payload to store. It also says what the entry is about and when it was made.
+
+    The hash covers the payload only. Without this, somebody with full access to the database
+    could move an entry to another drop-off or another day, and nobody would notice (E7).
+    """
+    record = _record(event.entity_type, event.entity_id, at)
+    return {**copy.deepcopy(event.payload), RECORD_KEY: record}
+
+
+def _record_is_true(entry: LedgerEntry) -> bool:
+    """Entries from before 19 Dec 2026 have no record. Nobody can remove one: the hash breaks."""
+    record = entry.payload.get(RECORD_KEY)
+    return record is None or record == _record(entry.entity_type, entry.entity_id, entry.created_at)
+
+
 def verify_chain(
     entries: Sequence[LedgerEntry],
     *,
@@ -106,6 +128,7 @@ def verify_chain(
             entry.prev_hash != prev
             or entry.payload_sha256 != expected_payload_sha
             or entry.hash != expected_hash
+            or not _record_is_true(entry)
         ):
             return VerifyResult(
                 ok=False,

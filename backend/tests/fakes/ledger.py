@@ -12,6 +12,7 @@ from phero.domain.services.ledger_chain import (
     GENESIS_PREV_HASH,
     compute_entry_hash,
     compute_payload_sha256,
+    sealed_payload,
     verify_chain,
 )
 from phero.domain.values import LedgerEventType
@@ -32,12 +33,13 @@ class FakeLedgerRepository:
     async def append(self, event: LedgerEvent) -> LedgerEntry:
         seq = len(self._entries) + 1
         prev_hash = self._entries[-1].hash if self._entries else GENESIS_PREV_HASH
-        payload_copy = copy.deepcopy(event.payload)
-        payload_sha256 = compute_payload_sha256(payload_copy)
+        now = datetime.now(UTC)
+        payload = sealed_payload(event, now)
+        payload_sha256 = compute_payload_sha256(payload)
         entry_hash = compute_entry_hash(
             prev_hash=prev_hash,
             event_type=event.event_type,
-            payload=payload_copy,
+            payload=payload,
             image_sha256=event.image_sha256,
         )
         entry = LedgerEntry(
@@ -45,12 +47,12 @@ class FakeLedgerRepository:
             event_type=event.event_type,
             entity_type=event.entity_type,
             entity_id=event.entity_id,
-            payload=payload_copy,
+            payload=payload,
             payload_sha256=payload_sha256,
             image_sha256=tuple(sorted(event.image_sha256)),
             prev_hash=prev_hash,
             hash=entry_hash,
-            created_at=datetime.now(UTC),
+            created_at=now,
         )
         self._entries.append(entry)
         return entry
