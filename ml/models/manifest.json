@@ -36,6 +36,21 @@
         }
       ]
     },
+    "brand": {
+      "task": "name the brand of a sachet by its look (ML-04)",
+      "version": "v1",
+      "licence": "Our own model; ImageNet weights from torchvision (BSD-3-Clause)",
+      "page": "https://github.com/alif-ul-haque/Phero/releases/tag/brand-v1",
+      "note": "Our own model, see brand.md. EfficientNetV2-S, 8 brands",
+      "files": [
+        {
+          "path": "model.onnx",
+          "url": "https://github.com/alif-ul-haque/Phero/releases/download/brand-v1/brand-v1.onnx",
+          "size": 80604156,
+          "sha256": "92207e9baa86bcad058a2bc6163b57a9487ac02f4db0cc3d8e0c69154ea42dd6"
+        }
+      ]
+    },
     "brand-ocr": {
       "task": "read brand names from packs (ML-05)",
       "version": "PP-OCRv6 small",
