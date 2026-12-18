@@ -34,18 +34,10 @@ test-frontend:
 	npm run typecheck && npm run build
 
 e2e:
-	@if [ -d e2e ]; then \
-		npx playwright test; \
-	else \
-		echo "e2e/ suite not present yet (QA-01)"; \
-	fi
+	npm run e2e --prefix mockup
 
 load:
-	@if [ -d infra/load ]; then \
-		echo "Run load test from infra/load (QA-02)"; \
-	else \
-		echo "infra/load/ not present yet (QA-02)"; \
-	fi
+	python infra/load/latency.py
 
 demo-reset:
 	@if [ -x infra/scripts/demo_reset.sh ]; then \
