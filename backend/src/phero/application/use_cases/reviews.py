@@ -21,6 +21,7 @@ from phero.application.use_cases.dropoff_reads import (
 )
 from phero.application.use_cases.dropoffs import MAX_IMAGE_BYTES
 from phero.domain.errors import ConflictError, NotFoundError, ValidationError
+from phero.domain.services.integrity import with_zone
 from phero.domain.values import DropoffStatus
 
 
@@ -204,6 +205,7 @@ class SubmitRetake:
                 title="Retakes exhausted",
             )
 
+        exif_taken_at = with_zone(exif_taken_at)
         sanitized = self._image_sanitizer.sanitize(mat_photo_bytes, max_bytes=MAX_IMAGE_BYTES)
         attempt = dropoff.retakes + 1
         mat_key = f"dropoffs/{dropoff.id}/mat_{attempt}.jpg"

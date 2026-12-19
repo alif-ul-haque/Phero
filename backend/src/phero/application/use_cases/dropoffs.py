@@ -16,6 +16,7 @@ from phero.application.ports.storage import ObjectStorage
 from phero.application.ports.uow import UnitOfWork
 from phero.application.use_cases.network import ensure_shop_approved
 from phero.domain.errors import NotFoundError, ValidationError
+from phero.domain.services.integrity import with_zone
 from phero.domain.values import DropoffStatus, Kg, Phone, RewardType
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -149,8 +150,8 @@ class SubmitDropoff:
                 received_at=now,
                 gps_lat=data.gps_lat,
                 gps_lng=data.gps_lng,
-                exif_taken_at=data.exif_taken_at,
-                captured_at=data.captured_at,
+                exif_taken_at=with_zone(data.exif_taken_at),
+                captured_at=with_zone(data.captured_at),
                 agent_thread_id=str(dropoff_id),
             )
             saved = await uow.dropoffs.add(record)
