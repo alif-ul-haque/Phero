@@ -257,8 +257,8 @@ export default function NewDropoff() {
             <small className="mt-1 block text-[13px] text-muted-foreground">{t("shop.kgHint")}</small>
           </div>
 
-          <label className="flex items-start gap-2.5 text-sm">
-            <input type="checkbox" className="mt-1 size-4 accent-[var(--color-primary)]" checked={draft.allOnMat} onChange={(e) => update({ allOnMat: e.target.checked })} />
+          <label className="tap flex items-start gap-2.5 text-sm">
+            <input type="checkbox" className="relative z-1 mt-1 size-4 accent-[var(--color-primary)]" checked={draft.allOnMat} onChange={(e) => update({ allOnMat: e.target.checked })} />
             {t("shop.allOnMat")}
           </label>
 
@@ -274,7 +274,7 @@ export default function NewDropoff() {
                   key={r}
                   type="button"
                   onClick={() => update({ reward: r })}
-                  className={cn("rounded-[9px] py-2.5 text-sm font-semibold text-muted-foreground", draft.reward === r && "bg-card text-primary-dark shadow-sm")}
+                  className={cn("rounded-[9px] py-3 text-sm font-semibold text-muted-foreground", draft.reward === r && "bg-card text-primary-dark shadow-sm")}
                 >
                   {t(r === "bkash" ? "shop.bkash" : "shop.discount")}
                 </button>

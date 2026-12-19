@@ -18,7 +18,7 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
 export function Logo({ to = "/", label = true, en }: { to?: string; label?: boolean; en?: boolean }) {
   const { t } = useTranslation();
   return (
-    <Link to={to} className="flex items-center gap-2 text-lg font-bold">
+    <Link to={to} className="tap flex items-center gap-2 text-lg font-bold">
       <img src="/favicon.svg" alt="" className="size-7" />
       {label && <span>{en ? "Phero" : t("app.name")}</span>}
     </Link>
@@ -31,7 +31,7 @@ export function LangToggle({ className }: { className?: string }) {
     <button
       type="button"
       onClick={() => i18n.changeLanguage(i18n.language === "bn" ? "en" : "bn")}
-      className={cn("rounded-full border bg-card px-3.5 py-1.5 text-sm hover:border-primary", className)}
+      className={cn("tap rounded-full border bg-card px-3.5 py-1.5 text-sm hover:border-primary", className)}
     >
       {t("lang.switch")}
     </button>

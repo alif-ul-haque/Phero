@@ -122,12 +122,12 @@ export default function Signup() {
             </div>
             <p className="-mt-2 text-xs text-muted-foreground">{t("su.gpsWhy")}</p>
 
-            <label className="flex items-start gap-2.5 text-sm">
-              <input type="checkbox" className="mt-1 size-4 accent-[var(--color-primary)]" checked={f.bin} onChange={(e) => set({ bin: e.target.checked })} />
+            <label className="tap flex items-start gap-2.5 text-sm">
+              <input type="checkbox" className="relative z-1 mt-1 size-4 accent-[var(--color-primary)]" checked={f.bin} onChange={(e) => set({ bin: e.target.checked })} />
               {t("su.bin")}
             </label>
-            <label className="flex items-start gap-2.5 text-sm">
-              <input type="checkbox" className="mt-1 size-4 accent-[var(--color-primary)]" checked={f.terms} onChange={(e) => set({ terms: e.target.checked })} />
+            <label className="tap flex items-start gap-2.5 text-sm">
+              <input type="checkbox" className="relative z-1 mt-1 size-4 accent-[var(--color-primary)]" checked={f.terms} onChange={(e) => set({ terms: e.target.checked })} />
               {t("su.terms")}
             </label>
 
@@ -160,7 +160,7 @@ export default function Signup() {
 
       <p className="mt-4 text-center text-sm">
         {t("su.have")}{" "}
-        <Link to="/login?as=shopkeeper" className="font-semibold text-primary hover:underline">
+        <Link to="/login?as=shopkeeper" className="tap font-semibold text-primary hover:underline">
           {t("w.login")}
         </Link>
       </p>

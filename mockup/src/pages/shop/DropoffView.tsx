@@ -123,7 +123,7 @@ function Saw({ d }: { d: Dropoff }) {
         <>
           <div className="mt-2 flex items-start justify-between gap-3 text-sm text-muted-foreground">
             <span>{t("res.sawSub", { n: digits(d.detections.length) })}</span>
-            <button type="button" className="shrink-0 font-semibold text-primary" onClick={() => setBoxes((b) => !b)}>
+            <button type="button" className="tap shrink-0 font-semibold text-primary" onClick={() => setBoxes((b) => !b)}>
               {t(boxes ? "res.hideBoxes" : "res.showBoxes")}
             </button>
           </div>
