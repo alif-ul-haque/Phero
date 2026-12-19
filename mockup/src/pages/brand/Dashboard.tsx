@@ -62,7 +62,7 @@ function Dashboard() {
   const { data: trend } = useSuspenseQuery(q.trend());
   const csv = useMutation({ mutationFn: () => api.report("csv"), onSuccess: download });
   const elapsed = yearElapsed();
-  const main = d.categories[0];
+  const { main } = d;
   const now = new Date().toISOString().slice(0, 7);
   const monthly = trend.map((m) => ({
     m: new Date(`${m.month}-01`).toLocaleDateString("en-GB", { month: "short" }) + (m.month === now ? "*" : ""),
@@ -113,22 +113,29 @@ function Dashboard() {
           {d.categories.map((c) => {
             const { en, desc, colour } = CATEGORIES[c.category];
             const pct = Number(c.progress_pct);
+            const target = Number(c.target_kg) > 0;
             return (
-              <div key={c.category} className="border-b py-3 last:border-b-0">
+              <div key={c.category} className="border-b py-3 last:border-b-0" data-testid={`category-${c.category}`}>
                 <div className="flex items-baseline justify-between gap-3">
                   <div>
                     <strong>{en}</strong> <small className="text-muted-foreground">{desc}</small>
                   </div>
                   <div className="text-right tabular-nums">
-                    <b>{weight(c.collected_kg)}</b> <small className="text-muted-foreground">of {weight(c.target_kg)}</small>
+                    <b>{weight(c.collected_kg)}</b> {target && <small className="text-muted-foreground">of {weight(c.target_kg)}</small>}
                   </div>
                 </div>
-                <Progress value={pct} color={colour} marker={elapsed} className="my-2" />
+                <Progress value={pct} color={colour} marker={target ? elapsed : undefined} className="my-2" />
                 <div className="flex items-center justify-between gap-3 text-[13px]">
                   <span className="text-muted-foreground">
-                    {fmt(pct, 1)}% of the {Number(c.collect_target_pct)}% collection target · placed on market {weight(c.placed_on_market_kg)}
+                    {target
+                      ? `${fmt(pct, 1)}% of the ${Number(c.collect_target_pct)}% collection target · placed on market ${weight(c.placed_on_market_kg)}`
+                      : "Nothing placed on the market in this category"}
                   </span>
-                  <Badge variant={pct < elapsed ? "warning" : "success"}>{pct < elapsed ? "Behind pace" : pct >= 100 ? "Target reached" : "On pace"}</Badge>
+                  {target ? (
+                    <Badge variant={pct < elapsed ? "warning" : "success"}>{pct < elapsed ? "Behind pace" : pct >= 100 ? "Target reached" : "On pace"}</Badge>
+                  ) : (
+                    <Badge>No target</Badge>
+                  )}
                 </div>
               </div>
             );

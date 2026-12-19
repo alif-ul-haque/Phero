@@ -14,15 +14,16 @@ const ORDER: EprCategory[] = ["flexible", "rigid", "single_use", "eps", "other"]
 export function useBrandData() {
   const [{ data: progress }, { data: shops }, { data: skus }] = useSuspenseQueries({ queries: [q.progress(), q.partnerShops(), q.skus()] });
   const sum = (list: { collected_kg: string }[]) => list.reduce((s, x) => s + Number(x.collected_kg), 0);
+  const categories = [...progress.categories].sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
   const routes = new Map<string, number>();
   for (const s of skus) routes.set(DESTINATIONS[s.destination_kind], (routes.get(DESTINATIONS[s.destination_kind]) ?? 0) + Number(s.kg));
   return {
     company: progress.company_name,
     year: progress.epr_year,
     updated: new Date(progress.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
-    categories: progress.categories
-      .filter((c) => Number(c.placed_on_market_kg) > 0 || Number(c.collected_kg) > 0)
-      .sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category)),
+    // All five categories of the guideline, also the ones in which this brand sells nothing (UI-07)
+    categories,
+    main: categories.find((c) => Number(c.target_kg) > 0) ?? categories[0],
     unattributed: Number(progress.unattributed_kg),
     thanas: progress.thanas.map((t) => ({ ...t, shops: shops.filter((s) => s.thana === t.thana).length })),
     total: sum(progress.categories),
