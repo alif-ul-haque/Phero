@@ -3,6 +3,7 @@ import { expect, loginStaff, server, test } from "./app";
 test("the brand sees its numbers and downloads them", async ({ page }) => {
   await loginStaff(page, "brand");
   await expect(page.getByText("Collection vs target, by EPR category")).toBeVisible();
+  for (const category of ["flexible", "rigid", "single_use", "eps", "other"]) await expect(page.getByTestId(`category-${category}`)).toBeVisible(); // UI-07
   const csv = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   expect((await csv).suggestedFilename()).toBe("phero-epr-report.csv");

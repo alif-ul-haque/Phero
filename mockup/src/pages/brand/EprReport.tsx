@@ -39,7 +39,7 @@ function Report() {
   const errorText = useErrorText();
   const pdf = useMutation({ mutationFn: () => api.report("pdf"), onSuccess: download });
   const sum = (key: "placed_on_market_kg" | "target_kg") => d.categories.reduce((s, c) => s + Number(c[key]), 0);
-  const main = d.categories[0];
+  const { main } = d;
   const num = `${th} text-right`;
   const right = `${td} text-right tabular-nums`;
   const foot = "border-t-2 border-foreground px-2 py-2";
@@ -112,10 +112,16 @@ function Report() {
                   </td>
                   <td className={right}>{weight(c.placed_on_market_kg)}</td>
                   <td className={right}>
-                    {weight(c.target_kg)} <small className="text-muted-foreground">({Number(c.collect_target_pct)}%)</small>
+                    {Number(c.target_kg) > 0 ? (
+                      <>
+                        {weight(c.target_kg)} <small className="text-muted-foreground">({Number(c.collect_target_pct)}%)</small>
+                      </>
+                    ) : (
+                      "none"
+                    )}
                   </td>
                   <td className={right}>{weight(c.collected_kg)}</td>
-                  <td className={`${right} font-bold`}>{fmt(Number(c.progress_pct), 1)}%</td>
+                  <td className={`${right} font-bold`}>{Number(c.target_kg) > 0 ? `${fmt(Number(c.progress_pct), 1)}%` : "–"}</td>
                 </tr>
               ))}
             </tbody>
