@@ -75,3 +75,16 @@ test("the shop app works in Bangla on a phone, without sideways scrolling", asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
 });
+
+test("the passport shows 30 or 90 days", async ({ page }) => {
+  await loginShop(page);
+  await page.goto("/shop/collectors");
+  await page.getByRole("link", { name: /Rokeya/ }).click();
+  await expect(page.getByText("Last 30 days")).toBeVisible();
+  await page.getByRole("button", { name: "Prepare to share" }).click();
+  await expect(page.getByTestId("stamp")).toBeVisible();
+  await page.getByTestId("days-90").click(); // FR-PASS-01
+  await expect(page.getByText("Last 90 days")).toBeVisible();
+  await expect(page.getByText(/\/90$/)).toBeVisible();
+  await expect(page.getByTestId("stamp")).toBeHidden(); // the check was for the other record
+});
