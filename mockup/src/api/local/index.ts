@@ -189,6 +189,7 @@ function path(status: DropoffStatus): AgentStep[] {
 
 /* ---- brand pages: the sample company ---- */
 
+const ALL: EprCategory[] = ["flexible", "rigid", "eps", "single_use", "other"];
 const CATEGORY: Record<(typeof C.categories)[number]["key"], EprCategory> = { Flexible: "flexible", Rigid: "rigid", "Single-use": "single_use" };
 const kilos = (tonnes: number) => (tonnes * 1000).toFixed(3);
 const months = { Sep: "2026-09", Oct: "2026-10", Nov: "2026-11", "Dec*": "2026-12" };
@@ -198,15 +199,20 @@ const progress = (company: string, sample: boolean) => ({
   company_name: company,
   epr_year: 1,
   categories: sample
-    ? C.categories.map((c) => ({
-        category: CATEGORY[c.key],
-        placed_on_market_kg: kilos(c.placedT),
-        collect_target_pct: C.targetPct.toFixed(2),
-        recycle_target_pct: (C.targetPct / 2).toFixed(2),
-        target_kg: kilos((c.placedT * C.targetPct) / 100),
-        collected_kg: kilos(c.collectedT),
-        progress_pct: ((c.collectedT / ((c.placedT * C.targetPct) / 100)) * 100).toFixed(2),
-      }))
+    ? ALL.map((category) => {
+        // The sample company sells no foam and nothing in "other". The server tells those two with zeros as well.
+        const { placedT, collectedT } = C.categories.find((c) => CATEGORY[c.key] === category) ?? { placedT: 0, collectedT: 0 };
+        const target = (placedT * C.targetPct) / 100;
+        return {
+          category,
+          placed_on_market_kg: kilos(placedT),
+          collect_target_pct: C.targetPct.toFixed(2),
+          recycle_target_pct: (C.targetPct / 2).toFixed(2),
+          target_kg: kilos(target),
+          collected_kg: kilos(collectedT),
+          progress_pct: (target ? (collectedT / target) * 100 : 0).toFixed(2),
+        };
+      })
     : [],
   unattributed_kg: "0.000",
   thanas: sample ? C.thanas.map((t) => ({ thana: t.name, collected_kg: kilos(t.t), dropoffs_count: t.shops * 128 + 2 })) : [],
