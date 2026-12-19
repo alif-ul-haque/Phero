@@ -31,6 +31,13 @@ class IntegrityLimits:
     mat_min_covered: float
 
 
+def with_zone(moment: datetime | None) -> datetime | None:
+    """Phones write the photo time without a time zone. Our shops are in Dhaka."""
+    if moment is None or moment.tzinfo is not None:
+        return moment
+    return moment.replace(tzinfo=DHAKA_TZ)
+
+
 def day_start(moment: datetime) -> datetime:
     """Midnight in Dhaka of the day that `moment` falls on."""
     return moment.astimezone(DHAKA_TZ).replace(hour=0, minute=0, second=0, microsecond=0)

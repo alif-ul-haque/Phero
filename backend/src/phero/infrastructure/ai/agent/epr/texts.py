@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Sequence
+from fractions import Fraction
 
 from phero.application.ports.assistant import Clause, Lang
 from phero.domain.services.answer_guards import Fact
 from phero.domain.values import EprCategory
+from phero.infrastructure.ai.tools.clauses import search_words
 
 REFUSAL: dict[Lang, str] = {
     "en": (
@@ -40,6 +44,8 @@ _CATEGORY: dict[Lang, dict[EprCategory, str]] = {
     },
 }
 
+_SENTENCE_END = re.compile(r"(?<=[.।;])\s+")
+
 
 def not_found(clauses: Sequence[Clause], lang: Lang) -> str:
     """Says that the clauses have no answer, and names the closest one."""
@@ -49,13 +55,44 @@ def not_found(clauses: Sequence[Clause], lang: Lang) -> str:
     return f"{NOT_FOUND[lang]} {closest}{'।' if lang == 'bn' else '.'}"
 
 
-def answer_from_data(facts: Sequence[Fact], clauses: Sequence[Clause], lang: Lang) -> str:
+def answer_from_data(
+    facts: Sequence[Fact], clauses: Sequence[Clause], lang: Lang, *, question: str = ""
+) -> str:
     """The facts and the best clauses as plain sentences. It always passes the guards."""
     lines = [*_progress(facts, lang), *_months(facts, lang)]
     # With figures one clause is enough; without them the clauses are the answer.
     shown = clauses[:1] if lines else clauses[:2]
+    if not lines and lang == "en" and (found := _best_place(question, shown)) is not None:
+        best, sentence = found
+        if sentence:
+            lines.append(f"{sentence} [{best.ref}]")
+        shown = [best, *(clause for clause in shown if clause is not best)]
     lines += [f"{clause.text} [{clause.ref}]" for clause in shown]
     return "\n".join(lines) if lines else NOT_FOUND[lang]
+
+
+def _best_place(question: str, clauses: Sequence[Clause]) -> tuple[Clause, str] | None:
+    """The clause that fits the question best, and its one best sentence, word for word.
+
+    Clauses are long, and the answer can stand in the middle. A word that is in few sentences says
+    more than a word that is in all of them. The sentence is empty when several fit equally well,
+    and the result is None when they are in different clauses. Only for English: in Bangla the
+    words of the question and of the guideline have too many different endings.
+    """
+    # "targets" also finds "target".
+    words = [word.rstrip("s") for word in search_words(question) if len(word) > 3]
+    sentences = [(c, part) for c in clauses for part in _SENTENCE_END.split(c.text)]
+    found = [{word for word in words if word in part.casefold()} for _, part in sentences]
+    times = Counter(word for matched in found for word in matched)
+    scores = [
+        sum((Fraction(1, times[word]) for word in matched), Fraction(0)) if len(matched) > 1 else 0
+        for matched in found
+    ]
+    best = [place for place, score in zip(sentences, scores, strict=True) if score == max(scores)]
+    if not any(scores) or len({clause.ref for clause, _ in best}) > 1:
+        return None
+    clause, sentence = best[0]
+    return clause, sentence if len(best) == 1 else ""
 
 
 def _progress(facts: Sequence[Fact], lang: Lang) -> list[str]:

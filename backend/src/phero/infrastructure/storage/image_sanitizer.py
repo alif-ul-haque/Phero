@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from phero.application.ports.pipeline import SanitizedImage
 from phero.domain.errors import PayloadTooLargeError, ValidationError
@@ -43,7 +43,8 @@ class PillowImageSanitizer:
                         code="INVALID_IMAGE",
                         title="Unsupported image format",
                     )
-                rgb = img.convert("RGB")
+                # Phones store the photo as the sensor saw it, plus a tag that says how to turn it.
+                rgb = ImageOps.exif_transpose(img).convert("RGB")
                 width, height = rgb.size
                 out = io.BytesIO()
                 # Saving a fresh RGB image without passing exif= strips all EXIF/metadata.

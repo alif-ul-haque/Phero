@@ -23,7 +23,7 @@ For the person who clicks and the person who talks. Based on the plan in [buildp
 | 2:30 | Shop | Point at the SMS on the screen. Open the collector's passport | "The collector is paid at once and gets a Bangla SMS. Payment and SMS are simulated today." |
 | 3:15 | Shop | New drop-off, same phone, **Same pile again** | "Somebody tries to sell the same pile twice, with a new photo. Blocked. No money." |
 | 3:50 | Shop | New drop-off, **Wrong weight** | "The scale shows 2.90 kg, the shop typed 5.20. The agent is not sure, so it asks a person." |
-| 4:15 | Admin | **Review queue**, open it, write a note, **Approve and pay** or **Reject** | "A person decides, and the note is kept. No language model ever decides about money." |
+| 4:15 | Admin | **Review queue**, open it, write the reason, **Reject**. Do not approve: that would pay for the typed 5.20 kg | "The weight is wrong, so a person says no, and the reason is kept. No language model ever decides about money." |
 | 4:45 | Brand | Dashboard. Then **EPR report**, download the PDF | "The brand sees its own kilograms against the 15% target, and gets the report it must file." |
 | 5:15 | Brand | Click the question about city-corporation collections | "The assistant answers from the guideline and shows the clause." |
 | 5:45 | Admin | **Ledger**, **Verify hash chain** | "Each entry is locked to the one before it. We changed 100 entries in a test. The check found all 100." |
