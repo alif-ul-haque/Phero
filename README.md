@@ -13,7 +13,7 @@
 | | |
 |---|---|
 | Team | MIST_Dreamers |
-| Team leader | Alif Ul Haque |
+| Team leader | Alif Ul Haque (also frontend, data and field) |
 | Event | Aethermind 2026 National Innovation Challenge |
 | Category | Daily Goods (FMCG) & Retail |
 | SDG targets | 12.5 (also 11.6 and 8.5) |
@@ -242,10 +242,10 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 
 | Member | Role |
 |---|---|
-| **Alif Ul Haque** | **Team leader** · AI/ML |
+| **Alif Ul Haque** | **Team leader** · frontend, data and field work |
 | Md. Ariful Islam | Backend and integrations |
-| Md. Tamim Hossain | AI/ML engineer |
-| Md. Ragib Hossain Rifat | Frontend, data and field work |
+| Md. Tamim Hossain | AI/ML and agentic AI · paper lead |
+| Md. Ragib Hossain Rifat | Hosting, Docker, CI/CD and QA |
 
 ## Credits
 
@@ -344,6 +344,7 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 | Tool | What it was used for |
 |---|---|
 | Claude Code (Anthropic) | Helped write the React web app (`mockup/`) with its connection to the API, the demo pictures and the browser tests, this README and the architecture diagram (`docs/architecture.svg`) |
+| Claude (Anthropic) | Helped Tamim draft the planning documents on 12 Dec 2026: the requirements (`docs/srs.md`), the build plan (`docs/buildplan.md`), the team journal (`docs/journal.md`) and the working rules for Claude Code (`CLAUDE.md`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
 **Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), the EPR assistant with its test questions, the rate limits, and the speed and tamper tests (`infra/load/`). It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`), and sorted the sachet photos by brand (`ml/configs/brand_packs.csv`).
