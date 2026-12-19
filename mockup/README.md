@@ -15,7 +15,7 @@ This folder holds the Phero web app. It is a **React 19 + TypeScript** app built
 | Photos | The AI models look at every photo | The demo pictures show results that the models gave before. Your own photos get no AI result. |
 | Use it for | The real demo | Looking around without a server; the fallback |
 
-`VITE_DATA_MODE=api` or `local` picks the mode. Without it, the app uses the server when `VITE_API_URL` is set, and the browser otherwise. In both modes payouts are simulated, and one-time codes and SMS are shown on screen.
+`VITE_DATA_MODE=api` or `local` picks the mode. Without it, the app uses the server when `VITE_API_URL` is set, and the browser otherwise. `npm run dev` starts in the browser-only mode. The built app (`npm run build`) uses our public server, because `.env.production` holds its address. In both modes payouts are simulated, and one-time codes and SMS are shown on screen.
 
 **Contents**
 
