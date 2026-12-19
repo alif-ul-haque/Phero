@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { SendHorizontal } from "lucide-react";
+import { ExternalLink, SendHorizontal } from "lucide-react";
 import { api, type Answer } from "@/api";
 import { useErrorText } from "@/api/hooks";
 import { Cite } from "@/components/Cite";
@@ -8,27 +8,56 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 const EXAMPLES = ["What is our collection target?", "Do city-corporation collections count toward our target?", "আমরা লক্ষ্যের কতটুকু সংগ্রহ করেছি?"];
 const REF = /\[([A-Z]+-[^\]]+)\]/; // e.g. [EPR-10(2)]
 
-/** The answer, with every clause number as a tag. */
-const WithRefs = ({ text }: { text: string }) => text.split(REF).map((part, i) => (i % 2 ? <Cite key={i}>{part}</Cite> : part));
-
 function Reply({ answer }: { answer: Answer }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState("");
+  const anchor = (ref: string) => `${id}-${ref}`;
+
+  function show(ref: string) {
+    setOpen(true);
+    setShown(ref);
+    // The list of sources opens first, then we go to the clause
+    requestAnimationFrame(() => document.getElementById(anchor(ref))?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }
+
+  /** The answer, with every clause number as a link to the clause. */
+  const text = answer.answer.split(REF).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const cited = answer.citations.some((c) => c.ref === part);
+    return (
+      <Cite key={i} href={cited ? `#${anchor(part)}` : undefined} onOpen={() => show(part)}>
+        {part}
+      </Cite>
+    );
+  });
+
   return (
     <div className="rounded-xl rounded-br-sm bg-primary-soft px-3 py-2.5 text-sm" data-testid="answer">
-      <p className="whitespace-pre-line">
-        <WithRefs text={answer.answer} />
-      </p>
+      <p className="whitespace-pre-line">{text}</p>
+      {answer.guard.fallback && (
+        <Badge variant="warning" className="mt-2 whitespace-normal" data-testid="fallback">
+          Put together by rules from your data and the clauses, without the language model
+        </Badge>
+      )}
       {answer.citations.length > 0 && (
-        <details className="mt-2">
+        <details className="mt-2" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary className="cursor-pointer text-[13px] font-semibold text-primary-dark">Sources ({answer.citations.length})</summary>
           <ul className="mt-1.5 space-y-1.5 text-[13px]">
             {answer.citations.map((c) => (
-              <li key={c.ref}>
+              <li key={c.ref} id={anchor(c.ref)} className={cn("rounded-lg p-1.5", c.ref === shown && "bg-white")}>
                 <Cite>{c.ref}</Cite> <b>{c.heading}</b>
                 <p className="text-muted-foreground">{c.excerpt}</p>
+                {c.source?.startsWith("https://") && (
+                  <a href={c.source} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary-dark underline underline-offset-2">
+                    Open the gazette (PDF) <ExternalLink className="size-3.5" />
+                  </a>
+                )}
               </li>
             ))}
           </ul>

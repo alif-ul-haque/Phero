@@ -36,6 +36,8 @@ test("questions are answered with the clauses of the guideline", async ({ page }
   await loginStaff(page, "brand");
   await page.getByRole("button", { name: /city-corporation/ }).click();
   await expect(page.getByTestId("answer").first()).toContainText("EPR-10");
+  await page.getByTestId("answer").first().getByRole("link", { name: /EPR-10/ }).first().click(); // UI-08
+  await expect(page.getByRole("link", { name: "Open the gazette (PDF)" }).first()).toBeVisible();
   await page.getByLabel("Your question").fill("আমরা কত কেজি সংগ্রহ করেছি?");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("answer").nth(1)).toContainText(/[০-৯]/);
