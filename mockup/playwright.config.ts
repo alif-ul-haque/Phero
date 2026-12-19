@@ -9,6 +9,7 @@ import { defineConfig } from "@playwright/test";
 const running = process.env.BASE_URL;
 const PORT = 5175;
 const SITE = "node_modules/.e2e-site";
+const baseURL = running ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -19,7 +20,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: {
-    baseURL: running ?? `http://localhost:${PORT}`,
+    baseURL,
+    // The app starts in Bangla. The tests read the English texts, as a person who chose English.
+    storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: "phero.lang", value: "en" }] }] },
     channel: process.env.CI ? undefined : "chrome",
     screenshot: "only-on-failure",
   },

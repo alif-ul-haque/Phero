@@ -146,7 +146,7 @@ To start again:
 - The **Phero logo** (top left) takes you to your area's home page. In the brand and admin consoles it opens the first page in the menu.
 - **Log out** is in the top-right corner. In the shop app it is the door-with-arrow icon on a phone, and at the bottom of the left sidebar on a computer. Logging out returns you to the welcome page.
 - If you open the welcome page while logged in, the header shows **My dashboard** instead of **Log in / Sign up**.
-- The **বাংলা / English** button switches the language of the welcome page, login, sign-up and the whole shop app. The choice is remembered. The brand and admin consoles are in English.
+- The **বাংলা / English** button switches the language of the welcome page, login, sign-up and the whole shop app. The app starts in Bangla. Your choice is remembered. The brand and admin consoles are in English.
 
 ---
 
@@ -156,7 +156,7 @@ Address: `/`
 
 | Part | What it does |
 |---|---|
-| Header | **বাংলা** switches the language. **Log in** opens `/login`. **Sign up** opens `/signup`. |
+| Header | **English / বাংলা** switches the language. **Log in** opens `/login`. **Sign up** opens `/signup`. |
 | Top section | Explains what Phero does. **Register your shop** opens sign-up. **Log in** opens login. |
 | Figures | The 15% EPR target, Dhaka's 37.2% recycling rate, a picker's daily income today |
 | How it works | The five steps: drop-off, verify, pay, move, prove |
@@ -391,7 +391,7 @@ In the browser-only mode, links work only in the browser where they were created
 
 This takes about ten minutes and touches every role.
 
-1. **Welcome.** Open http://localhost:5173 and read the page. Click **বাংলা** to see it in Bangla, then **English** to switch back.
+1. **Welcome.** Open http://localhost:5173 and read the page. It starts in Bangla. Click **English**, because the steps below use the English names.
 2. **Shopkeeper.** Click **Log in**. On the **Shopkeeper** tab, enter `01711-000014`, click **Send code**, tap the SMS and click **Verify and log in**.
 3. **A paid drop-off.** Tap **New drop-off** and enter `01712-344521` (*Found: Rokeya*). Tap **Pile 1**, then **Check and pay**. The money is sent to Rokeya. Click **Open Rokeya's Passport** to see the 30-day record.
 4. **A blocked drop-off.** Do the same with **Same pile again**: *Blocked: this pile was used before*.
