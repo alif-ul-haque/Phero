@@ -19,7 +19,7 @@ export default function SharedAudit() {
   const collected = data?.categories.reduce((s, c) => s + Number(c.collected_kg), 0) ?? 0;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col" lang="en">
       <header className="flex items-center gap-3 border-b bg-white px-4 py-2.5 sm:px-6">
         <Logo en />
         <span className="flex-1" />
