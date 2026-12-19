@@ -51,9 +51,9 @@ export const httpApi: PheroApi = {
   collectors: async () => (await get<Schemas["CollectorListResponse"]>("/collectors")).items,
   findCollector: async (phone) => (await get<Schemas["CollectorListResponse"]>("/collectors", { query: { phone } })).items[0] ?? null,
   registerCollector: (input) => post<Collector>("/collectors", { json: { ...input, consent_granted: true } }),
-  passport: (id) => get<Passport>(`/collectors/${id}/passport`),
-  async stampPassport(id) {
-    const p = await get<Schemas["ShareablePickerPassportResponse"]>(`/collectors/${id}/passport/share`);
+  passport: (id, days = 30) => get<Passport>(`/collectors/${id}/passport`, { query: { days } }),
+  async stampPassport(id, days = 30) {
+    const p = await get<Schemas["ShareablePickerPassportResponse"]>(`/collectors/${id}/passport/share`, { query: { days } });
     return { ok: p.ledger_ok, seq: p.latest_seq, hash: p.latest_hash };
   },
 

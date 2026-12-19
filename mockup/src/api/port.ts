@@ -12,6 +12,7 @@ export type ShopInput = Schemas["ShopCreateRequest"];
 export type Collector = Schemas["CollectorResponse"];
 export type CollectorInput = Omit<Schemas["CollectorCreateRequest"], "consent_granted">;
 export type Passport = Schemas["PickerPassportResponse"];
+export type PassportDays = 30 | 90;
 export type Reward = Schemas["RewardType"];
 export type DropoffSummary = Schemas["DropoffSummary"];
 export type Dropoff = Schemas["DropoffDetailResponse"];
@@ -103,9 +104,9 @@ export interface PheroApi {
   collectors(): Promise<Collector[]>;
   findCollector(phone: string): Promise<Collector | null>;
   registerCollector(input: CollectorInput): Promise<Collector>;
-  passport(collectorId: string): Promise<Passport>;
+  passport(collectorId: string, days?: PassportDays): Promise<Passport>;
   /** The ledger entry up to which the passport was checked. */
-  stampPassport(collectorId: string): Promise<{ ok: boolean; seq: number; hash: string }>;
+  stampPassport(collectorId: string, days?: PassportDays): Promise<{ ok: boolean; seq: number; hash: string }>;
 
   submitDropoff(input: NewDropoff): Promise<string>;
   retake(id: string, mat: Photo): Promise<void>;
