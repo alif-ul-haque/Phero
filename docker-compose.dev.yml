@@ -19,3 +19,12 @@ services:
     <<: *backend-build
   worker:
     <<: *backend-build
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-alif-ul-haque}/phero-frontend:${TAG:-local}
+    build:
+      context: .
+      dockerfile: infra/docker/frontend.Dockerfile
+      network: host
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+        VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
