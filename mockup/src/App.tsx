@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { I18nextProvider } from "react-i18next";
 import { Navigate, Route, Routes } from "react-router";
 import { AdminArea, BrandArea, ShopArea } from "@/components/layout/Areas";
 import { PublicShell } from "@/components/layout/PublicShell";
@@ -17,6 +18,7 @@ import Earnings from "@/pages/shop/Earnings";
 import { AuthProvider, RequireRole } from "@/state/auth";
 import { DropoffProvider } from "@/state/dropoff";
 import { queryClient } from "@/api/hooks";
+import { english } from "@/i18n";
 
 // Chart- and map-heavy screens load on demand so the shop app stays light on cheap phones
 const Passport = lazy(() => import("@/pages/shop/Passport"));
@@ -77,7 +79,16 @@ export default function App() {
               </Route>
             </Route>
 
-            <Route path="verify/:token" element={<Suspense fallback={null}><SharedAudit /></Suspense>} />
+            <Route
+              path="verify/:token"
+              element={
+                <I18nextProvider i18n={english}>
+                  <Suspense fallback={null}>
+                    <SharedAudit />
+                  </Suspense>
+                </I18nextProvider>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </DropoffProvider>
