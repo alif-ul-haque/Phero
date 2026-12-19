@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, ApiError, type DropoffStatus } from ".";
+import { api, ApiError, type DropoffStatus, type PassportDays } from ".";
 
 /* What the pages ask for. Pages use `useSuspenseQuery`, so the page layout shows the
    "loading" and "something went wrong" screens, and a page only handles real data. */
@@ -27,7 +27,7 @@ export const q = {
   myShop: () => queryOptions({ queryKey: ["my-shop"], queryFn: () => api.myShop(), refetchInterval: 10_000 }),
   collectors: () => queryOptions({ queryKey: ["collectors"], queryFn: () => api.collectors() }),
   collector: (phone: string) => queryOptions({ queryKey: ["collector", phone], queryFn: () => api.findCollector(phone) }),
-  passport: (id: string) => queryOptions({ queryKey: ["passport", id], queryFn: () => api.passport(id) }),
+  passport: (id: string, days: PassportDays = 30) => queryOptions({ queryKey: ["passport", id, days], queryFn: () => api.passport(id, days) }),
   dropoffs: (since?: Date, limit?: number) =>
     queryOptions({ queryKey: ["dropoffs", since?.getTime(), limit], queryFn: () => api.dropoffs({ since, limit }), refetchInterval: 10_000 }),
   dropoff: (id: string) =>
