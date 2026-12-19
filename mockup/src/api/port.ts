@@ -107,8 +107,9 @@ export interface PheroApi {
   /** The ledger entry up to which the passport was checked. */
   stampPassport(collectorId: string): Promise<{ ok: boolean; seq: number; hash: string }>;
 
-  submitDropoff(input: NewDropoff): Promise<string>;
-  retake(id: string, mat: Photo): Promise<void>;
+  /** `onProgress` tells how much of the photos is sent, from 0 to 1. */
+  submitDropoff(input: NewDropoff, onProgress?: (part: number) => void): Promise<string>;
+  retake(id: string, mat: Photo, onProgress?: (part: number) => void): Promise<void>;
   /** Calls `onStep` for every step of the agent, and returns when it stops or waits for a person. */
   follow(id: string, onStep: (step: StepDone) => void, signal: AbortSignal): Promise<DropoffStatus>;
   dropoffs(filter?: { since?: Date; limit?: number }): Promise<DropoffSummary[]>;

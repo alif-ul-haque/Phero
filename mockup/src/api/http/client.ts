@@ -35,10 +35,35 @@ export async function send(path: string, { method = "GET", json, form, query, si
     throw new ApiError("NETWORK", 0, "The server could not be reached.");
   }
   if (answer.ok) return answer;
-  const problem = await answer.json().catch(() => ({}));
-  if (answer.status === 401 && token) endSession();
-  throw new ApiError(problem.code ?? "INTERNAL_ERROR", answer.status, problem.detail ?? answer.statusText);
+  throw refused(answer.status, await answer.json().catch(() => ({})), token);
 }
+
+function refused(status: number, problem: { code?: string; detail?: string }, token?: string) {
+  if (status === 401 && token) endSession();
+  return new ApiError(problem.code ?? "INTERNAL_ERROR", status, problem.detail ?? `HTTP ${status}`);
+}
+
+/** Sends photos and tells how much is sent, from 0 to 1. `fetch` cannot tell that, so this is an XMLHttpRequest. */
+export const upload = <T>(path: string, form: FormData, onProgress?: (part: number) => void) =>
+  new Promise<T>((done, fail) => {
+    const token = readSession()?.token;
+    const request = new XMLHttpRequest();
+    request.open("POST", ROOT + path);
+    if (token) request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    request.onerror = () => fail(new ApiError("NETWORK", 0, "The server could not be reached."));
+    request.onload = () => {
+      let answer;
+      try {
+        answer = JSON.parse(request.responseText);
+      } catch {
+        answer = {};
+      }
+      if (request.status >= 200 && request.status < 300) done(answer);
+      else fail(refused(request.status, answer, token));
+    };
+    request.send(form);
+  });
 
 export const get = async <T>(path: string, options?: Options): Promise<T> => (await send(path, options)).json();
 export const post = async <T>(path: string, options?: Options): Promise<T> => (await send(path, { ...options, method: "POST" })).json();

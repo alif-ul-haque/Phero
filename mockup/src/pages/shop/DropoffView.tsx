@@ -58,10 +58,13 @@ function Reasons({ d }: { d: Dropoff }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const errorText = useErrorText();
+  const { digits } = useFormat();
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const retake = useChange((mat: Photo) => api.retake(d.id, mat));
+  const [sent, setSent] = useState(0);
+  const retake = useChange((mat: Photo) => api.retake(d.id, mat, setSent));
   const send = (mat: Photo) => {
     setPhoto(mat);
+    setSent(0);
     retake.mutate(mat, { onSuccess: () => navigate(`/shop/processing/${d.id}`, { state: "retake" }) });
   };
   return (
@@ -77,7 +80,7 @@ function Reasons({ d }: { d: Dropoff }) {
           {photo && <img src={photo.src} alt="" className="w-full rounded-xl border" />}
           {retake.isPending ? (
             <p className="flex items-center gap-2 font-semibold">
-              <Loader2 className="size-4 animate-spin" /> {t("shop.sending")}
+              <Loader2 className="size-4 animate-spin" /> {sent > 0 && sent < 1 ? t("shop.uploading", { pct: digits(Math.round(sent * 100)) }) : t("shop.sending")}
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-3">

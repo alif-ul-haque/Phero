@@ -184,6 +184,7 @@
   "shop.errorName": "Enter the new collector's name.",
   "shop.phoneShort": "Enter an 11-digit mobile number.",
   "shop.sending": "Sending…",
+  "shop.uploading": "Sending the photos… {{pct}}%",
   "res.approved": "Approved after admin review",
   "res.home": "Back to home",
   "col.title": "Collectors",

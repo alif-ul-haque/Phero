@@ -144,6 +144,7 @@ export default function NewDropoff() {
   const errorText = useErrorText();
   const { draft, update, reset } = useDropoff();
   const [error, setError] = useState("");
+  const [sent, setSent] = useState(0);
 
   const phone = draft.phone || params.get("phone") || "";
   const digitsOnly = normPhone(phone);
@@ -164,7 +165,7 @@ export default function NewDropoff() {
     }
     // A drawn picture was not taken anywhere. For the demo it counts as taken at the shop.
     const place = mat.demo ? { lat: shop.lat, lng: shop.lng, accuracy: 10 } : await whereAmI();
-    return api.submitDropoff({ key: draft.key, collectorPhone: digitsOnly, kg: draft.kg, reward: draft.reward, allOnMat: draft.allOnMat, mat, scale, place });
+    return api.submitDropoff({ key: draft.key, collectorPhone: digitsOnly, kg: draft.kg, reward: draft.reward, allOnMat: draft.allOnMat, mat, scale, place }, setSent);
   });
 
   function submit(e: React.FormEvent) {
@@ -173,6 +174,7 @@ export default function NewDropoff() {
     if (isNew && !draft.name.trim()) return setError(t("shop.errorName"));
     if (!draft.mat || !draft.scale || !(Number(draft.kg) > 0)) return setError(t("shop.error"));
     setError("");
+    setSent(0);
     send.mutate(
       { mat: draft.mat, scale: draft.scale },
       {
@@ -286,7 +288,7 @@ export default function NewDropoff() {
             {error || (send.error && errorText(send.error))}
           </p>
           <Button type="submit" className="w-full" disabled={send.isPending || (complete && lookup.isPending)}>
-            {send.isPending ? t("shop.sending") : t("shop.submit")} <ArrowRight />
+            {!send.isPending ? t("shop.submit") : sent > 0 && sent < 1 ? t("shop.uploading", { pct: digits(Math.round(sent * 100)) }) : t("shop.sending")} <ArrowRight />
           </Button>
           </div>
         </form>

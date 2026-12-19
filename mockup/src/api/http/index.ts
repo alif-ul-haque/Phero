@@ -6,7 +6,7 @@ import type {
   AdminOverview, Answer, Audit, Bin, BrandProgress, Collector, Dropoff, DropoffStatus, DropoffSummary, LedgerCheck, PartnerShop, Passport,
   PickupRoute,  PheroApi, Photo, Session, ShareLink, Shop, SkuRow, TrendPoint,
 } from "../port";
-import { absolute, events, get, post, send } from "./client";
+import { absolute, events, get, post, send, upload } from "./client";
 
 /* The real Phero backend. */
 
@@ -57,7 +57,7 @@ export const httpApi: PheroApi = {
     return { ok: p.ledger_ok, seq: p.latest_seq, hash: p.latest_hash };
   },
 
-  async submitDropoff(d) {
+  async submitDropoff(d, onProgress) {
     const form = new FormData();
     attach(form, "mat_photo", d.mat);
     attach(form, "scale_photo", d.scale);
@@ -73,13 +73,13 @@ export const httpApi: PheroApi = {
       form.set("gps_lng", String(d.place.lng));
       form.set("gps_accuracy_m", String(d.place.accuracy));
     }
-    return (await post<Schemas["DropoffAcceptedResponse"]>("/dropoffs", { form })).id;
+    return (await upload<Schemas["DropoffAcceptedResponse"]>("/dropoffs", form, onProgress)).id;
   },
-  async retake(id, mat) {
+  async retake(id, mat, onProgress) {
     const form = new FormData();
     attach(form, "mat_photo", mat);
     if (mat.takenAt) form.set("exif_taken_at", mat.takenAt);
-    await send(`/dropoffs/${id}/retake`, { method: "POST", form });
+    await upload(`/dropoffs/${id}/retake`, form, onProgress);
   },
   async follow(id, onStep, signal) {
     // The stream ends after half a minute. Open it again until the drop-off has a result.
