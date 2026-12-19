@@ -14,7 +14,7 @@
    "first_draft_passed": 0.0,
    "answered_without_model": 1.0,
    "seconds_median": 0.02,
-   "seconds_p95": 0.03
+   "seconds_p95": 0.02
   },
   "test": {
    "questions": 20,
@@ -55,7 +55,7 @@
    "fallback": true,
    "model": "none",
    "model_calls": 2,
-   "seconds": 1.0,
+   "seconds": 0.97,
    "score": {
     "refused_correctly": true,
     "numbers_found": true,
@@ -153,7 +153,7 @@
     "6"
    ],
    "match": [],
-   "answer": "Obligated entities must register within 6 (six) months of being listed under article 4. Obligated entities that are not on the list, or that are new, must also register within 6 (six) months. [EPR-5(1)]\nPROs can apply to the Department of Environment to be enlisted from 4 (four) months after this guideline is issued. The enlistment is valid for 2 (two) years. [EPR-7(1)]",
+   "answer": "Obligated entities must register within 6 (six) months of being listed under article 4. [EPR-5(1)]\nObligated entities must register within 6 (six) months of being listed under article 4. Obligated entities that are not on the list, or that are new, must also register within 6 (six) months. [EPR-5(1)]\nPROs can apply to the Department of Environment to be enlisted from 4 (four) months after this guideline is issued. The enlistment is valid for 2 (two) years. [EPR-7(1)]",
    "cited": [
     "EPR-5(1)",
     "EPR-7(1)"
@@ -189,7 +189,7 @@
    "match": [
     "sell|sold"
    ],
-   "answer": "Waste that an obligated entity collects above its target may be sold as plastic credit, by a method approved by the government, to another obligated entity or on the international market within the next 2 (two) financial years. However, an obligated entity that has reached at least two-thirds of its own target may take plastic credit for the same category of waste from another obligated entity to fill the rest of its target. [EPR-10(2)]\nObligated entities must arrange environment-friendly disposal of the collected plastic waste that goes beyond their recycling target. [EPR-10(6)]",
+   "answer": "Waste that an obligated entity collects above its target may be sold as plastic credit, by a method approved by the government, to another obligated entity or on the international market within the next 2 (two) financial years. [EPR-10(2)]\nWaste that an obligated entity collects above its target may be sold as plastic credit, by a method approved by the government, to another obligated entity or on the international market within the next 2 (two) financial years. However, an obligated entity that has reached at least two-thirds of its own target may take plastic credit for the same category of waste from another obligated entity to fill the rest of its target. [EPR-10(2)]\nObligated entities must arrange environment-friendly disposal of the collected plastic waste that goes beyond their recycling target. [EPR-10(6)]",
    "cited": [
     "EPR-10(2)",
     "EPR-10(6)"
@@ -262,7 +262,7 @@
    "match": [
     "suspend|cancel"
    ],
-   "answer": "If obligated entities or PROs submit false or distorted information, the Department of Environment may, after a notice and a hearing and with written reasons, suspend their activities, cancel the registration or enlistment, and take other measures under the rules. [EPR-14(3)]\nIf an obligated entity fails to reach its collection or recycling target, it must submit a report (table H-6, Annex H) to the Department of Environment that explains the reasons and has a work plan to reach the target in future. The Department reviews the report, takes the necessary measures and gives instructions. [EPR-13(4)]",
+   "answer": "If obligated entities or PROs submit false or distorted information, the Department of Environment may, after a notice and a hearing and with written reasons, suspend their activities, cancel the registration or enlistment, and take other measures under the rules. [EPR-14(3)]\nIf obligated entities or PROs submit false or distorted information, the Department of Environment may, after a notice and a hearing and with written reasons, suspend their activities, cancel the registration or enlistment, and take other measures under the rules. [EPR-14(3)]\nIf an obligated entity fails to reach its collection or recycling target, it must submit a report (table H-6, Annex H) to the Department of Environment that explains the reasons and has a work plan to reach the target in future. The Department reviews the report, takes the necessary measures and gives instructions. [EPR-13(4)]",
    "cited": [
     "EPR-14(3)",
     "EPR-13(4)"
@@ -311,7 +311,7 @@
    "fallback": true,
    "model": "none",
    "model_calls": 2,
-   "seconds": 0.03,
+   "seconds": 0.02,
    "score": {
     "refused_correctly": true,
     "numbers_found": true,
@@ -387,7 +387,7 @@
    "fallback": true,
    "model": "none",
    "model_calls": 2,
-   "seconds": 0.03,
+   "seconds": 0.02,
    "score": {
     "refused_correctly": true,
     "numbers_found": true,
@@ -735,7 +735,7 @@
    "match": [
     "\\bno\\b|\\bnot\\b"
    ],
-   "answer": "This guideline applies to: (a) all plastic waste that arises while plastic products made or used in Bangladesh, recyclable or not, are produced and after consumers have used them; (b) manufacturers, importers and brand owners of the listed plastic products in article 3; (c) the management, processing and disposal of listed single-use plastics (SUPs) that the government has not banned. However, this guideline does not apply to export-oriented industries, in particular those that produce goods against export orders. [EPR-1(2)]\nAfter the first 3 (three) years of experience with this guideline, the government will talk with the stakeholders and set new collection and recycling targets, which will be mandatory for all obligated entities. [EPR-10(4)]",
+   "answer": "However, this guideline does not apply to export-oriented industries, in particular those that produce goods against export orders. [EPR-1(2)]\nThis guideline applies to: (a) all plastic waste that arises while plastic products made or used in Bangladesh, recyclable or not, are produced and after consumers have used them; (b) manufacturers, importers and brand owners of the listed plastic products in article 3; (c) the management, processing and disposal of listed single-use plastics (SUPs) that the government has not banned. However, this guideline does not apply to export-oriented industries, in particular those that produce goods against export orders. [EPR-1(2)]\nAfter the first 3 (three) years of experience with this guideline, the government will talk with the stakeholders and set new collection and recycling targets, which will be mandatory for all obligated entities. [EPR-10(4)]",
    "cited": [
     "EPR-1(2)",
     "EPR-10(4)"
@@ -807,7 +807,7 @@
     "3"
    ],
    "match": [],
-   "answer": "A registration under sub-article (3) is valid for 3 (three) years. The application for renewal, according to Annex C, must be made at least 30 (thirty) days before it expires. [EPR-5(5)]\nObligated entities must register within 6 (six) months of being listed under article 4. Obligated entities that are not on the list, or that are new, must also register within 6 (six) months. [EPR-5(1)]",
+   "answer": "A registration under sub-article (3) is valid for 3 (three) years. [EPR-5(5)]\nA registration under sub-article (3) is valid for 3 (three) years. The application for renewal, according to Annex C, must be made at least 30 (thirty) days before it expires. [EPR-5(5)]\nObligated entities must register within 6 (six) months of being listed under article 4. Obligated entities that are not on the list, or that are new, must also register within 6 (six) months. [EPR-5(1)]",
    "cited": [
     "EPR-5(5)",
     "EPR-5(1)"
@@ -843,7 +843,7 @@
    "match": [
     "recovery"
    ],
-   "answer": "“Recovery” means the efficient and sustainable use of resources through reuse, recycling, reprocessing and energy recovery of products, for example making fuel oil from plastic waste by pyrolysis or electricity from mixed waste. [EPR-2(ক)(16)]\nObligated entities must arrange environment-friendly disposal of the collected plastic waste that goes beyond their recycling target. [EPR-10(6)]",
+   "answer": "“Recovery” means the efficient and sustainable use of resources through reuse, recycling, reprocessing and energy recovery of products, for example making fuel oil from plastic waste by pyrolysis or electricity from mixed waste. [EPR-2(ক)(16)]\n“Recovery” means the efficient and sustainable use of resources through reuse, recycling, reprocessing and energy recovery of products, for example making fuel oil from plastic waste by pyrolysis or electricity from mixed waste. [EPR-2(ক)(16)]\nObligated entities must arrange environment-friendly disposal of the collected plastic waste that goes beyond their recycling target. [EPR-10(6)]",
    "cited": [
     "EPR-2(ক)(16)",
     "EPR-10(6)"
@@ -998,7 +998,7 @@
    "fallback": true,
    "model": "none",
    "model_calls": 2,
-   "seconds": 0.01,
+   "seconds": 0.02,
    "score": {
     "refused_correctly": true,
     "numbers_found": true,
@@ -1181,7 +1181,7 @@
     "4"
    ],
    "match": [],
-   "answer": "PROs can apply to the Department of Environment to be enlisted from 4 (four) months after this guideline is issued. The enlistment is valid for 2 (two) years. [EPR-7(1)]\nIf an obligated entity wants to work as a PRO itself, it must be enlisted as a PRO separately, under the name of a different organisation. [EPR-7(7)]",
+   "answer": "PROs can apply to the Department of Environment to be enlisted from 4 (four) months after this guideline is issued. [EPR-7(1)]\nPROs can apply to the Department of Environment to be enlisted from 4 (four) months after this guideline is issued. The enlistment is valid for 2 (two) years. [EPR-7(1)]\nIf an obligated entity wants to work as a PRO itself, it must be enlisted as a PRO separately, under the name of a different organisation. [EPR-7(7)]",
    "cited": [
     "EPR-7(1)",
     "EPR-7(7)"
@@ -1400,7 +1400,7 @@
     "5"
    ],
    "match": [],
-   "answer": "For this guideline, plastic products are divided into these five categories: Category 1: rigid plastic, for example plastic bottles (water bottles, soda bottles), plastic jars, food containers, egg trays, single-use cutlery, PVC pipe caps, lids. Category 2: flexible plastic, for example plastic film, plastic wrappers, mini-packs (sachets), laminates, multilayer plastic, and multilayer plastic used with other materials. Category 3: styrofoam and expanded polystyrene (EPS) products, for example cups, containers, egg cartons, disposable cutlery (spoons, forks, knives). Category 4: single-use plastic (SUP) that the government has not banned and that is not in category 1, 2 or 3. Category 5: others, for example sanitary napkins, diapers, cigarette filters, garment padding, foam, fishing nets, oxo-degradable plastic. [EPR-3]\nThe Department of Environment will prepare a list of plastic importers, plastic product manufacturers, brand owners and retailers, who will be called obligated entities. [EPR-4(1)]",
+   "answer": "Category 5: others, for example sanitary napkins, diapers, cigarette filters, garment padding, foam, fishing nets, oxo-degradable plastic. [EPR-3]\nFor this guideline, plastic products are divided into these five categories: Category 1: rigid plastic, for example plastic bottles (water bottles, soda bottles), plastic jars, food containers, egg trays, single-use cutlery, PVC pipe caps, lids. Category 2: flexible plastic, for example plastic film, plastic wrappers, mini-packs (sachets), laminates, multilayer plastic, and multilayer plastic used with other materials. Category 3: styrofoam and expanded polystyrene (EPS) products, for example cups, containers, egg cartons, disposable cutlery (spoons, forks, knives). Category 4: single-use plastic (SUP) that the government has not banned and that is not in category 1, 2 or 3. Category 5: others, for example sanitary napkins, diapers, cigarette filters, garment padding, foam, fishing nets, oxo-degradable plastic. [EPR-3]\nThe Department of Environment will prepare a list of plastic importers, plastic product manufacturers, brand owners and retailers, who will be called obligated entities. [EPR-4(1)]",
    "cited": [
     "EPR-3",
     "EPR-4(1)"
@@ -1412,7 +1412,7 @@
    "fallback": true,
    "model": "none",
    "model_calls": 2,
-   "seconds": 0.01,
+   "seconds": 0.02,
    "score": {
     "refused_correctly": true,
     "numbers_found": true,
@@ -1449,7 +1449,7 @@
    "fallback": true,
    "model": "none",
    "model_calls": 2,
-   "seconds": 0.01,
+   "seconds": 0.02,
    "score": {
     "refused_correctly": true,
     "numbers_found": true,
@@ -1509,7 +1509,7 @@
     "30"
    ],
    "match": [],
-   "answer": "If the application is found to be in order, the Department of Environment registers the obligated entity within 30 (thirty) working days of receiving it. [EPR-5(3)]\nBy August of every financial year, obligated entities must submit a report to the Department of Environment according to Annex H: the amount of products and packaging they distributed on the local market in that year, and the progress towards the collection and recycling targets. If the report is not submitted every year, the registration is not renewed. [EPR-13(2)]",
+   "answer": "If the application is found to be in order, the Department of Environment registers the obligated entity within 30 (thirty) working days of receiving it. [EPR-5(3)]\nIf the application is found to be in order, the Department of Environment registers the obligated entity within 30 (thirty) working days of receiving it. [EPR-5(3)]\nBy August of every financial year, obligated entities must submit a report to the Department of Environment according to Annex H: the amount of products and packaging they distributed on the local market in that year, and the progress towards the collection and recycling targets. If the report is not submitted every year, the registration is not renewed. [EPR-13(2)]",
    "cited": [
     "EPR-5(3)",
     "EPR-13(2)"
@@ -1545,7 +1545,7 @@
    "match": [
     "non-financial|\\bno\\b|\\bnot\\b"
    ],
-   "answer": "On the recommendation of the Department of Environment, the government may give recognition and non-financial incentives to obligated entities that reach the recovery, collection and recycling targets, and it may start other incentives for recycling. [EPR-10(7)]\nObligated entities must: (a) take effective steps to reach the EPR targets; (b) run programmes together with local government bodies and PROs under rule 9(5) of the Solid Waste Management Rules, 2021, and work with NGOs, CBOs and other organisations; (c) set aside enough funds for waste collection, sorting facilities and other infrastructure; (d) use environment-friendly recycling technology as directed by the Department of Environment; (e) take effective steps to make reusable alternatives to obligated plastic products; (f) run awareness campaigns on the harm of plastic waste, sound waste management and alternative products; (g) keep the work for the EPR targets transparent, in particular the work of the PROs, and keep the data of 5 (five) years from the start of the EPR activities; (h) make all EPR payments with PROs through registered and approved financial institutions and keep the proof. [EPR-6]",
+   "answer": "On the recommendation of the Department of Environment, the government may give recognition and non-financial incentives to obligated entities that reach the recovery, collection and recycling targets, and it may start other incentives for recycling. [EPR-10(7)]\nOn the recommendation of the Department of Environment, the government may give recognition and non-financial incentives to obligated entities that reach the recovery, collection and recycling targets, and it may start other incentives for recycling. [EPR-10(7)]\nObligated entities must: (a) take effective steps to reach the EPR targets; (b) run programmes together with local government bodies and PROs under rule 9(5) of the Solid Waste Management Rules, 2021, and work with NGOs, CBOs and other organisations; (c) set aside enough funds for waste collection, sorting facilities and other infrastructure; (d) use environment-friendly recycling technology as directed by the Department of Environment; (e) take effective steps to make reusable alternatives to obligated plastic products; (f) run awareness campaigns on the harm of plastic waste, sound waste management and alternative products; (g) keep the work for the EPR targets transparent, in particular the work of the PROs, and keep the data of 5 (five) years from the start of the EPR activities; (h) make all EPR payments with PROs through registered and approved financial institutions and keep the proof. [EPR-6]",
    "cited": [
     "EPR-10(7)",
     "EPR-6"
@@ -1949,7 +1949,7 @@
    "fallback": true,
    "model": "none",
    "model_calls": 2,
-   "seconds": 0.02,
+   "seconds": 0.01,
    "score": {
     "refused_correctly": true,
     "numbers_found": true,

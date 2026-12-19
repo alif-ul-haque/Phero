@@ -232,7 +232,9 @@ class EprNodes:
         # A question about a rule gets the rule, not the figures the model looked up as well.
         about_rule = plan_by_rules(question.text).topic == "rule" and bool(state["clauses"])
         facts = () if about_rule else state["facts"]
-        text = texts.answer_from_data(facts, state["clauses"], question.lang)
+        text = texts.answer_from_data(
+            facts, state["clauses"], question.lang, question=question.text
+        )
         return NodeOutput(update={"answer": _answer(state, text, fallback=True)})
 
     async def _ask(self, prompt: LlmPrompt, state: EprState) -> LlmResult | None:
