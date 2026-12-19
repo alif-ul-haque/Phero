@@ -132,6 +132,16 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-alif-ul-haque}/phero-frontend:${TAG:-local}
+    profiles: ["dev", "offline"]
+    ports:
+      - "${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
   ollama:
     image: ollama/ollama:latest
     profiles: ["offline"]
@@ -139,7 +149,25 @@ services:
       - "${OLLAMA_PORT:-11434}:11434"
     volumes:
       - ollamadata:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama:latest
+    profiles: ["offline"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama pull \"$${OLLAMA_MODEL}\""]
+    restart: "no"
 
 volumes:
   pgdata: {}
