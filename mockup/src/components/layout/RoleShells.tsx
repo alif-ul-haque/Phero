@@ -24,7 +24,7 @@ function SignOut({ compact, label }: { compact?: boolean; label?: string }) {
         signOut();
         navigate("/");
       }}
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+      className="tap inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
       title={label ?? t("w.logout")}
     >
       <LogOut className="size-4" />

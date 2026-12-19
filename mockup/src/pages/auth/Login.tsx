@@ -127,7 +127,7 @@ function ShopLogin({ onDone, prefill }: { onDone: (s: Session) => void; prefill?
           </Button>
           <button
             type="button"
-            className="w-full text-sm text-muted-foreground hover:text-foreground"
+            className="tap w-full text-sm text-muted-foreground hover:text-foreground"
             onClick={otp.reset}
           >
             {t("login.change")}
@@ -231,7 +231,7 @@ export default function Login() {
       {role === "shopkeeper" && (
         <p className="mt-4 text-center text-sm">
           {t("login.newShop")}{" "}
-          <Link to="/signup" className="font-semibold text-primary hover:underline">
+          <Link to="/signup" className="tap font-semibold text-primary hover:underline">
             {t("w.signupShop")}
           </Link>
         </p>

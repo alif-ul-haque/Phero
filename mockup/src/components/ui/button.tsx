@@ -16,7 +16,7 @@ export const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-4 text-[15px]",
-        sm: "h-9 px-3 text-sm rounded-[9px]",
+        sm: "tap h-9 px-3 text-sm rounded-[9px]",
         lg: "h-12 px-6 text-base",
       },
     },

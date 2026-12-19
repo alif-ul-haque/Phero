@@ -67,8 +67,8 @@ export default function RegisterCollector() {
             <Label htmlFor="cname">{t("shop.cName")}</Label>
             <Input id="cname" value={f.name} onChange={(e) => set({ name: e.target.value })} />
           </div>
-          <label className="flex items-center gap-2.5 text-sm">
-            <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={f.same} onChange={(e) => set({ same: e.target.checked })} />
+          <label className="tap flex items-center gap-2.5 text-sm">
+            <input type="checkbox" className="relative z-1 size-4 accent-[var(--color-primary)]" checked={f.same} onChange={(e) => set({ same: e.target.checked })} />
             {t("col.sameBkash")}
           </label>
           {!f.same && (
@@ -85,15 +85,15 @@ export default function RegisterCollector() {
                   key={r}
                   type="button"
                   onClick={() => set({ reward: r })}
-                  className={cn("rounded-[9px] py-2.5 text-sm font-semibold text-muted-foreground", f.reward === r && "bg-card text-primary-dark shadow-sm")}
+                  className={cn("rounded-[9px] py-3 text-sm font-semibold text-muted-foreground", f.reward === r && "bg-card text-primary-dark shadow-sm")}
                 >
                   {t(r === "bkash" ? "shop.bkash" : "shop.discount")}
                 </button>
               ))}
             </div>
           </div>
-          <label className="flex items-start gap-2.5 text-sm">
-            <input type="checkbox" className="mt-1 size-4 accent-[var(--color-primary)]" checked={f.consent} onChange={(e) => set({ consent: e.target.checked })} />
+          <label className="tap flex items-start gap-2.5 text-sm">
+            <input type="checkbox" className="relative z-1 mt-1 size-4 accent-[var(--color-primary)]" checked={f.consent} onChange={(e) => set({ consent: e.target.checked })} />
             {t("col.consent")}
           </label>
           {(error || refused) && <p className="text-sm font-semibold text-danger" role="alert">{error || errorText(refused)}</p>}

@@ -23,7 +23,7 @@ export function SmsToast({ text, onTap, onClose }: { text: string; onTap?: () =>
           </span>
           <span className="block text-sm">{text}</span>
         </button>
-        <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label={t("app.dismiss")}>
+        <button type="button" onClick={onClose} className="tap text-muted-foreground hover:text-foreground" aria-label={t("app.dismiss")}>
           <X className="size-4" />
         </button>
       </div>
