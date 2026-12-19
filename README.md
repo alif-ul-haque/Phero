@@ -56,7 +56,8 @@ The **বাংলা / English** button switches the language.
 
 **About the live demo**
 
-- The app has two modes. **With the Phero server**, the AI models look at the photos, and the data is in our database. **Without it**, the app runs alone in your browser with sample data: the demo pictures show results that the real models gave before, and your own photos get no AI result. The app uses the server when it was built with its address (`VITE_API_URL`).
+- The app has two modes. **With the Phero server**, the AI models look at the photos, and the data is in our database. **Without it**, the app runs alone in your browser with sample data: the demo pictures show results that the real models gave before, and your own photos get no AI result. The live demo uses the server.
+- **All visitors of the live demo share the same data.** Each demo pile is paid only once. If **Pile 1** is blocked, somebody used it before you: take another pile. One collector can bring at most 5 drop-offs a day, so also try another collector.
 - Payouts are simulated, and one-time codes and SMS are shown on screen.
 - The demo pictures are put together by us from pictures of single items. They are not photos from a shop.
 - It works on a phone (the shop app is built for one) and on a desktop (the shop app switches to a sidebar layout).
@@ -218,7 +219,7 @@ How we host it: [infra/deploy.md](infra/deploy.md).
 
 ### Deploy
 
-The app is deployed on Vercel at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Every push to `main` deploys it again. To connect it to the server, set `VITE_API_URL` to the address of the API in the Vercel project settings, and add the address of the website to `CORS_ORIGINS` on the server. Without `VITE_API_URL` the site runs alone in the browser.
+The app is deployed on Vercel at **[phero-rho.vercel.app](https://phero-rho.vercel.app/)**. Every push to `main` deploys it again. The address of our server is in `mockup/.env.production`, and the server allows the website in `CORS_ORIGINS`. For a site that runs alone in the browser, build it with `VITE_DATA_MODE=local`.
 
 To deploy your own copy on Vercel, import the repository with no extra settings: the root `vercel.json` installs and builds `mockup/`, serves `mockup/dist` and sends every route to `index.html`. On Netlify, set the base directory to `mockup`, the build command to `npm run build`, the publish directory to `dist`, and add a `/* /index.html 200` rewrite.
 

@@ -1,4 +1,4 @@
-"""Photos on disk are served only through a signed link that has not expired (NFR-SEC-06)."""
+"""Photos are served only through a signed link that has not expired (NFR-SEC-06)."""
 
 from __future__ import annotations
 
@@ -11,13 +11,14 @@ from phero.config import Settings
 from phero.container import Container
 from phero.domain.errors import NotFoundError
 from phero.infrastructure.storage.local import LocalDiskStorage
+from phero.infrastructure.storage.s3 import S3ObjectStorage
 from phero.presentation.main import create_app
 from tests.fakes.storage import FakeObjectStorage
 
 KEY = "dropoffs/1/mat_0.jpg"
 
 
-def _client(storage: LocalDiskStorage | FakeObjectStorage) -> TestClient:
+def _client(storage: LocalDiskStorage | S3ObjectStorage | FakeObjectStorage) -> TestClient:
     settings = Settings(app_env="test")
     return TestClient(create_app(container=Container.from_settings(settings, storage=storage)))
 
@@ -53,3 +54,24 @@ async def test_link_stops_working_after_its_time(tmp_path: Path) -> None:
 def test_no_local_photos_when_the_storage_is_not_a_folder() -> None:
     answer = _client(FakeObjectStorage()).get(f"/local-storage/{KEY}?expires=1&signature=x")
     assert answer.status_code == 404
+
+
+async def test_photos_in_minio_come_through_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On the server, MinIO has an address that only the server can reach."""
+    storage = S3ObjectStorage(
+        endpoint_url="http://minio:9000",
+        bucket="photos",
+        access_key="a",
+        secret_key="b",
+        link_secret="s" * 32,
+    )
+
+    async def get(key: str) -> bytes:
+        return key.encode()
+
+    monkeypatch.setattr(storage, "get", get)
+    link = await storage.presign_get(KEY)
+    assert link.startswith("/local-storage/")
+    client = _client(storage)
+    assert client.get(link).content == KEY.encode()
+    assert client.get(link.replace("dropoffs/1", "dropoffs/2")).status_code == 404

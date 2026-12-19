@@ -203,14 +203,9 @@ Before a show, `bash infra/scripts/demo_reset.sh` brings the snapshot back. It *
 
 ## 10. Vercel Frontend Configuration
 
-In **Vercel → Project Settings → Environment Variables** (Production & Preview):
+The address of the server is in `mockup/.env.production`. Vercel reads it at every build, so a push to `main` is enough. A variable `VITE_API_URL` in **Vercel → Project Settings → Environment Variables** wins over the file.
 
-| Variable | Value |
-|---|---|
-| `VITE_API_URL` | `https://api.<your-domain>` |
-| `VITE_DATA_MODE` | `api` |
-
-Trigger a **Redeploy** on Vercel so the built bundle picks up the updated `VITE_API_URL`.
+To take the website off the server quickly, set `VITE_DATA_MODE` to `local` there and click **Redeploy**. The site then runs alone in the browser.
 
 ---
 

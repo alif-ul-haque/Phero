@@ -1,4 +1,4 @@
-"""Serves drop-off photos from disk when there is no MinIO/S3 (offline demo, FR-OPS-04)."""
+"""Serves the drop-off photos from disk or MinIO/S3 through signed links (NFR-SEC-06)."""
 
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ async def read_local_photo(
     signature: Annotated[str, Query(max_length=64)],
 ) -> Response:
     """Return one photo for a signed, short-lived link (NFR-SEC-06)."""
-    if container.local_files is None:
+    if container.photo_links is None:
         raise NotFoundError("Not found.")
-    data = await container.local_files.read_signed(key, expires=expires, signature=signature)
+    data = await container.photo_links.read_signed(key, expires=expires, signature=signature)
     return Response(
         data,
         media_type="image/jpeg",

@@ -329,6 +329,7 @@ async def test_s3_object_storage_enforces_15_minute_presign_ttl() -> None:
         bucket="phero-photos",
         access_key="minioadmin",
         secret_key="minioadmin",
+        link_secret="s" * 32,
     )
     with pytest.raises(ValueError, match="900"):
         await s3.presign_get("dropoffs/1/mat_0.jpg", ttl_s=901)
