@@ -166,6 +166,7 @@ from phero.infrastructure.sms.twilio import TwilioSmsSender
 from phero.infrastructure.storage.image_sanitizer import PillowImageSanitizer
 from phero.infrastructure.storage.local import LocalDiskStorage
 from phero.infrastructure.storage.s3 import S3ObjectStorage
+from phero.infrastructure.storage.signed_links import SignedLinks
 
 
 def _utc_now() -> datetime:
@@ -211,7 +212,7 @@ class Container:
     clock: Callable[[], datetime] = _utc_now
     sse_poll_interval_s: float = 0.25
     sse_max_polls: int = 120
-    local_files: LocalDiskStorage | None = None
+    photo_links: SignedLinks | None = None
     _engine: AsyncEngine | None = None
     _agent: DropoffAgentExecutor | None = None
     is_started: bool = False
@@ -315,6 +316,7 @@ class Container:
                 bucket=settings.s3_bucket,
                 access_key=settings.s3_access_key,
                 secret_key=settings.s3_secret_key,
+                link_secret=settings.jwt_secret,
             )
 
         if payout_provider is not None:
@@ -411,9 +413,7 @@ class Container:
             clock=clock,
             sse_poll_interval_s=sse_poll_interval_s,
             sse_max_polls=sse_max_polls,
-            local_files=(
-                resolved_storage if isinstance(resolved_storage, LocalDiskStorage) else None
-            ),
+            photo_links=resolved_storage if isinstance(resolved_storage, SignedLinks) else None,
             _engine=engine,
         )
         # The agent saves its memory in PostgreSQL, so containers built on fakes keep the stub.
