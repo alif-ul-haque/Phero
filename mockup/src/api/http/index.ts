@@ -6,7 +6,7 @@ import type {
   AdminOverview, Answer, Audit, Bin, BrandProgress, Collector, Dropoff, DropoffStatus, DropoffSummary, LedgerCheck, PartnerShop, Passport,
   PickupRoute,  PheroApi, Photo, Session, ShareLink, Shop, SkuRow, TrendPoint,
 } from "../port";
-import { absolute, events, get, post, send, upload } from "./client";
+import { absolute, again, events, get, post, send, upload } from "./client";
 
 /* The real Phero backend. */
 
@@ -73,7 +73,8 @@ export const httpApi: PheroApi = {
       form.set("gps_lng", String(d.place.lng));
       form.set("gps_accuracy_m", String(d.place.accuracy));
     }
-    return (await upload<Schemas["DropoffAcceptedResponse"]>("/dropoffs", form, onProgress)).id;
+    // The key makes a second try safe: the server answers with the drop-off it already has (AT-07).
+    return (await again(() => upload<Schemas["DropoffAcceptedResponse"]>("/dropoffs", form, onProgress))).id;
   },
   async retake(id, mat, onProgress) {
     const form = new FormData();

@@ -65,6 +65,21 @@ export const upload = <T>(path: string, form: FormData, onProgress?: (part: numb
     request.send(form);
   });
 
+const WAIT = [1000, 3000];
+
+/** Tries again when the connection is lost. Only for requests that the server may get twice. */
+export async function again<T>(attempt: () => Promise<T>): Promise<T> {
+  for (const ms of WAIT) {
+    try {
+      return await attempt();
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 0) throw e;
+      await new Promise((r) => setTimeout(r, ms));
+    }
+  }
+  return attempt();
+}
+
 export const get = async <T>(path: string, options?: Options): Promise<T> => (await send(path, options)).json();
 export const post = async <T>(path: string, options?: Options): Promise<T> => (await send(path, { ...options, method: "POST" })).json();
 
