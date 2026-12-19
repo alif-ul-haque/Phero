@@ -44,6 +44,8 @@ On the login page, click an account under **Pilot test accounts**. The form is f
 
 **A 5-minute tour**
 
+The app starts in Bangla. Click **English** at the top right first, because the steps below use the English names.
+
 1. **Shopkeeper.** Log in, tap **New drop-off**, click the phone field and choose collector **Rokeya** (`01712-344521`). Under **Demo pictures** tap **Pile 1**: it fills in both photos and the weight. Tap **Check and pay**: the collector is paid.
 2. Do the same with **Same pile again**: it is **blocked**. Then with **Wrong weight**: it is **held** for a person to check. **Blurred photo** asks for a new photo.
 3. **Admin.** Open **Review queue**, read why the drop-off was held, write a note and approve or reject it. Approve a new shop under **Shops**, create a brand account, and check the hash chain under **Ledger**.
