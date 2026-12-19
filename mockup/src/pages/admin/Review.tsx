@@ -6,6 +6,7 @@ import { api, type Dropoff } from "@/api";
 import { q, startOfDay, useChange, useErrorText } from "@/api/hooks";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { CollectorHistory } from "@/components/CollectorHistory";
 import { BatchDetail, BatchTable } from "@/components/Ledger";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,6 +82,7 @@ export default function Review() {
 
         {waiting ? (
           <BatchDetail b={waiting}>
+            <CollectorHistory d={waiting} />
             <Decide key={waiting.id} d={waiting} />
           </BatchDetail>
         ) : (

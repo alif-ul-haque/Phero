@@ -17,6 +17,7 @@ test("a drop-off is paid, the same pile is blocked, a wrong weight waits for the
   await loginStaff(page, "admin");
   await page.goto("/admin/review");
   await page.getByRole("row", { name: /5\.20/ }).first().click();
+  await expect(page.getByTestId("collector-history")).toContainText(/D-\d+/); // FR-DEC-03: the pile that was paid before
   const approve = page.getByRole("button", { name: "Approve and pay" });
   await expect(approve).toBeDisabled(); // a decision needs a note
   await page.locator("#note").fill("Weighed again at the shop");
