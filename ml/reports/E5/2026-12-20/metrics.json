@@ -1,0 +1,127 @@
+{
+  "measured_at": "2026-12-20T07:58:22+00:00",
+  "where": "Azure VM, 2 vCPU",
+  "sequential": {
+    "upload_to_result": {
+      "n": 20,
+      "median_s": 3.388,
+      "p95_s": 3.709,
+      "max_s": 4.839
+    },
+    "upload_accepted": {
+      "n": 20,
+      "median_s": 0.061,
+      "p95_s": 0.08,
+      "max_s": 1.302
+    },
+    "results": {
+      "blocked": 13,
+      "paid": 7
+    }
+  },
+  "concurrent": {
+    "upload_to_result": {
+      "n": 5,
+      "median_s": 11.175,
+      "p95_s": 14.027,
+      "max_s": 14.027
+    },
+    "upload_accepted": {
+      "n": 5,
+      "median_s": 0.379,
+      "p95_s": 0.767,
+      "max_s": 0.767
+    },
+    "results": {
+      "blocked": 5
+    }
+  },
+  "agent_steps_all_runs": [
+    {
+      "node": "attribute_brands",
+      "runs": 26,
+      "median_ms": 2189,
+      "p95_ms": 5057
+    },
+    {
+      "node": "detect",
+      "runs": 26,
+      "median_ms": 636,
+      "p95_ms": 2981
+    },
+    {
+      "node": "check_weight",
+      "runs": 26,
+      "median_ms": 232,
+      "p95_ms": 957
+    },
+    {
+      "node": "check_integrity",
+      "runs": 26,
+      "median_ms": 91,
+      "p95_ms": 391
+    },
+    {
+      "node": "quality_gate",
+      "runs": 26,
+      "median_ms": 32,
+      "p95_ms": 204
+    },
+    {
+      "node": "accept",
+      "runs": 8,
+      "median_ms": 19,
+      "p95_ms": 31
+    },
+    {
+      "node": "close_blocked",
+      "runs": 18,
+      "median_ms": 15,
+      "p95_ms": 196
+    },
+    {
+      "node": "payout",
+      "runs": 8,
+      "median_ms": 12,
+      "p95_ms": 27
+    },
+    {
+      "node": "decide",
+      "runs": 26,
+      "median_ms": 0,
+      "p95_ms": 0
+    },
+    {
+      "node": "notify",
+      "runs": 26,
+      "median_ms": 0,
+      "p95_ms": 0
+    }
+  ],
+  "brand_api": {
+    "/brand/progress": {
+      "n": 50,
+      "median_s": 0.032,
+      "p95_s": 0.05,
+      "max_s": 0.059
+    },
+    "/brand/trend": {
+      "n": 50,
+      "median_s": 0.021,
+      "p95_s": 0.023,
+      "max_s": 0.028
+    },
+    "/brand/shops": {
+      "n": 50,
+      "median_s": 0.02,
+      "p95_s": 0.032,
+      "max_s": 0.043
+    },
+    "/brand/skus": {
+      "n": 50,
+      "median_s": 0.017,
+      "p95_s": 0.02,
+      "max_s": 0.021
+    }
+  }
+}
