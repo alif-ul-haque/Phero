@@ -2,7 +2,7 @@
 
 All notable changes to Phero are documented in this file.
 
-## [v1.0-rc] - 2026-12-19
+## [v1.0-rc] - 2026-12-20
 
 ### Added
 - **Backend & Ledger (`BE-01`..`BE-17`)**: Clean-architecture FastAPI backend, PostgreSQL 16 + pgvector schema, append-only hash-chained ledger, OTP/password JWT auth, Picker Passport, brand EPR progress/trend/shop/SKU queries, PDF/CSV EPR reports, auditor share links, bin EWMA fill forecast, pickup route optimizer, and transactional outbox worker.
@@ -14,6 +14,10 @@ All notable changes to Phero are documented in this file.
   - Path-filtered GitHub Actions CI (`ruff`, `mypy`, `import-linter`, `pytest`, `tsc`, `vite build`, Playwright E2E, `gitleaks`) and CD gated on green CI to GHCR + Azure VM.
   - Model manifest fetcher (`infra/scripts/fetch_models.py`) with SHA-256 verification, `/readyz` model gating, `/api/v1/meta/models`, and `/api/v1/meta/latency`.
   - Nightly backup (`infra/scripts/backup.sh`), ≤ 30 s demo snapshot restore (`infra/scripts/demo_reset.sh`), rate limiting, and load/tamper scripts (`infra/load/latency.py`, `infra/load/tamper.py`).
+
+### Fixed
+- **Phone photo orientation & timestamps (`BE-05`)**: Re-encoded uploaded phone photos upright (EXIF orientation applied before stripping metadata) and normalized photo timestamps to Asia/Dhaka time.
+- **EPR assistant fallback (`AG-06`)**: Fixed EPR Q&A responses when no LLM is available so fallback answers start with the expected grounded sentence.
 
 ### Pinned Infrastructure Image Digests (`v1.0-rc`)
 - `pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30`
