@@ -206,7 +206,10 @@ class _Breaker:
 
 
 class ResilientLlm:
-    """Tries each model in turn, then the stored answers, then gives up (buildplan §4.6)."""
+    """Uses a stored answer of the main model, or asks each model in turn (buildplan §4.6).
+
+    When no model answers, the stored answers of the other models are used too.
+    """
 
     def __init__(
         self,
@@ -236,6 +239,10 @@ class ResilientLlm:
         self._sleep = sleep
 
     async def generate(self, prompt: LlmPrompt) -> LlmResult:
+        # The same prompt gives the same answer, so asking again only costs time and quota.
+        main = [client.model for client, _ in self._clients[:1]]
+        if (stored := await self._recall(prompt, main)) is not None:
+            return stored
         for client, breaker in self._clients:
             if breaker.is_open(self._now()):
                 continue
@@ -244,7 +251,7 @@ class ResilientLlm:
                 result = LlmResult(text=text, model=client.model)
                 await self._remember(prompt, result)
                 return result
-        cached = await self._recall(prompt)
+        cached = await self._recall(prompt, self._cache_models)
         if cached is None:
             raise LlmUnavailableError
         return cached
@@ -280,11 +287,11 @@ class ResilientLlm:
         except Exception as exc:
             _logger.warning("llm_cache_write_failed", error=type(exc).__name__)
 
-    async def _recall(self, prompt: LlmPrompt) -> LlmResult | None:
+    async def _recall(self, prompt: LlmPrompt, models: Sequence[str]) -> LlmResult | None:
         if self._cache is None:
             return None
         try:
-            for model in self._cache_models:
+            for model in models:
                 if (found := await self._cache.get(cache_key(model, prompt))) is not None:
                     return found
         except Exception as exc:

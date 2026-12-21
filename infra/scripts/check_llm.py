@@ -39,7 +39,10 @@ async def main() -> None:
     s = Settings()
     print(f"LLM_PROVIDER={s.llm_provider}")
     if s.gemini_api_key:
-        await check("Gemini", GeminiClient(api_key=s.gemini_api_key, model=s.llm_model))
+        if "," in s.gemini_api_key:
+            print("[NO] GEMINI_API_KEY holds more than one key. Keep only one")
+        for model in filter(None, (s.llm_model, s.llm_model_backup)):
+            await check("Gemini", GeminiClient(api_key=s.gemini_api_key, model=model))
     else:
         print("[NO] Gemini: GEMINI_API_KEY is empty in backend/.env")
     await check("Ollama", OllamaClient(base_url=s.ollama_url, model=s.ollama_model, timeout_s=90))

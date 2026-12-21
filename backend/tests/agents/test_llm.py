@@ -188,6 +188,29 @@ async def test_stored_answers_are_used_only_for_the_same_prompt() -> None:
     assert cache_key("a", PROMPT) != cache_key("b", PROMPT)
 
 
+async def test_a_repeated_question_does_not_ask_the_main_model_again() -> None:
+    memory, main, other = Memory(), Client("main"), Client("other")
+    llm = ResilientLlm([main, other], cache=memory)
+    assert await llm.generate(PROMPT) == await llm.generate(PROMPT)
+    assert (main.calls, other.calls) == (1, 0)
+
+
+async def test_a_stored_answer_of_a_backup_does_not_replace_the_main_model() -> None:
+    memory, main = Memory(), Client("main")
+    memory.rows[cache_key("other", PROMPT)] = LlmResult("weaker", "other")
+    llm = ResilientLlm([main], cache=memory, cache_models=["other"])
+    assert (await llm.generate(PROMPT)).model == "main"
+
+
+async def test_the_second_gemini_model_uses_the_same_key() -> None:
+    settings = Settings(
+        llm_provider="gemini", gemini_api_key="k", llm_model="a", llm_model_backup="b"
+    )
+    llm = open_llm(settings, Memory())
+    assert isinstance(llm, ResilientLlm)
+    assert [client.model for client, _ in llm._clients] == ["a", "b", settings.ollama_model]
+
+
 async def test_a_broken_store_never_stops_an_answer() -> None:
     class Broken:
         async def get(self, key: str) -> LlmResult | None:
