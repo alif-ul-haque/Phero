@@ -135,7 +135,7 @@ The frontend is a **React + TypeScript** web app. It opens on a welcome page tha
 | Shopkeeper | `/shop` | Home: today's drop-offs, kg and commission, bin fill, items in review. A new shop sees its approval status here. |
 | | `/shop/new` | New drop-off: collector's phone (a new collector is registered on the spot), mat photo, scale photo, typed weight, reward. Then the agent's steps, live, and the outcome: **paid**, **held** for review (for example a wrong weight or over the 15 kg daily cap), **blocked** (the same pile used before) or **a new photo needed** |
 | | `/shop/dropoffs/:id` | One drop-off: the items found on the photo, brand shares, checks, money, the SMS and its ledger entry |
-| | `/shop/collectors` | Collectors: list, search, register, and each collector's Picker Passport (30-day income record) |
+| | `/shop/collectors` | Collectors: list, search, register, and each collector's Picker Passport (income record of 30 or 90 days) |
 | | `/shop/earnings` | Commission this month, today and past payouts |
 | Brand / PRO | `/brand` | kg per EPR category against the 15% target, monthly trend, partner-shop map, SKU and end-of-life tables, EPR Q&A, CSV export |
 | | `/brand/report` | The EPR report, printable as PDF |

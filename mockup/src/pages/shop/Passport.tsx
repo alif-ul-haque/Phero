@@ -1,25 +1,32 @@
+import { useState } from "react";
 import { useParams } from "react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BadgeCheck, Printer, Store } from "lucide-react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api } from "@/api";
+import { api, type PassportDays } from "@/api";
 import { q, startOfMonth, useChange, useErrorText } from "@/api/hooks";
 import { Page, PhoneFrame } from "@/components/layout/Page";
 import { Button } from "@/components/ui/button";
 import { useFormat } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { StatusBadge } from "./common";
 
-/* Picker Passport: a collector's verified 30-day income record, built from the ledger. */
+/* Picker Passport: a collector's verified income record of 30 or 90 days, built from the ledger. */
+
+const WINDOWS: PassportDays[] = [30, 90];
 
 export default function Passport() {
   const { t, i18n } = useTranslation();
   const { num, taka, digits } = useFormat();
   const { id = "" } = useParams();
   const errorText = useErrorText();
-  const { data: p } = useSuspenseQuery(q.passport(id));
+  const [days, setDays] = useState<PassportDays>(30);
+  const { data: first } = useSuspenseQuery(q.passport(id));
+  // The last record stays on the screen while the other one loads
+  const { data: p = first, error } = useQuery({ ...q.passport(id, days), placeholderData: keepPreviousData });
   const { data: month } = useSuspenseQuery(q.dropoffs(startOfMonth(), 500));
-  const stamp = useChange(() => api.stampPassport(id));
+  const stamp = useChange(() => api.stampPassport(id, days));
 
   const locale = i18n.language === "bn" ? "bn-BD" : "en-GB";
   const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
@@ -65,7 +72,27 @@ export default function Passport() {
             </div>
           ))}
         </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">{t("pp.last30")}</p>
+        <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>{t("pp.lastDays", { n: digits(p.days) })}</span>
+          <div className="flex gap-1 rounded-xl bg-muted p-1 print:hidden" role="group" aria-label={t("pp.window")}>
+            {WINDOWS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={days === n}
+                data-testid={`days-${n}`}
+                onClick={() => {
+                  setDays(n);
+                  stamp.reset(); // the check was for the other record
+                }}
+                className={cn("h-11 rounded-[9px] px-3 text-sm font-semibold", days === n && "bg-card text-primary-dark shadow-sm")}
+              >
+                {t("pp.nDays", { n: digits(n) })}
+              </button>
+            ))}
+          </div>
+        </div>
+        {error && <p className="mt-2 text-sm font-semibold text-danger" role="alert">{errorText(error)}</p>}
 
         <div className="mt-4 rounded-xl border p-3">
           <div className="mb-1 flex items-baseline justify-between">

@@ -290,7 +290,7 @@ Once an admin approves a held drop-off, its page shows it as paid, *Approved aft
 
 **Picker Passport** (`/shop/collectors/<phone>`)
 
-The collector's 30-day record: earnings, kg, active days, an income chart and recent drop-offs. **Prepare to share (with their consent)** checks the record against the ledger; then you can print it or save it as a PDF.
+The collector's record of the last **30 or 90 days**: earnings, kg, active days, an income chart and recent drop-offs. **Prepare to share (with their consent)** checks the record against the ledger; then you can print it or save it as a PDF.
 
 ### Earnings (`/shop/earnings`)
 

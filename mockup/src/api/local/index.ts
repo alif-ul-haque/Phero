@@ -270,15 +270,16 @@ export const localApi: PheroApi = {
     change((s) => ({ collectors: [c, ...s.collectors] }));
     return c;
   },
-  async passport(id) {
+  async passport(id, days = 30) {
     const c = now().collectors.find((x) => x.id === id) ?? raise(refuse("COLLECTOR_NOT_FOUND", 404));
     const paid = (await rows()).filter((d) => d.collector.id === id && d.status === "paid");
     const pilot = c.code === DATA.picker.id;
     const day = (at: number) => new Date(at).toLocaleDateString("en-CA"); // 2026-12-19, local time
-    const daily = Array.from({ length: 30 }, (_, i) => {
-      const date = day(Date.now() - (29 - i) * DAY);
+    const daily = Array.from({ length: days }, (_, i) => {
+      const ago = days - 1 - i;
+      const date = day(Date.now() - ago * DAY);
       const mine = paid.filter((d) => day(Date.parse(d.received_at)) === date);
-      const before = pilot && i < 29 ? DATA.passport.dailyKg[i] : 0;
+      const before = pilot && ago > 0 ? (DATA.passport.dailyKg[29 - ago] ?? 0) : 0; // the sample has the last 30 days
       return {
         day: date,
         dropoffs_count: mine.length + (before ? 1 : 0),
@@ -294,7 +295,7 @@ export const localApi: PheroApi = {
     if (pilot) for (const v of DATA.passport.shops) visit(now().shops.find((s) => s.name === v.name)!, v.visits, 0);
     for (const d of paid) visit(now().shops.find((s) => s.id === d.shop.id)!, 1, Number(d.typed_kg));
     return {
-      collector_id: c.id, collector_code: c.code, collector_name: c.name, msisdn_masked: c.msisdn_masked, first_seen_at: c.created_at, days: 30,
+      collector_id: c.id, collector_code: c.code, collector_name: c.name, msisdn_masked: c.msisdn_masked, first_seen_at: c.created_at, days,
       can_share: true, consent_at: c.consent_at, total_dropoffs: daily.reduce((s, d) => s + d.dropoffs_count, 0),
       total_verified_kg: sum(daily.map((d) => d.verified_kg)).toFixed(3), total_income_bdt: sum(daily.map((d) => d.income_bdt)).toFixed(2), daily,
       shops_used: [...visits.values()].map((v) => ({
