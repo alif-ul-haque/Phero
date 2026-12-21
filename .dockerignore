@@ -13,3 +13,4 @@ data/raw
 docs
 *.zip
 .env
+**/.env

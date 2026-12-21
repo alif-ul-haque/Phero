@@ -44,7 +44,7 @@ class Settings(BaseSettings):
 
     # LLM and embeddings
     llm_provider: Literal["gemini", "ollama", "cache"] = "cache"
-    llm_model: str = "gemini-2.5-flash"
+    llm_model: str = "gemini-3.1-flash-lite"
     gemini_api_key: str = ""
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b-instruct"

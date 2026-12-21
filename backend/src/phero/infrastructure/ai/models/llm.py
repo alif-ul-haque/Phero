@@ -28,6 +28,10 @@ from phero.application.ports.assistant import (
 _logger = structlog.get_logger(__name__)
 
 _OLLAMA_CONTEXT = 12288
+# Gemini 3 and newer think before they answer, and the thoughts count as output. Without extra room
+# the answer is cut off. "low" is the least that Gemini 3.8 Flash accepts.
+_THINKING_LEVEL = "low"
+_THINKING_TOKENS = 4096
 # Busy or broken for a moment. Every other error status would fail again in the same way.
 _RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 
@@ -96,6 +100,9 @@ class GeminiClient:
 
     async def call(self, prompt: LlmPrompt) -> str:
         config: dict[str, Any] = {"temperature": 0, "maxOutputTokens": prompt.max_tokens}
+        if not self._model.startswith("gemini-2"):  # Gemini 2 does not know this setting
+            config["thinkingConfig"] = {"thinkingLevel": _THINKING_LEVEL}
+            config["maxOutputTokens"] += _THINKING_TOKENS
         if prompt.schema is not None:
             config["responseMimeType"] = "application/json"
             config["responseJsonSchema"] = prompt.schema
@@ -190,6 +197,10 @@ class _Breaker:
             self.open_until = now + self.pause_s
             self.failures = 0
 
+    def too_slow(self, now: float) -> None:
+        self.failures = 0
+        self.open_until = now + self.pause_s
+
     def worked(self) -> None:
         self.failures = 0
 
@@ -207,6 +218,7 @@ class ResilientLlm:
         wait_s: float = 0.5,
         breaker_failures: int = 3,
         breaker_pause_s: float = 60.0,
+        slow_s: float = 5.0,
         now: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
@@ -219,6 +231,7 @@ class ResilientLlm:
         )
         self._retries = retries
         self._wait_s = wait_s
+        self._slow_s = slow_s
         self._now = now
         self._sleep = sleep
 
@@ -237,6 +250,7 @@ class ResilientLlm:
         return cached
 
     async def _ask(self, client: ModelClient, breaker: _Breaker, prompt: LlmPrompt) -> str | None:
+        start = self._now()
         for attempt in range(self._retries + 1):
             try:
                 text = await client.call(prompt)
@@ -245,6 +259,10 @@ class ResilientLlm:
                 _logger.warning(
                     "llm_call_failed", model=client.model, reason=exc.reason, attempt=attempt + 1
                 )
+                if self._now() - start >= self._slow_s:
+                    # Overloaded: a person is waiting, so the next model answers for a while.
+                    breaker.too_slow(self._now())
+                    return None
                 if last:
                     break
                 await self._sleep(self._wait_s * 2**attempt * random.uniform(0.5, 1.5))
