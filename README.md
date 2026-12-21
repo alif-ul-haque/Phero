@@ -289,6 +289,21 @@ Planned but not used so far: [BDWaste](https://www.ncbi.nlm.nih.gov/pmc/articles
 | [lucide-react](https://lucide.dev) | Icons | ISC |
 | [Fontsource](https://fontsource.org): [Inter](https://fonts.google.com/specimen/Inter), [Hind Siliguri](https://fonts.google.com/specimen/Hind+Siliguri) | English and Bangla type, bundled | SIL Open Font License |
 
+### Libraries and services used by the server
+
+| Name | Use | Licence |
+|---|---|---|
+| [FastAPI](https://fastapi.tiangolo.com), [Uvicorn](https://github.com/Kludex/uvicorn) | The API and its web server | MIT, BSD-3-Clause |
+| [Pydantic Settings](https://github.com/pydantic/pydantic-settings), [python-multipart](https://github.com/Kludex/python-multipart) | Settings; photo uploads | MIT, Apache-2.0 |
+| [SQLAlchemy](https://www.sqlalchemy.org), [asyncpg](https://github.com/MagicStack/asyncpg), [Alembic](https://alembic.sqlalchemy.org) | Database access and migrations | MIT, Apache-2.0, MIT |
+| [PostgreSQL](https://www.postgresql.org) with [pgvector](https://github.com/pgvector/pgvector) | The database, with search by meaning | PostgreSQL License |
+| [MinIO](https://github.com/minio/minio), [Boto3](https://github.com/boto/boto3) | Photo storage and its client | AGPL-3.0, Apache-2.0 |
+| [PyJWT](https://github.com/jpadilla/pyjwt), [argon2-cffi](https://github.com/hynek/argon2-cffi) | Login tokens and password hashes | MIT |
+| [HTTPX](https://www.python-httpx.org), [structlog](https://www.structlog.org) | Calls to other services; logs | BSD-3-Clause, MIT or Apache-2.0 |
+| [Pillow](https://python-pillow.github.io), [fpdf2](https://github.com/py-pdf/fpdf2) | Photos; the PDF of the EPR report | MIT-CMU, LGPL-3.0 |
+| [pytest](https://pytest.org), pytest-asyncio, [Ruff](https://docs.astral.sh/ruff/), [mypy](https://mypy-lang.org), [import-linter](https://github.com/seddonym/import-linter) | Tests and code checks (development only) | MIT, Apache-2.0, MIT, MIT, BSD-2-Clause |
+| [Docker](https://www.docker.com), [GitHub Actions](https://github.com/features/actions), [Vercel](https://vercel.com) | Packaging, tests and deploy, website hosting | Services |
+
 ### Libraries used by the drop-off agent
 
 | Name | Use | Licence |
@@ -320,7 +335,7 @@ ONNX Runtime also runs the plastic detector and the brand reader.
 | [ONNX Runtime](https://onnxruntime.ai) | Runs the model on the CPU | MIT |
 | [Tokenizers](https://github.com/huggingface/tokenizers) | Splits text for the model | Apache-2.0 |
 | [Ollama](https://ollama.com) with [Qwen2.5 7B](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Optional: plans and writes answers on our own computer | MIT, Apache-2.0 |
-| [Gemini API](https://ai.google.dev) | Optional: plans and writes answers | Google API terms |
+| [Gemini API](https://ai.google.dev): `gemini-3.8-live`, with `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` as backup | Optional: plans and writes answers. The live demo uses it | Google API terms |
 | [websockets](https://websockets.readthedocs.io) | Talks to the Gemini Live model | BSD-3-Clause |
 | [EPR guideline 2026](https://www.dpp.gov.bd/bgpress/bangla/index.php/document/get_extraordinary/62642), S.R.O. No. 293-Law/2026 | The clauses in `data/epr/clauses.jsonl`, copied from the gazette. The English text is our own unofficial translation. | Government gazette |
 
@@ -351,9 +366,9 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 | Claude (Anthropic) | Helped Tamim draft the planning documents on 12 Dec 2026: the requirements (`docs/srs.md`), the build plan (`docs/buildplan.md`), the team journal (`docs/journal.md`) and the working rules for Claude Code (`CLAUDE.md`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
-**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), the EPR assistant with its test questions, the rate limits, and the speed and tamper tests (`infra/load/`). It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`), and sorted the sachet photos by brand (`ml/configs/brand_packs.csv`).
+**Build phase (from 11 Dec 2026).** Claude Code (Anthropic) also helped Tamim write the drop-off agent, its business rules and their tests (`backend/src/phero/infrastructure/ai/`, `backend/src/phero/domain/`, `backend/tests/agents/`), the dataset and training scripts (`ml/`), the EPR assistant with its test questions, the connection to Gemini, the rate limits, and the speed and tamper tests (`infra/load/`). It also typed the guideline clauses from the pages of the gazette and translated them into English (`data/epr/clauses.jsonl`), and sorted the sachet photos by brand (`ml/configs/brand_packs.csv`).
 
-**AI inside the app.** The EPR assistant can use a language model (Gemini or Qwen2.5) to write answers and the summary of the EPR report. Every number and citation is checked before anyone sees it. No language model decides about money, kilograms or payouts.
+**AI inside the app.** The EPR assistant can use a language model to plan and write answers and the summary of the EPR report. The live demo uses Google Gemini (`gemini-3.8-live`, with two smaller Gemini models as backup); on our own computer it can also use Qwen2.5 through Ollama. Every number and citation is checked before anyone sees it. Without a language model, the assistant shows the matching clause itself. No language model decides about money, kilograms or payouts.
 
 ## License
 
