@@ -7,7 +7,7 @@ set -euo pipefail
 # If the API does not come back, the old settings are restored.
 
 APP_DIR="${APP_DIR:-$HOME/Phero}"
-MODEL="${LLM_MODEL:-gemini-3.1-flash-lite}"
+MODEL="${LLM_MODEL:-gemini-3.8-live}"
 BACKUP="${ENV_BACKUP:-$HOME/phero-env-backup}"
 READY_URL="${READY_URL:-http://127.0.0.1:8000/readyz}"
 GOOGLE="${GOOGLE_URL:-https://generativelanguage.googleapis.com/v1beta/models}"
