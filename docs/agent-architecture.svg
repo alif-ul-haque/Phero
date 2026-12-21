@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phero: agentic AI architecture</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d8b85"/></marker>
+    <style>
+      .row{font-size:13px;font-weight:700;fill:#17211d} .sub{font-size:11px;fill:#5d6b66}
+      .t{font-size:12.5px;font-weight:600;fill:#17211d;text-anchor:middle} .ts{font-size:10.5px;fill:#5d6b66;text-anchor:middle}
+      .mono{font-family:Consolas,Menlo,monospace} .line{stroke:#7d8b85;stroke-width:1.3;fill:none}
+    </style>
+  </defs>
+  <rect width="1000" height="800" fill="#fbfcfb"/>
+  <text x="20" y="28" font-size="17" font-weight="700" fill="#0f7b5f">Phero: agentic AI architecture</text>
+  <text x="980" y="28" font-size="11" fill="#5d6b66" text-anchor="end">Two LangGraph agents. The names in small letters are the real steps in the code.</text>
+  <rect x="15" y="44" width="970" height="412" rx="10" fill="#ffffff" stroke="#0f7b5f" stroke-width="1.4"/>
+  <text class="row" x="30" y="68" >1. Drop-off agent: from a photo to a payout</text>
+  <text class="sub" x="970" y="68" text-anchor="end">no language model in this agent</text>
+  <rect x="30" y="84" width="172" height="66" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="116" y="106.5">Photo check</text><text class="ts" x="116" y="121.5">clear and bright?</text><text class="ts" x="116" y="136.5">quality_gate</text>
+  <path class="line" d="M202 117H221" marker-end="url(#arrow)" />
+  <rect x="222" y="84" width="172" height="66" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="308" y="106.5">Find the items</text><text class="ts" x="308" y="121.5">YOLO26s detector</text><text class="ts" x="308" y="136.5">detect</text>
+  <path class="line" d="M394 117H413" marker-end="url(#arrow)" />
+  <rect x="414" y="84" width="172" height="66" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="500" y="106.5">Find the brands</text><text class="ts" x="500" y="121.5">brand model + text reader</text><text class="ts" x="500" y="136.5">attribute_brands</text>
+  <path class="line" d="M586 117H605" marker-end="url(#arrow)" />
+  <rect x="606" y="84" width="172" height="66" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="692" y="106.5">Check the weight</text><text class="ts" x="692" y="121.5">typed = scale = items?</text><text class="ts" x="692" y="136.5">check_weight</text>
+  <path class="line" d="M778 117H797" marker-end="url(#arrow)" />
+  <rect x="798" y="84" width="172" height="66" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="884" y="106.5">Check for fraud</text><text class="ts" x="884" y="121.5">same pile, place, limits</text><text class="ts" x="884" y="136.5">check_integrity</text>
+  <path class="line" d="M884 150V176H500V195" marker-end="url(#arrow)" />
+  <rect x="400" y="196" width="200" height="54" rx="8" fill="#0b3d30" stroke="#0b3d30" stroke-width="1.3"/><text class="t" x="500" y="220" style="fill:#fff">Decide</text><text class="ts" x="500" y="235" style="fill:#fff">fixed rules (decide)</text>
+  <path class="line" d="M420 250V264H128V281" marker-end="url(#arrow)" />
+  <path class="line" d="M470 250V270H376V281" marker-end="url(#arrow)" />
+  <path class="line" d="M530 250V270H624V281" marker-end="url(#arrow)" />
+  <path class="line" d="M580 250V264H872V281" marker-end="url(#arrow)" />
+  <rect x="30" y="282" width="196" height="46" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="128" y="302">PAY</text><text class="ts" x="128" y="317">every check is fine</text>
+  <rect x="278" y="282" width="196" height="46" rx="8" fill="#fdf1d8" stroke="#e0a030" stroke-width="1.3"/><text class="t" x="376" y="302">HOLD</text><text class="ts" x="376" y="317">something is strange</text>
+  <rect x="526" y="282" width="196" height="46" rx="8" fill="#f9e0de" stroke="#c8372d" stroke-width="1.3"/><text class="t" x="624" y="302">BLOCK</text><text class="ts" x="624" y="317">clear fraud</text>
+  <rect x="774" y="282" width="196" height="46" rx="8" fill="#e6ecf7" stroke="#5b7db8" stroke-width="1.3"/><text class="t" x="872" y="302">RETAKE</text><text class="ts" x="872" y="317">photo is not usable</text>
+  <rect x="30" y="362" width="196" height="64" rx="8" fill="#ffffff" stroke="#c9d6d0" stroke-width="1.3"/><text class="t" x="128" y="383.5">Pay the collector</text><text class="ts" x="128" y="398.5">write the ledger, pay by bKash</text><text class="ts" x="128" y="413.5">(simulated), send the SMS</text>
+  <path class="line" d="M128 328V361" marker-end="url(#arrow)" />
+  <rect x="278" y="362" width="196" height="64" rx="8" fill="#ffffff" stroke="#c9d6d0" stroke-width="1.3"/><text class="t" x="376" y="383.5">A person decides</text><text class="ts" x="376" y="398.5">the agent waits, its memory is kept</text><text class="ts" x="376" y="413.5">human_review</text>
+  <path class="line" d="M376 328V361" marker-end="url(#arrow)" />
+  <rect x="526" y="362" width="196" height="64" rx="8" fill="#ffffff" stroke="#c9d6d0" stroke-width="1.3"/><text class="t" x="624" y="383.5">No money</text><text class="ts" x="624" y="398.5">the reason is saved,</text><text class="ts" x="624" y="413.5">the shop is told</text>
+  <path class="line" d="M624 328V361" marker-end="url(#arrow)" />
+  <rect x="774" y="362" width="196" height="64" rx="8" fill="#ffffff" stroke="#c9d6d0" stroke-width="1.3"/><text class="t" x="872" y="383.5">Ask for a new photo</text><text class="ts" x="872" y="398.5">then start again at step 1,</text><text class="ts" x="872" y="413.5">at most 2 times</text>
+  <path class="line" d="M872 328V361" marker-end="url(#arrow)" />
+  <path class="line" d="M278 394H227" marker-end="url(#arrow)" />
+  <text class="ts" x="252" y="386" >approve</text>
+  <path class="line" d="M474 394H525" marker-end="url(#arrow)" />
+  <text class="ts" x="500" y="386" >reject</text>
+  <text class="sub" x="30" y="446" >Every step is timed and saved. Paying twice is not possible: the ledger and the payout can run again without changing the result.</text>
+  <rect x="15" y="472" width="970" height="250" rx="10" fill="#ffffff" stroke="#0f7b5f" stroke-width="1.4"/>
+  <text class="row" x="30" y="496" >2. EPR agent: answers questions about the law and the company's own figures</text>
+  <text class="sub" x="970" y="496" text-anchor="end">RAG + language model + checks</text>
+  <rect x="30" y="530" width="130" height="76" rx="8" fill="#fdf1d8" stroke="#e0a030" stroke-width="1.3"/><text class="t" x="95" y="557.5">Plan</text><text class="ts" x="95" y="572.5">choose topic and tools</text><text class="ts" x="95" y="587.5">plan</text>
+  <path class="line" d="M160 568H191" marker-end="url(#arrow)" />
+  <rect x="192" y="530" width="160" height="76" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="272" y="550">Use tools</text><text class="ts" x="272" y="565">search_clauses</text><text class="ts" x="272" y="580">get_progress</text><text class="ts" x="272" y="595">ledger_summary</text>
+  <path class="line" d="M352 568H383" marker-end="url(#arrow)" />
+  <rect x="384" y="530" width="130" height="76" rx="8" fill="#fdf1d8" stroke="#e0a030" stroke-width="1.3"/><text class="t" x="449" y="557.5">Write</text><text class="ts" x="449" y="572.5">draft with sources</text><text class="ts" x="449" y="587.5">draft</text>
+  <path class="line" d="M514 568H545" marker-end="url(#arrow)" />
+  <rect x="546" y="530" width="144" height="76" rx="8" fill="#e7f4ef" stroke="#0f7b5f" stroke-width="1.3"/><text class="t" x="618" y="557.5">Check</text><text class="ts" x="618" y="572.5">every number and</text><text class="ts" x="618" y="587.5">clause (check)</text>
+  <path class="line" d="M690 568H721" marker-end="url(#arrow)" />
+  <rect x="722" y="530" width="114" height="76" rx="8" fill="#fdf1d8" stroke="#e0a030" stroke-width="1.3"/><text class="t" x="779" y="557.5">Compare</text><text class="ts" x="779" y="572.5">same as the law?</text><text class="ts" x="779" y="587.5">compare</text>
+  <path class="line" d="M836 568H867" marker-end="url(#arrow)" />
+  <rect x="868" y="530" width="102" height="76" rx="8" fill="#0b3d30" stroke="#0b3d30" stroke-width="1.3"/><text class="t" x="919" y="557.5" style="fill:#fff">Answer</text><text class="ts" x="919" y="572.5" style="fill:#fff">with clauses</text><text class="ts" x="919" y="587.5" style="fill:#fff">finish</text>
+  <path class="line" d="M618 530V516H449V529" marker-end="url(#arrow)" />
+  <text class="ts" x="533" y="511" >wrong: write again, at most 3 drafts</text>
+  <path class="line" d="M95 606V639" marker-end="url(#arrow)" />
+  <rect x="30" y="640" width="190" height="56" rx="8" fill="#ffffff" stroke="#c9d6d0" stroke-width="1.3"/><text class="t" x="125" y="665">Polite refusal</text><text class="ts" x="125" y="680">question is not about EPR</text>
+  <path class="line" d="M449 606V639" marker-end="url(#arrow)" />
+  <rect x="354" y="640" width="190" height="56" rx="8" fill="#ffffff" stroke="#c9d6d0" stroke-width="1.3"/><text class="t" x="449" y="665">Show the clause itself</text><text class="ts" x="449" y="680">no model, or checks failed</text>
+  <path class="line" d="M618 606V668H545" marker-end="url(#arrow)" />
+  <rect x="600" y="684" width="12" height="12" rx="3" fill="#fdf1d8" stroke="#e0a030"/>
+  <text class="sub" x="618" y="694" >language model: Gemini 3.8 Live, then backups</text>
+  <rect x="600" y="702" width="12" height="12" rx="3" fill="#e7f4ef" stroke="#0f7b5f"/>
+  <text class="sub" x="618" y="712" >our own code: exact search and exact checks</text>
+  <text class="sub" x="20" y="748" >Shared by both agents: PostgreSQL (agent memory, step log, 40 EPR clauses in two languages with vectors). The shop sees every step of the drop-off agent live.</text>
+  <text class="sub" x="20" y="768" >Rule of the design: the language model never decides about money, kilograms, item counts, or pay / hold / block.</text>
+</svg>
