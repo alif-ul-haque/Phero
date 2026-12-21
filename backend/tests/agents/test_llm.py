@@ -45,6 +45,25 @@ async def test_gemini_request_and_answer() -> None:
 
 
 @pytest.mark.parametrize(
+    ("model", "thinking", "extra"),
+    [("gemini-3.8-flash", {"thinkingLevel": "low"}, 4096), ("gemini-2.5-flash-lite", None, 0)],
+)
+async def test_gemini_has_room_to_think(
+    model: str, thinking: dict[str, str] | None, extra: int
+) -> None:
+    configs: list[dict[str, object]] = []
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        configs.append(json.loads(request.content)["generationConfig"])
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "Hi"}]}}]})
+
+    client = GeminiClient(api_key="k", model=model, transport=transport(reply))
+    assert await client.call(PROMPT) == "Hi"
+    assert configs[0].get("thinkingConfig") == thinking
+    assert configs[0]["maxOutputTokens"] == PROMPT.max_tokens + extra
+
+
+@pytest.mark.parametrize(
     ("response", "retry"),
     [
         (httpx.Response(429), True),
@@ -137,6 +156,24 @@ async def test_a_model_that_keeps_failing_gets_a_break() -> None:
     assert first.calls == 3
 
     clock[0] = 61.0
+    assert (await llm.generate(PROMPT)).model == "a"
+
+
+async def test_nobody_waits_twice_for_an_overloaded_model() -> None:
+    clock = [0.0]
+
+    class Slow(Client):
+        async def call(self, prompt: LlmPrompt) -> str:
+            clock[0] += 16.0
+            return await super().call(prompt)
+
+    first, second = Slow("a", failures=1), Client("b")
+    llm = ResilientLlm([first, second], sleep=no_wait, now=lambda: clock[0])
+    for _ in range(3):
+        assert (await llm.generate(PROMPT)).model == "b"
+    assert first.calls == 1
+
+    clock[0] += 61.0
     assert (await llm.generate(PROMPT)).model == "a"
 
 
