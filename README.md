@@ -19,6 +19,8 @@
 | SDG targets | 12.5 (also 11.6 and 8.5) |
 | **Live demo** | **[phero-rho.vercel.app](https://phero-rho.vercel.app/)** |
 | **Pitch video (3 min)** | **[youtu.be/wUxP7ISJFaw](https://youtu.be/wUxP7ISJFaw)** |
+| **Backend API** | **[api.phero.cse-app.me/docs](https://api.phero.cse-app.me/docs)** (Swagger UI) |
+| **Code** | [github.com/alif-ul-haque/Phero](https://github.com/alif-ul-haque/Phero) |
 
 
 ---
@@ -96,7 +98,62 @@ Team MIST_Dreamers' 3-minute pitch for Phero.
 
 ## Architecture
 
-![Phero architecture](docs/architecture.svg)
+### The whole system
+
+![Phero system architecture](docs/architecture.svg)
+
+### The AI agents
+
+![Phero agentic AI architecture](docs/agent-architecture.svg)
+
+Phero has two agents, both built with **LangGraph**:
+
+- **The drop-off agent** looks at the photos, checks the weight and searches for fraud. Then fixed rules choose one of four results: **pay**, **hold**, **block** or **retake**. When it holds a drop-off, it waits until an admin approves or rejects it, and then continues from the same place.
+- **The EPR agent** answers questions about the EPR guideline and the company's own figures. It searches the 40 stored clauses of the guideline (RAG), writes an answer, and checks every number and clause before anyone sees it. If a check fails, it writes again or shows the clause itself.
+
+**Example.** A shopkeeper types 5.2 kg, but the scale photo shows another weight. The agent does not guess: it holds the drop-off, and a person decides. No money moves before that.
+
+How the agents work in detail: [backend/src/phero/infrastructure/ai/README.md](backend/src/phero/infrastructure/ai/README.md).
+
+## Backend API
+
+The server is online. You can read and try every endpoint in the browser.
+
+| What | Link |
+|---|---|
+| **Swagger UI** (try the endpoints) | **[api.phero.cse-app.me/docs](https://api.phero.cse-app.me/docs)** |
+| ReDoc (easier to read) | [api.phero.cse-app.me/redoc](https://api.phero.cse-app.me/redoc) |
+| OpenAPI file | [api.phero.cse-app.me/openapi.json](https://api.phero.cse-app.me/openapi.json) |
+| Base address | `https://api.phero.cse-app.me/api/v1` |
+| Is it running? | [/healthz](https://api.phero.cse-app.me/healthz) and [/readyz](https://api.phero.cse-app.me/readyz) |
+
+**To try an endpoint that needs a login:** in Swagger UI, open `POST /api/v1/auth/login`, click **Try it out** and send a brand or admin account from [Live demo](#live-demo). Copy the `access_token` from the answer, click **Authorize** at the top and paste it. The data is shared with the live demo, so please only read.
+
+| Group | What it does |
+|---|---|
+| `auth` | One-time codes for shops, passwords for brands and admins |
+| `shops`, `collectors` | Register a shop or a collector; the collector's income record |
+| `dropoffs` | Send photos and weight, follow the agent's steps live, send a new photo |
+| `brand` | Progress against the target, monthly trend, EPR report (PDF, CSV), questions to the EPR agent, audit links |
+| `admin` | Approve shops, decide held drop-offs, bins, van routes, brand accounts |
+| `ledger` | Read the ledger and check its hash chain |
+| `audit` | Read-only view for an auditor, without login |
+| `health`, `meta` | Server status, model versions and speed |
+
+## Results so far
+
+All numbers come from result files in this repository.
+
+| What we measured | Result | Source |
+|---|---|---|
+| Plastic items found with the right type, 1,454 real test photos | 85.4% (mAP@0.5: 0.885) | [detector.md](ml/models/detector.md) |
+| The same on 400 mats that we put together | 87.4% | [detector.md](ml/models/detector.md) |
+| Right brand on 752 sachets in street photos | 84.8% | [brand.md](ml/models/brand.md) |
+| From photo to decision on our server (median) | 3.4 s | [E5](ml/reports/E5/2026-12-20/metrics.json) |
+| Changed ledger entries that the hash chain found | 100 of 100 | [E7](ml/reports/E7/2026-12-18/metrics.json) |
+| EPR questions with the right clause, without a language model | 95% (20 questions) | [E6](ml/reports/E6/) |
+
+**What does not work well yet.** We have not tested on photos from real shops, and on photos from other countries (TACO) the detector finds only 15.9% of the items. If the same pile is spread out again in a new way, only 3.4% are found; the weight check and the daily limits are the protection there. Real shop photos are our next step.
 
 ## The app
 
@@ -237,7 +294,7 @@ To deploy your own copy on Vercel, import the repository with no extra settings:
 | `mockup/public/demo/` | The demo pictures |
 | `mockup/e2e/` | Browser tests of the whole app |
 | `infra/` | Docker, hosting and demo scripts, speed and tamper tests |
-| `docs/` | Requirements, build plan, journal, [demo script](docs/demo-script.md), project proposal, architecture diagram |
+| `docs/` | Requirements, build plan, journal, [demo script](docs/demo-script.md), project proposal, architecture diagrams |
 | `vercel.json` | Build and hosting config for the web app |
 | `LICENSE` | MIT |
 
@@ -362,7 +419,7 @@ As rule §7.1 requires, we list every AI tool used in this project here and keep
 
 | Tool | What it was used for |
 |---|---|
-| Claude Code (Anthropic) | Helped write the React web app (`mockup/`) with its connection to the API, the demo pictures and the browser tests, the Demo Day slides, script and guide, this README and the architecture diagram (`docs/architecture.svg`) |
+| Claude Code (Anthropic) | Helped write the React web app (`mockup/`) with its connection to the API, the demo pictures and the browser tests, the Demo Day slides, script and guide, this README and the two architecture diagrams (`docs/architecture.svg`, `docs/agent-architecture.svg`) |
 | Claude (Anthropic) | Helped Tamim draft the planning documents on 12 Dec 2026: the requirements (`docs/srs.md`), the build plan (`docs/buildplan.md`), the team journal (`docs/journal.md`) and the working rules for Claude Code (`CLAUDE.md`) |
 | Google Gemini AI | Used to create the [3-minute pitch video](https://youtu.be/wUxP7ISJFaw). The video carries a watermark that marks it as AI-made. |
 
