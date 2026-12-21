@@ -195,12 +195,15 @@ def open_llm(settings: Settings, cache: LlmCache) -> Llm:
     clients: list[ModelClient] = []
     if settings.llm_provider == "gemini":
         if settings.gemini_api_key:
-            clients.append(
+            # Google counts every model on its own, so the second helps when the first is busy.
+            clients.extend(
                 GeminiClient(
                     api_key=settings.gemini_api_key,
-                    model=settings.llm_model,
+                    model=model,
                     timeout_s=settings.llm_timeout_s,
                 )
+                for model in dict.fromkeys([settings.llm_model, settings.llm_model_backup])
+                if model
             )
         else:
             _logger.warning("gemini_api_key_missing")
@@ -213,5 +216,7 @@ def open_llm(settings: Settings, cache: LlmCache) -> Llm:
             )
         )
     return ResilientLlm(
-        clients, cache=cache, cache_models=[settings.llm_model, settings.ollama_model]
+        clients,
+        cache=cache,
+        cache_models=[settings.llm_model, settings.llm_model_backup, settings.ollama_model],
     )

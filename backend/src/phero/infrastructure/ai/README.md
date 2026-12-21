@@ -206,7 +206,7 @@ Run the second one again after every change of `clauses.jsonl`.
 | `LLM_PROVIDER` | What happens |
 |---|---|
 | `cache` (default) | No model. Answers that were stored before are used again, all others show the clauses |
-| `gemini` | Needs `GEMINI_API_KEY`. `LLM_MODEL` must be a model that Google still offers (`gemini-3.1-flash-lite`; on 21 Dec 2026 `gemini-3.8-flash` was often overloaded on the free tier). When it does not answer in time, Ollama is asked, then the stored answers, then the clauses are shown |
+| `gemini` | Needs `GEMINI_API_KEY`. `LLM_MODEL` must be a model that Google still offers (`gemini-3.1-flash-lite`; on 21 Dec 2026 `gemini-3.8-flash` was often overloaded on the free tier). A question that was asked before gets the stored answer at once. When the model does not answer in time, `LLM_MODEL_BACKUP` is asked, then Ollama, then the stored answers of the others, and at last the clauses are shown |
 | `ollama` | Local model, `OLLAMA_MODEL`. Needs a graphics card with about 6 GB |
 
 **How good it is** (experiment E6, [answers](../../../../../ml/reports/E6/), 20 questions it had not seen)
