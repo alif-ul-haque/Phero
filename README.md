@@ -321,6 +321,7 @@ ONNX Runtime also runs the plastic detector and the brand reader.
 | [Tokenizers](https://github.com/huggingface/tokenizers) | Splits text for the model | Apache-2.0 |
 | [Ollama](https://ollama.com) with [Qwen2.5 7B](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Optional: plans and writes answers on our own computer | MIT, Apache-2.0 |
 | [Gemini API](https://ai.google.dev) | Optional: plans and writes answers | Google API terms |
+| [websockets](https://websockets.readthedocs.io) | Talks to the Gemini Live model | BSD-3-Clause |
 | [EPR guideline 2026](https://www.dpp.gov.bd/bgpress/bangla/index.php/document/get_extraordinary/62642), S.R.O. No. 293-Law/2026 | The clauses in `data/epr/clauses.jsonl`, copied from the gazette. The English text is our own unofficial translation. | Government gazette |
 
 ### Tools used to train the models

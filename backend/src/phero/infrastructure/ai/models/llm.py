@@ -33,7 +33,7 @@ _OLLAMA_CONTEXT = 12288
 _THINKING_LEVEL = "low"
 _THINKING_TOKENS = 4096
 # Busy or broken for a moment. Every other error status would fail again in the same way.
-_RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 
 
 class ModelCallError(Exception):
@@ -71,7 +71,7 @@ async def _post_json(
         raise ModelCallError(type(exc).__name__, retry=not refused) from None
     if response.status_code != 200:
         status = response.status_code
-        raise ModelCallError(f"HTTP {status}", retry=status in _RETRY_STATUS)
+        raise ModelCallError(f"HTTP {status}", retry=status in RETRY_STATUS)
     try:
         return response.json()
     except ValueError:
