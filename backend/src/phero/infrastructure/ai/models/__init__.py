@@ -21,6 +21,7 @@ from phero.infrastructure.ai.models.llm import (
     OllamaClient,
     ResilientLlm,
 )
+from phero.infrastructure.ai.models.llm_live import GeminiLiveClient, is_live
 from phero.infrastructure.ai.models.not_ready import (
     BrandRecognizerNotReady,
     DetectorNotReady,
@@ -195,15 +196,10 @@ def open_llm(settings: Settings, cache: LlmCache) -> Llm:
     clients: list[ModelClient] = []
     if settings.llm_provider == "gemini":
         if settings.gemini_api_key:
-            # Google counts every model on its own, so the second helps when the first is busy.
+            # Google counts every model on its own, so the next one helps when one is busy.
             clients.extend(
-                GeminiClient(
-                    api_key=settings.gemini_api_key,
-                    model=model,
-                    timeout_s=settings.llm_timeout_s,
-                )
-                for model in dict.fromkeys([settings.llm_model, settings.llm_model_backup])
-                if model
+                open_gemini(settings.gemini_api_key, model, settings.llm_timeout_s)
+                for model in settings.gemini_models
             )
         else:
             _logger.warning("gemini_api_key_missing")
@@ -218,5 +214,11 @@ def open_llm(settings: Settings, cache: LlmCache) -> Llm:
     return ResilientLlm(
         clients,
         cache=cache,
-        cache_models=[settings.llm_model, settings.llm_model_backup, settings.ollama_model],
+        cache_models=[*settings.gemini_models, settings.ollama_model],
     )
+
+
+def open_gemini(api_key: str, model: str, timeout_s: float) -> ModelClient:
+    """The right client for this Gemini model: Live models speak another protocol."""
+    client = GeminiLiveClient if is_live(model) else GeminiClient
+    return client(api_key=api_key, model=model, timeout_s=timeout_s)

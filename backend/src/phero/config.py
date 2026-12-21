@@ -44,8 +44,9 @@ class Settings(BaseSettings):
 
     # LLM and embeddings
     llm_provider: Literal["gemini", "ollama", "cache"] = "cache"
-    llm_model: str = "gemini-3.1-flash-lite"
-    llm_model_backup: str = "gemini-3.5-flash-lite"  # empty: no second Gemini model
+    llm_model: str = "gemini-3.8-live"
+    # Other Gemini models for when the first does not answer, with commas between them
+    llm_model_backup: str = "gemini-3.1-flash-lite,gemini-3.5-flash-lite"
     gemini_api_key: str = ""
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b-instruct"
@@ -133,6 +134,12 @@ class Settings(BaseSettings):
         ):
             raise ValueError("JWT_SECRET must be a random secret of at least 32 bytes in prod")
         return self
+
+    @property
+    def gemini_models(self) -> list[str]:
+        """The Gemini models in the order in which they are asked."""
+        names = [self.llm_model, *self.llm_model_backup.split(",")]
+        return list(dict.fromkeys(name.strip() for name in names if name.strip()))
 
     @property
     def llm_writes(self) -> list[Literal["bn", "en"]]:

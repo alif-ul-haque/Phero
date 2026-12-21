@@ -32,7 +32,8 @@ This folder holds two agents:
 | `tools/clauses.py` | Finds guideline clauses by meaning and by words | Done |
 | `tools/epr_facts.py` | Looks up the company's own figures | Done |
 | `models/embedder.py` | Runs multilingual-e5-small on the CPU (ONNX) | Done |
-| `models/llm.py` | Gemini and Ollama clients, with retries and stored answers | Done; Gemini not tried with a real key |
+| `models/llm.py` | Gemini and Ollama clients, with retries and stored answers | Done |
+| `models/llm_live.py` | Gemini Live models as a text model: the answer comes as a function call, not as speech | Done |
 | `load_clauses.py` | Loads `data/epr/clauses.jsonl` into the database | Done |
 | `prompts/` | Prompts, one file per version | Done |
 | `utils/telemetry.py` | Measures the time and result of each step | Done |
@@ -206,7 +207,7 @@ Run the second one again after every change of `clauses.jsonl`.
 | `LLM_PROVIDER` | What happens |
 |---|---|
 | `cache` (default) | No model. Answers that were stored before are used again, all others show the clauses |
-| `gemini` | Needs `GEMINI_API_KEY`. `LLM_MODEL` must be a model that Google still offers (`gemini-3.1-flash-lite`; on 21 Dec 2026 `gemini-3.8-flash` was often overloaded on the free tier). A question that was asked before gets the stored answer at once. When the model does not answer in time, `LLM_MODEL_BACKUP` is asked, then Ollama, then the stored answers of the others, and at last the clauses are shown |
+| `gemini` | Needs `GEMINI_API_KEY`. `LLM_MODEL` must be a model that Google still offers (`gemini-3.8-live`; a name with `-live` uses the Live API. On 21 Dec 2026 `gemini-3.8-flash` was often overloaded on the free tier). A question that was asked before gets the stored answer at once. When the model does not answer in time, the models in `LLM_MODEL_BACKUP` are asked, then Ollama, then the stored answers of the others, and at last the clauses are shown |
 | `ollama` | Local model, `OLLAMA_MODEL`. Needs a graphics card with about 6 GB |
 
 **How good it is** (experiment E6, [answers](../../../../../ml/reports/E6/), 20 questions it had not seen)
